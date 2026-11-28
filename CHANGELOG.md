@@ -4,6 +4,27 @@ O histórico detalhado, com dono e status de cada item, fica em [AGENTS.md](AGEN
 
 As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/). A **1.0.0** é a primeira versão numerada e corresponde à rodada 20 (as rodadas 1 a 19, abaixo, não têm número nem tag). Daqui para frente, MINOR (1.1.0…) traz recursos novos, PATCH (1.0.1…) traz correções e MAJOR (2.0.0) marca uma mudança que quebra dados salvos ou o uso do jogo.
 
+## [1.0.1] — 2026-11-28
+
+Correções dos achados dos testes: hum de rede, Voltar do navegador, falhas de carregamento, ranking e notas sem sobreposição.
+
+### Corrigido
+- **Hum de rede virava nota falsa.** Uma leitura travada em 50 ou 60 Hz (ou nos primeiros harmônicos) deixa de ser nota, e depois de 15 leituras o hum é subtraído só da cópia da janela usada na análise: o som que você ouve não muda. Notas tocadas por cima de um hum de 60 Hz a −27 dB passaram de cerca de 10% para cerca de 85% das leituras certas (Play Free, microfone falso). Uma corda afinada exatamente em 50 ou 60 Hz não dá para separar do hum.
+- **Voltar do navegador perdia a partida.** Com a partida em andamento, o Voltar pausa e pergunta "Sair da partida?" (ou "Encerrar a sessão?"), sem criar entradas de histórico em reação ao Voltar; "Continuar tocando" retoma com contagem de 3 s.
+- **Tela em branco quando um arquivo do núcleo falha ao carregar:** agora há um aviso com "Recarregar" (sem script inline, dentro da CSP). Falhas de tela carregada sob demanda tentam de novo 2 vezes; a página nunca recarrega durante uma partida; o cartão de falha ganhou cabeçalho e Voltar; a falha do motor neural não recarrega a página.
+- **Envio da pontuação ao ranking sem limite de tempo:** agora tem 10 s, com "Tentar enviar de novo"; se o servidor já tinha recebido, "Sua pontuação já estava no ranking".
+- **O foco volta ao botão de origem** ao fechar um modal ou uma tela cheia.
+- **Notas e blocos vizinhos na mesma corda nunca se sobrepõem**, em qualquer tela, tamanho de nota ou peça do catálogo (folga mínima de 0,1 do diâmetro): a nota encolhe, vira um glifo só com o número ou, por último, a escala do trecho sobe. Medido em 948 ritmos do catálogo, 7 larguras e 4 tamanhos: 0 sobreposições.
+- **Slide:** a origem de um slide não aceita mais o destino como acerto, e uma nota ligada não vale se a mudança de nota começou muito antes da janela; tocar tudo 2 semitons acima nos exercícios de técnica caiu (Hammer-on 50% → 21%, Ligados em sequência 20% → 0%).
+- **Metrônomo:** depois de um quadro longo, a tolerância de realinhamento agora é em tempo real (antes valia 60 ms a 0,5× e 120 ms a 0,25×); o som de guia foi conferido e estava certo.
+- `resume()` do áudio com limite de 3 s e mensagem clara; resposta de impulso com mais de 10 s ou menos de 20 ms é recusada.
+
+### Conhecido
+- Continua sem teste com guitarra e interface de áudio reais, no Firefox, no Safari e em celular físico. O hum foi sintético.
+- A leitura de notas ainda é monofônica e perde notas em condições reais (um teste de campo com um grupo apontou cerca de 80% de notas detectadas); a melhoria da detecção e o atraso do som do monitor estão em estudo para a próxima versão.
+- Em 7 cordas, o B1 (61,7 Hz) fica a 1,7 Hz do hum de 60 Hz e ainda é lido.
+- Pendentes de menor prioridade: sincronia do som de guia e do metrônomo ao ouvido, `MIN_FREQ` pela afinação, sombra pesada em alguns temas e o rodapé do jogo em janelas muito baixas.
+
 ## [1.0.0] — 2026-11-28 (rodada 20)
 
 Pista, técnicas, sombra-guia, começo da música, barra do jogo e testes de ponta a ponta.
