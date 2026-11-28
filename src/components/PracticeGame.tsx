@@ -72,6 +72,7 @@ import type { DetectedPitch, PlayerSlot } from '../services/audioEngine';
 import type { Challenge } from '../services/challenge';
 import { useAudioSession } from '../context/AudioSessionContext';
 import { DEFAULT_PLAYER_NAMES, type GamePart, type PersonalBestOutcome, type RankedStart, type RunSummary, type SessionRunProps } from '../context/gameSession';
+import { setBackGuard } from '../context/backGuard';
 import { useRanking } from '../context/ranking';
 import type { RankedPhase } from '../context/rankedRun';
 import { useRankedRun } from '../context/useRankedRun';
@@ -329,6 +330,9 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const [runSummary, setRunSummary] = useState<RunSummary | null>(null);
   const [legendSeen, setLegendSeen] = useState(() => isLegendSeen());
   const [pendingLeave, setPendingLeave] = useState<'exit' | 'end' | null>(null);
+  // The question came from the browser's back button, with no click behind it: it can't own a history entry
+  const [leaveFromBack, setLeaveFromBack] = useState(false);
+  const resumeAfterLeaveRef = useRef(false);
   const leaveTitleId = useId();
 
   // Note hit tracking, one map per lane
@@ -457,13 +461,17 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const noteWidthPx = noteHeights.reduce((widest, height) => Math.max(widest, height), 0);
   const baseScale = trackWidth > 0 ? trackPixelsPerMs(trackWidth, hitLineX(trackWidth, rootPx), noteWidthPx) : PIXELS_PER_MS;
   const laneNotes = useMemo(() => lanes.map((lane) => lane.part.tab.notes), [lanes]);
+  // Notes never overlap: the spacing needs the readable floors the drawing uses, and in training mode the lap length
+  const minHeightPx = appearance.guide.shadow.preserveNote ? NOTE_READABLE_REM * rootPx : 0;
+  const fontFloorPx = FRET_FONT_FLOOR_REM * rootPx;
+  const loopMs = isTraining ? durationMs : undefined;
   const autoMap = useMemo(
-    () => buildScaleMap(laneNotes, ZOOM_AUTO, { noteWidthPx, pixelsPerMs: baseScale }, isOnline || showTechniques),
-    [laneNotes, noteWidthPx, baseScale, isOnline, showTechniques]
+    () => buildScaleMap(laneNotes, ZOOM_AUTO, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs }, isOnline || showTechniques),
+    [laneNotes, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, isOnline, showTechniques]
   );
   const scaleMap = useMemo(
-    () => zoom === ZOOM_AUTO ? autoMap : buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale }, showTechniques),
-    [autoMap, laneNotes, zoom, noteWidthPx, baseScale, showTechniques]
+    () => zoom === ZOOM_AUTO ? autoMap : buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs }, showTechniques),
+    [autoMap, laneNotes, zoom, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, showTechniques]
   );
   const refreshClock = useEffectEvent(() => commitClock(positionRef.current));
   useEffect(() => {
@@ -477,8 +485,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   };
 
   const laneGraphics = useMemo(
-    () => lanes.map((lane, index) => buildNoteGraphics(lane.part.tab.notes, noteHeights[index], look.noteStyle, scaleMap.noteScale, 1, appearance.guide.shadow.preserveNote ? NOTE_READABLE_REM * rootPx : 0, FRET_FONT_FLOOR_REM * rootPx, showTechniques)),
-    [lanes, noteHeights, look.noteStyle, scaleMap, appearance.guide.shadow.preserveNote, rootPx, showTechniques]
+    () => lanes.map((lane, index) => buildNoteGraphics(lane.part.tab.notes, noteHeights[index], look.noteStyle, scaleMap.noteScale, 1, minHeightPx, fontFloorPx, showTechniques)),
+    [lanes, noteHeights, look.noteStyle, scaleMap, minHeightPx, fontFloorPx, showTechniques]
   );
   // The techniques by lane, from the notes (indexes are those of laneGraphics): the blocks of notes joined by a hammer-on, a
   // pull-off or a slide (drawn as one piece each), the slides that only enter or leave a note, and the palm mute stretches
@@ -503,7 +511,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   // Every judgement of a pending note goes through here, with the full pitch of the note's player
   const judgePendingNote = (player: PlayerSlot, note: NoteEvent, timeDiffMs: number, pitch: DetectedPitch | null, y: number, context?: JudgeContext): NoteState => {
     const run = playersRef.current[player];
-    const outcome = judgeNote(note, timeDiffMs, pitch, run.attacks, context);
+    const outcome = judgeNote(note, timeDiffMs, pitch, run.attacks, context, speed);
     if (outcome === null) return 'pending';
     if (outcome === 'skip') return 'skipped';
     const players = playersRef.current.slice();
@@ -1135,22 +1143,47 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
 
   // Leaving a run in progress loses it: ask first. A run that has not started or already ended leaves at once.
   const runInProgress = () => runStartedRef.current && !runFinishedRef.current;
-  const askToLeave = (kind: 'exit' | 'end') => {
+  const askToLeave = (kind: 'exit' | 'end', fromBack = false) => {
+    const wasResuming = resume.secondsLeft !== null;
     resume.cancel();
     const leave = kind === 'exit' ? onExit : session?.onEnd;
     if (!runInProgress()) {
       leave?.();
       return;
     }
-    setIsPlaying(false);
+    // Online the song follows the shared clock: there is nothing to pause, so nothing to resume either
+    resumeAfterLeaveRef.current = !isOnline && (isPlaying || wasResuming);
+    if (!isOnline) setIsPlaying(false);
+    setLeaveFromBack(fromBack);
     setPendingLeave(kind);
+  };
+  // "Continuar tocando", Esc and going back again: the run goes on, after the short count
+  const dismissLeave = () => {
+    setPendingLeave(null);
+    setLeaveFromBack(false);
+    if (!resumeAfterLeaveRef.current) return;
+    resumeAfterLeaveRef.current = false;
+    resume.begin();
   };
   const confirmLeave = () => {
     const kind = pendingLeave;
+    resumeAfterLeaveRef.current = false;
     setPendingLeave(null);
+    setLeaveFromBack(false);
     if (kind === 'exit') onExit();
     else session?.onEnd();
   };
+  // The browser's back button on a run in progress asks first instead of throwing the run away (backGuard.ts)
+  const backGuard = useEffectEvent((): boolean => {
+    if (pendingLeave) {
+      dismissLeave();
+      return true;
+    }
+    if (!runInProgress()) return false;
+    askToLeave(session ? 'end' : 'exit', true);
+    return true;
+  });
+  useEffect(() => setBackGuard(() => backGuard()), []);
 
   // The legend (how to read the lanes) shows before the first run of a player who has not dismissed it
   // It lies over the bottom of the lane, so it only shows before the run: once the count starts it would hide the low string
@@ -1354,11 +1387,11 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         </ModalFrame>
       )}
       {pendingLeave && (
-        <ModalFrame titleId={leaveTitleId} onClose={() => setPendingLeave(null)} className="max-w-sm">
+        <ModalFrame titleId={leaveTitleId} onClose={dismissLeave} selfOpened={leaveFromBack} className="max-w-sm">
           <h2 id={leaveTitleId} className="font-display text-xl font-bold">{pendingLeave === 'end' ? 'Encerrar a sessão?' : 'Sair da partida?'}</h2>
           <p className="mt-2 text-sm leading-6 text-ink-300">{pendingLeave === 'end' ? 'Os exercícios já feitos ficam no resumo. A jogada em andamento se perde.' : 'Seu progresso desta jogada se perde.'}</p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row-reverse">
-            <button type="button" autoFocus onClick={() => setPendingLeave(null)} className="min-h-11 flex-1 cursor-pointer rounded-xl bg-amp-400 px-4 font-bold text-ink-950 transition hover:bg-amp-300">Continuar tocando</button>
+            <button type="button" autoFocus onClick={dismissLeave} className="min-h-11 flex-1 cursor-pointer rounded-xl bg-amp-400 px-4 font-bold text-ink-950 transition hover:bg-amp-300">Continuar tocando</button>
             <button type="button" onClick={confirmLeave} className="min-h-11 flex-1 cursor-pointer rounded-xl border border-ink-700 px-4 text-sm text-ink-200 transition hover:border-ink-500">{pendingLeave === 'end' ? 'Encerrar sessão' : 'Sair'}</button>
           </div>
         </ModalFrame>

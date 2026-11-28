@@ -65,7 +65,7 @@ export interface RunSummary {
 // What happened to a ranked run at the end of the song. 'skipped': it was not sent, see the reason.
 export type RankedSubmission =
   | { status: 'sending' }
-  | { status: 'sent'; result: SubmitScoreResult }
+  | { status: 'sent'; result: SubmitScoreResult | null } // null: already on the server from an earlier try, ranks unknown
   | { status: 'failed'; message: string; canRetry: boolean }
   | { status: 'skipped'; reason: 'jumped' | 'speedChanged' };
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useEffectEvent, useRef } from 'react';
 import { openModalLayer } from '../context/historyLayers';
+import { useRestoreFocus } from './focusRestore';
 
 export interface ModalFrameProps {
   titleId: string;
@@ -12,6 +13,7 @@ export interface ModalFrameProps {
 export const ModalFrame: React.FC<ModalFrameProps> = ({ titleId, onClose, className = '', selfOpened = false, children }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const requestClose = useEffectEvent(onClose);
+  useRestoreFocus(); // the dialog is removed with the focus on it: give it back to what opened it
   useEffect(() => {
     const dialog = dialogRef.current;
     dialog?.showModal();

@@ -4,11 +4,12 @@
 //  - what does not depend on the screen: a scale factor over the song's time. It follows how busy the song is: where
 //    the notes come fast the scale FALLS (the track scrolls slower in px/s and more notes are in view at once, so a run
 //    can be followed), where they come slowly it RISES (never past MAX_AUTO_ZOOM: a faster track tires the eyes). In
-//    between is a dead zone where it stays 1, so an even piece is spread exactly as the plain 1x track;
+//    between is a dead zone where it stays 1, so an even piece is spread exactly as the plain 1x track. Only where
+//    the notes could not be kept apart any other way does it go above that (see buildScaleMap);
 //  - what does: the conversion to pixels, from the base scale (a fixed window of music across the track, so the
 //    scroll feels the same on a laptop and on a QHD screen) and from the size of a note. Where the notes come closer
-//    than their size, they shrink (down to MIN_NOTE_SHRINK) and are allowed to overlap a little: the scale is never
-//    raised to avoid it.
+//    than their size, they give up room, a pair at a time: they shrink, then become compact glyphs, and only if that is
+//    still not enough the scale of that stretch rises, with ramps. Notes of a string never overlap (buildScaleMap).
 //
 // The track position of a song time t is S(t), the integral of the scale up to t. Everything drawn along the track
 // (notes, beat lines, tails, the guide shadow, the empty lane before the first note) is at lineX + S(t) - S(position),
@@ -17,8 +18,25 @@
 
 import type { NoteEvent } from '../services/tabsApi';
 import { ZOOM_AUTO } from '../context/sessionSettings';
-import type { NoteScale } from './practiceLanes';
-import { follows, isLinkedPair, slideKindOf } from './techniques';
+import {
+  COMPACT_TOP,
+  MIN_NOTE_SHRINK,
+  NATURAL_FIT,
+  SHRINK_TOP,
+  TAIL_SHARE,
+  fitOfLevel,
+  lowestShrink,
+  noteShapeOf,
+  techniqueText,
+  trimmedTail,
+  type NoteFit,
+  type NoteScale,
+  type NoteShapeParams
+} from './practiceLanes';
+import { layoutBlockPx, segmentPitchPx } from './noteStyles';
+import { analyzeTechniques, follows, slideKindOf } from './techniques';
+
+export { MIN_NOTE_SHRINK };
 
 /** Milliseconds of music across the track (from the hit line to the right edge) at scale 1. */
 export const LOOKAHEAD_MS = 4000;
@@ -52,16 +70,20 @@ export const readablePixelsPerMs = (noteWidthPx: number): number => (noteWidthPx
  */
 export const trackPixelsPerMs = (endX: number, startX: number, noteWidthPx: number): number =>
   Math.max(basePixelsPerMs(endX, startX), readablePixelsPerMs(noteWidthPx));
-/** Air kept between two neighbouring notes on a string, in diameters (none between the two notes of a hammer-on or a slide: they touch on purpose). */
+/** Air kept between two neighbouring notes or blocks on a string, in diameters (the notes inside a block touch on purpose). */
 export const MIN_NOTE_GAP_RATIO = 0.1;
+/** The same, as the guarantee of the spacing: no two neighbours ever come closer than this share of a diameter. */
+export const MIN_GAP_FRACTION = MIN_NOTE_GAP_RATIO;
 /** The wedge of a slide in or out, beside its note, in diameters. */
 export const SLIDE_WEDGE_RATIO = 1.1;
-/** Short notes never shrink below this share of their size: the fret number has to stay readable (buildNoteGraphics keeps a floor in rem as well). */
-export const MIN_NOTE_SHRINK = 0.5;
 /** Cap of the automatic scale where the song is slow: a track that scrolls faster than this is what makes the eyes tired. */
 export const MAX_AUTO_ZOOM = 1.5;
-/** Floor of the automatic scale where the song is busy: what does not fit by then shrinks and overlaps a little. */
+/** Floor of the automatic scale where the song is busy: what does not fit by then shrinks, narrows, and only then lifts the scale. */
 export const MIN_AUTO_ZOOM = 0.7;
+/** The most the scale may be lifted to keep two notes apart (a trill of a few milliseconds would ask for more than a screen can show). */
+export const MAX_LIFT_FACTOR = 8;
+const LEVEL_STEPS = 14; // bisection steps of a pair: the level is found to 1/16384
+const DEFAULT_FONT_FLOOR_PX = 14; // 0.875 rem at the default root, for callers that do not pass the floor
 /** Gaps shorter than this are flams and ornaments, not a rhythm someone plays note by note. */
 export const MIN_RHYTHM_GAP_MS = 25;
 
@@ -89,6 +111,29 @@ export interface ScaleMetrics {
   noteWidthPx: number;
   /** The base scale, in px per ms of music (basePixelsPerMs of the canvas). */
   pixelsPerMs: number;
+  /** A shrunk note keeps at least this height, in px (the readable floor in rem: 0 if there is none). */
+  minHeightPx?: number;
+  /** The fret number is never smaller than this font size, in px. */
+  fontFloorPx?: number;
+  /** In training mode the song repeats: its length, so the last note of a lap keeps clear of the first of the next. */
+  loopMs?: number;
+}
+
+/** What the spacing had to do, over every pair of neighbours on a string: for a report and the tests. */
+export interface FitStats {
+  pairs: number;
+  /** Pairs whose notes are drawn as the tab asks. */
+  natural: number;
+  /** Pairs that only shorten the tail of a sustained note. */
+  trimmed: number;
+  /** Pairs that shrink their notes (a). */
+  shrunk: number;
+  /** Pairs that need compact glyphs (b). */
+  compact: number;
+  /** Pairs that needed the scale lifted over their stretch (c). */
+  lifted: number;
+  /** The highest scale on the track (above MAX_AUTO_ZOOM only where nothing smaller could keep two notes apart). */
+  maxFactor: number;
 }
 
 export interface ScaleRegion {
@@ -106,12 +151,17 @@ export interface ScaleMap {
   xOf: (timeMs: number) => number;
   /** The scale at a song time: 1 in the dead zone, under 1 where the song is busy, over 1 where it is slow. */
   factorAt: (timeMs: number) => number;
-  /** How much of its size a short note keeps (1 = untouched). */
+  /** How much of its height a note keeps (1 = untouched). */
   shrinkOf: (note: NoteEvent) => number;
+  /** How the note is drawn: as the tab asks, shrunk, or a compact glyph. */
+  fitOf: (note: NoteEvent) => NoteFit;
+  /** Where the note is on the ladder of fitOfLevel (1 = as the tab asks). */
+  levelOf: (note: NoteEvent) => number;
   /** What buildNoteGraphics needs to draw the notes and their tails. */
   noteScale: NoteScale;
   /** The stretches where the scale is not 1 (empty when it is constant). */
   regions: readonly ScaleRegion[];
+  stats: FitStats;
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -220,17 +270,13 @@ const regionsOf = (times: Float64Array, factors: Float64Array): ScaleRegion[] =>
   return regions;
 };
 
-/**
- * What two neighbouring notes of a string need besides their circles. The two notes of a hammer-on, a pull-off or a
- * slide are one piece (`linkedTouch`): they may touch, and the badge of the link sits above the bridge, not beside a
- * note. A slide in or out has a wedge beside its note, and that is room the notes next to it cannot take.
- */
-const pairNeeds = (before: NoteEvent, after: NoteEvent, linkedTouch: boolean): { extra: number; air: number } => {
-  let extra = 0;
-  if (slideKindOf(before.slide, follows(before, after)) === 'out') extra += SLIDE_WEDGE_RATIO;
-  if (slideKindOf(after.slide, true) === 'in') extra += SLIDE_WEDGE_RATIO;
-  return { extra, air: linkedTouch && isLinkedPair(before, after) ? 0 : MIN_NOTE_GAP_RATIO };
-};
+/** A piece of a string: a note on its own, or the block of notes joined by a hammer-on, a pull-off or a slide (one shape, a segment per note). */
+interface Piece {
+  notes: NoteEvent[];
+  block: boolean;
+  firstMs: number;
+  lastMs: number;
+}
 
 const attacksByString = (notes: readonly NoteEvent[]): NoteEvent[][] => {
   const byString = new Map<number, NoteEvent[]>();
@@ -245,43 +291,110 @@ const attacksByString = (notes: readonly NoteEvent[]): NoteEvent[][] => {
   return lists;
 };
 
-/** The share of its size a short note keeps when the next one is `gapMs` away at scale `factor` (all in ms of music at scale 1). */
-const shrinkFor = ({ noteWidthPx, pixelsPerMs }: ScaleMetrics, gapMs: number, factor: number, extra: number, air: number): number => {
-  const msOf = (ratio: number) => (noteWidthPx * ratio) / pixelsPerMs;
-  return clamp((gapMs * factor - msOf(extra + air)) / msOf(SHORT_NOTE_WIDTH_RATIO), MIN_NOTE_SHRINK, 1);
-};
-
-const CONSTANT_REGIONS: readonly ScaleRegion[] = [];
-
-/**
- * The scale map of a song. `zoom` is the player's choice: ZOOM_AUTO follows the song, a number is that scale all
- * through (and only the short notes that still do not fit shrink). `lanes` are the notes of every player: the scale
- * is the one the song's busiest moments ask for, so a duo scrolls together; it depends on the song alone, never on the
- * screen, so two players on different screens agree. `linkedTouch` lets the notes of a hammer-on or a slide touch.
- */
-export const buildScaleMap = (lanes: readonly (readonly NoteEvent[])[], zoom: number, metrics: ScaleMetrics, linkedTouch: boolean = true): ScaleMap => {
-  const auto = zoom === ZOOM_AUTO;
-  const { pixelsPerMs } = metrics;
-  const usable = metrics.noteWidthPx > 0 && pixelsPerMs > 0;
-
-  let times: Float64Array = new Float64Array([0]);
-  let factors: Float64Array = new Float64Array([auto ? 1 : zoom]);
-  let regions: readonly ScaleRegion[] = CONSTANT_REGIONS;
-  if (auto) {
-    const curve = scaleCurve(lanes);
-    if (curve) {
-      const found = regionsOf(curve.times, curve.factors);
-      if (found.length > 0) {
-        ({ times, factors } = curve);
-        regions = found;
-      }
+/** The pieces of each string of a lane, in time order. With `linkedTouch` the notes of a link are one block (they touch on purpose). */
+const piecesByString = (notes: readonly NoteEvent[], linkedTouch: boolean): Piece[][] => {
+  const blockStart = new Map<NoteEvent, NoteEvent[]>();
+  const inBlock = new Set<NoteEvent>();
+  if (linkedTouch) {
+    for (const block of analyzeTechniques(notes).blocks) {
+      const members = block.indexes.map((index) => notes[index]);
+      blockStart.set(members[0], members);
+      for (const member of members) inBlock.add(member);
     }
   }
+  return attacksByString(notes).map((list) => {
+    const pieces: Piece[] = [];
+    for (const note of list) {
+      const members = blockStart.get(note);
+      if (members) pieces.push({ notes: members, block: true, firstMs: members[0].timeMs, lastMs: members[members.length - 1].timeMs });
+      else if (!inBlock.has(note)) pieces.push({ notes: [note], block: false, firstMs: note.timeMs, lastMs: note.timeMs });
+    }
+    return pieces;
+  });
+};
+
+interface Extent {
+  /** From the point of the piece's first note to the left edge of what is drawn. */
+  left: number;
+  /** From the point of its last note to the right edge. */
+  right: number;
+}
+
+/**
+ * The room a note or block takes at a level of the ladder (fitOfLevel), from the same functions that draw it
+ * (noteShapeOf for a note, layoutBlockPx for a block), and the metrics that carry the size of the note.
+ */
+const geometryOf = (metrics: ScaleMetrics, linkedTouch: boolean) => {
+  const noteHeight = metrics.noteWidthPx;
+  const params: NoteShapeParams = { noteHeight, minHeight: metrics.minHeightPx ?? 0, fontFloor: metrics.fontFloorPx ?? DEFAULT_FONT_FLOOR_PX, techniques: linkedTouch };
+  const lowest = lowestShrink(noteHeight, params.minHeight);
+  const air = MIN_NOTE_GAP_RATIO * noteHeight;
+  let blockXs = new Float64Array(64);
+  let blockPx = new Float64Array(64);
+
+  /** `after` is the first note of the next piece on the string (a slide that leaves a note leaves it differently when a note follows). */
+  const extent = (piece: Piece, level: number, xOf: (timeMs: number) => number, after: NoteEvent | null): Extent => {
+    const fit = fitOfLevel(level, lowest);
+    const last = piece.notes[piece.notes.length - 1];
+    const first = piece.notes[0];
+    const tail = TAIL_SHARE * (xOf(last.timeMs + last.durationMs) - xOf(last.timeMs));
+    let left: number;
+    let right: number;
+    let height: number;
+    if (!piece.block) {
+      const shape = noteShapeOf(first, params, tail, fit);
+      left = -shape.left;
+      right = shape.left + shape.width;
+      height = shape.height;
+    } else {
+      const count = piece.notes.length;
+      if (count > blockXs.length) {
+        blockXs = new Float64Array(count);
+        blockPx = new Float64Array(count);
+      }
+      height = noteHeight * fit.shrink;
+      const origin = xOf(first.timeMs);
+      for (let index = 0; index < count; index++) blockXs[index] = xOf(piece.notes[index].timeMs) - origin;
+      // A block that gave up room has a shorter tail on its last note, or none (it ends right after it), and its
+      // segments come as close as the numbers allow
+      let widest = 0;
+      if (fit.reduced) for (const member of piece.notes) widest = Math.max(widest, noteShapeOf(member, params, 0, fit).width);
+      const lastTail = fit.reduced ? 0 : trimmedTail(tail, height, fit.tail, !!techniqueText(last, linkedTouch));
+      right = layoutBlockPx(blockXs, count, height, lastTail, blockPx, segmentPitchPx(height, fit.reduced, widest)) - blockXs[count - 1];
+      left = height / 2;
+    }
+    if (slideKindOf(first.slide, true) === 'in') left += SLIDE_WEDGE_RATIO * height;
+    if (slideKindOf(last.slide, !!after && follows(last, after)) === 'out') right += SLIDE_WEDGE_RATIO * height;
+    return { left, right };
+  };
+  return { noteHeight, lowest, air, extent };
+};
+
+/** The pairs of neighbouring pieces on a string that have time between them (what is closer than a flam cannot be told apart). */
+interface Pair {
+  a: Piece;
+  b: Piece;
+}
+const pairsOf = (pieces: readonly Piece[]): Pair[] => {
+  const pairs: Pair[] = [];
+  for (let index = 1; index < pieces.length; index++) {
+    if (pieces[index].firstMs - pieces[index - 1].lastMs >= MIN_RHYTHM_GAP_MS) pairs.push({ a: pieces[index - 1], b: pieces[index] });
+  }
+  return pairs;
+};
+
+interface Curve {
+  times: Float64Array;
+  factors: Float64Array;
+  factorAt: (timeMs: number) => number;
+  xOf: (timeMs: number) => number;
+}
+
+/** The scale as a polyline through knots: the track position is its integral (exact, because the scale is linear between knots). */
+const curveOf = (times: Float64Array, factors: Float64Array, pixelsPerMs: number): Curve => {
   const count = times.length;
-  // Scaled time at each knot: the area under the polyline, exact because the scale is linear between knots
   const area = new Float64Array(count);
   for (let index = 1; index < count; index++) area[index] = area[index - 1] + ((factors[index - 1] + factors[index]) / 2) * (times[index] - times[index - 1]);
-
   // The knot at or before `time`; callers handle the ends
   const knotBefore = (time: number): number => {
     let low = 0;
@@ -309,63 +422,207 @@ export const buildScaleMap = (lanes: readonly (readonly NoteEvent[])[], zoom: nu
     const slope = (factors[k + 1] - factors[k]) / (times[k + 1] - times[k]);
     return area[k] + factors[k] * dt + 0.5 * slope * dt * dt;
   };
-  const xOf = (timeMs: number): number => pixelsPerMs * scaledAt(timeMs);
+  return { times, factors, factorAt, xOf: (timeMs) => pixelsPerMs * scaledAt(timeMs) };
+};
 
-  // How much of its size each short note keeps: from its own neighbours on the string, at the scale of its moment
-  const shrinks = new Map<NoteEvent, number>();
-  if (usable) {
-    for (const notes of lanes) {
-      for (const list of attacksByString(notes)) {
-        for (let index = 0; index < list.length; index++) {
-          const factor = factorAt(list[index].timeMs);
-          // Against each neighbour; the tightest one decides how much of its size the note keeps
-          let shrink = 1;
-          for (const neighbour of [index - 1, index + 1]) {
-            if (neighbour < 0 || neighbour >= list.length) continue;
-            const [earlier, later] = neighbour < index ? [list[neighbour], list[index]] : [list[index], list[neighbour]];
-            const gap = later.timeMs - earlier.timeMs;
-            if (gap < MIN_RHYTHM_GAP_MS) continue;
-            const { extra, air } = pairNeeds(earlier, later, linkedTouch);
-            shrink = Math.min(shrink, shrinkFor(metrics, gap, factor, extra, air));
-          }
-          if (shrink < 0.999) shrinks.set(list[index], shrink);
-        }
+const CONSTANT_REGIONS: readonly ScaleRegion[] = [];
+const EPSILON_PX = 1e-6;
+
+/**
+ * The scale map of a song. `zoom` is the player's choice: ZOOM_AUTO follows the song, a number is that scale all
+ * through. `lanes` are the notes of every player: the scale is the one the song's busiest moments ask for, so a duo
+ * scrolls together.
+ *
+ * Notes and blocks of one string NEVER overlap, on any screen and at any size of note. A note that does not fit as
+ * the tab draws it gives up room in this order, one pair of neighbours at a time (the least that makes the pair fit):
+ *  (a) it shrinks, down to MIN_NOTE_SHRINK of its height (and never below the readable floor, `minHeightPx`);
+ *  (b) it becomes a compact glyph, as narrow as its fret number;
+ *  (c) only if it still does not fit, the scale of that stretch rises (with ramps, so the scroll never steps). It is
+ *      the scale the compact glyphs need and no more, it is what keeps the notes apart, and it is the only time the
+ *      scale rises where the song is busy; it can pass MAX_AUTO_ZOOM when nothing smaller exists (`stats.maxFactor`).
+ * The clock, the judging, the synth, the metronome and the ranking never see any of this: they run in real time.
+ * The song alone decides the scale of the sections; what the screen adds (the conversion to pixels, and the lift
+ * where the notes would touch) is only visual, so two players on different screens still play the same music at the
+ * same real-time speed.
+ */
+export const buildScaleMap = (lanes: readonly (readonly NoteEvent[])[], zoom: number, metrics: ScaleMetrics, linkedTouch: boolean = true): ScaleMap => {
+  const auto = zoom === ZOOM_AUTO;
+  const { pixelsPerMs } = metrics;
+  const usable = metrics.noteWidthPx > 0 && pixelsPerMs > 0;
+
+  let times: Float64Array = new Float64Array([0]);
+  let factors: Float64Array = new Float64Array([auto ? 1 : zoom]);
+  let regions: readonly ScaleRegion[] = CONSTANT_REGIONS;
+  if (auto) {
+    const curve = scaleCurve(lanes);
+    if (curve) {
+      const found = regionsOf(curve.times, curve.factors);
+      if (found.length > 0) {
+        ({ times, factors } = curve);
+        regions = found;
       }
     }
   }
-  const shrinkOf = (note: NoteEvent): number => shrinks.get(note) ?? 1;
+  let curve = curveOf(times, factors, pixelsPerMs);
 
+  const stats: FitStats = { pairs: 0, natural: 0, trimmed: 0, shrunk: 0, compact: 0, lifted: 0, maxFactor: Math.max(...factors) };
+  const fits = new Map<NoteEvent, NoteFit>();
+  const levels = new Map<NoteEvent, number>();
+  if (usable) {
+    const geometry = geometryOf(metrics, linkedTouch);
+    const { air, extent, lowest } = geometry;
+    const strings: Pair[][] = [];
+    const ends: Piece[][] = [];
+    let latest = 0;
+    for (const notes of lanes) {
+      for (const pieces of piecesByString(notes, linkedTouch)) {
+        strings.push(pairsOf(pieces));
+        ends.push(pieces);
+        for (const piece of pieces) latest = Math.max(latest, piece.lastMs);
+      }
+    }
+
+    // (c) Where even the compact glyphs would touch, lift the scale over that stretch: the scale of the stretch must be
+    // at least what the glyphs need, as an average over the time between the two notes
+    const count = curve.times.length > 1 ? curve.times.length : Math.ceil(latest / GRID_MS) + 3;
+    const wanted = new Float64Array(count);
+    let lifts = 0;
+    for (const pairs of strings) {
+      for (const { a, b } of pairs) {
+        const need = extent(a, 0, curve.xOf, b.notes[0]).right + extent(b, 0, curve.xOf, null).left + air;
+        if (curve.xOf(b.firstMs) - curve.xOf(a.lastMs) >= need - EPSILON_PX) continue;
+        const average = (need * (1 + 1e-6)) / (pixelsPerMs * (b.firstMs - a.lastMs));
+        const from = Math.max(0, Math.floor(a.lastMs / GRID_MS));
+        const to = Math.min(count - 1, Math.ceil(b.firstMs / GRID_MS));
+        for (let knot = from; knot <= to; knot++) wanted[knot] = Math.max(wanted[knot], average);
+        lifts++;
+      }
+    }
+    if (lifts > 0) {
+      const lifted = new Float64Array(count);
+      const base = curve.times.length > 1 ? curve.factors : null;
+      const constant = curve.factors[0];
+      for (let index = 0; index < count; index++) lifted[index] = Math.min(MAX_LIFT_FACTOR, Math.max(base ? base[index] : constant, wanted[index]));
+      // The lift rises and falls with the same slope the scale always has, so the scroll never has a step
+      const slope = ((MAX_AUTO_ZOOM - MIN_AUTO_ZOOM) / RAMP_MS) * GRID_MS;
+      for (let index = 1; index < count; index++) lifted[index] = Math.max(lifted[index], lifted[index - 1] - slope);
+      for (let index = count - 2; index >= 0; index--) lifted[index] = Math.max(lifted[index], lifted[index + 1] - slope);
+      const grid = new Float64Array(count);
+      for (let index = 0; index < count; index++) grid[index] = index * GRID_MS;
+      times = grid;
+      factors = lifted;
+      curve = curveOf(times, factors, pixelsPerMs);
+      regions = regionsOf(times, factors);
+      stats.lifted = lifts;
+      stats.maxFactor = Math.max(...lifted);
+    }
+
+    // (a) and (b) How much each piece gives up, from the final scale: the highest level (1 = as the tab asks) at which
+    // each pair of neighbours still has the air between them; a piece takes the least of its two pairs
+    const levelOfPiece = new Map<Piece, number>();
+    const give = (piece: Piece, level: number) => levelOfPiece.set(piece, Math.min(levelOfPiece.get(piece) ?? 1, level));
+    for (const pairs of strings) {
+      for (const { a, b } of pairs) {
+        const gap = curve.xOf(b.firstMs) - curve.xOf(a.lastMs);
+        const fitsAt = (level: number) => extent(a, level, curve.xOf, b.notes[0]).right + extent(b, level, curve.xOf, null).left + air <= gap + EPSILON_PX;
+        let level = 1;
+        if (!fitsAt(1)) {
+          if (!fitsAt(0)) level = 0;
+          else {
+            let low = 0;
+            let high = 1;
+            for (let step = 0; step < LEVEL_STEPS; step++) {
+              const middle = (low + high) / 2;
+              if (fitsAt(middle)) low = middle;
+              else high = middle;
+            }
+            level = low;
+          }
+        }
+        stats.pairs++;
+        if (level >= 1) stats.natural++;
+        else if (level >= SHRINK_TOP) stats.trimmed++;
+        else if (level >= COMPACT_TOP) stats.shrunk++;
+        else stats.compact++;
+        give(a, level);
+        give(b, level);
+      }
+    }
+    // The last note of a lap and the first of the next one meet in training mode
+    if (metrics.loopMs && metrics.loopMs > 0) {
+      const lapGap = curve.xOf(metrics.loopMs) - curve.xOf(0);
+      for (const pieces of ends) {
+        if (pieces.length < 2) continue;
+        const a = pieces[pieces.length - 1];
+        const b = pieces[0];
+        const gap = lapGap + curve.xOf(b.firstMs) - curve.xOf(a.lastMs);
+        const fitsAt = (level: number) => extent(a, level, curve.xOf, null).right + extent(b, level, curve.xOf, null).left + air <= gap + EPSILON_PX;
+        if (fitsAt(1)) continue;
+        let level = 0;
+        if (fitsAt(0)) {
+          let low = 0;
+          let high = 1;
+          for (let step = 0; step < LEVEL_STEPS; step++) {
+            const middle = (low + high) / 2;
+            if (fitsAt(middle)) low = middle;
+            else high = middle;
+          }
+          level = low;
+        }
+        give(a, level);
+        give(b, level);
+      }
+    }
+    for (const [piece, level] of levelOfPiece) {
+      if (level >= 1) continue;
+      const fit = fitOfLevel(level, lowest);
+      for (const note of piece.notes) {
+        fits.set(note, fit);
+        levels.set(note, level);
+      }
+    }
+  }
+
+  const fitOf = (note: NoteEvent): NoteFit => fits.get(note) ?? NATURAL_FIT;
+  const shrinkOf = (note: NoteEvent): number => fits.get(note)?.shrink ?? 1;
   return {
     auto,
     pixelsPerMs,
-    xOf,
-    factorAt,
+    xOf: curve.xOf,
+    factorAt: curve.factorAt,
     shrinkOf,
-    noteScale: { spanPx: (timeMs, durationMs) => xOf(timeMs + durationMs) - xOf(timeMs), shrink: shrinkOf },
-    regions
+    fitOf,
+    levelOf: (note) => levels.get(note) ?? 1,
+    noteScale: { spanPx: (timeMs, durationMs) => curve.xOf(timeMs + durationMs) - curve.xOf(timeMs), fit: fitOf },
+    regions,
+    stats
   };
 };
 
 /**
- * How much of its diameter a short note covers of the next one on its string, in the worst case of a lane (0 = they do
- * not touch, 0.3 = a third of a circle is under the neighbour). What a report and the tests measure; the game never
- * raises the scale to avoid it.
+ * The tightest the notes of a lane are on the track, in diameters: the distance between the drawn edges of two
+ * neighbours on a string, with what the game really draws at their level (0.1 is the air the spacing keeps, a negative
+ * number is overlap). What the tests and a report measure.
  */
-export const worstOverlap = (lane: readonly NoteEvent[], map: ScaleMap, metrics: ScaleMetrics, linkedTouch: boolean = true): number => {
-  let worst = 0;
-  for (const list of attacksByString(lane)) {
-    for (let index = 1; index < list.length; index++) {
-      const before = list[index - 1];
-      const after = list[index];
-      if (linkedTouch && isLinkedPair(before, after)) continue; // joined on purpose
-      const gapPx = map.xOf(after.timeMs) - map.xOf(before.timeMs);
-      const width = (note: NoteEvent) => metrics.noteWidthPx * SHORT_NOTE_WIDTH_RATIO * map.shrinkOf(note);
-      const halves = (width(before) + width(after)) / 2;
-      const diameter = Math.min(width(before), width(after)) / SHORT_NOTE_WIDTH_RATIO;
-      if (diameter > 0) worst = Math.max(worst, (halves - gapPx) / diameter);
+export const minClearance = (lane: readonly NoteEvent[], map: ScaleMap, metrics: ScaleMetrics, linkedTouch: boolean = true): number => {
+  const geometry = geometryOf(metrics, linkedTouch);
+  let tightest = Infinity;
+  for (const pieces of piecesByString(lane, linkedTouch)) {
+    for (const { a, b } of pairsOf(pieces)) {
+      const levelA = Math.min(...a.notes.map((note) => map.levelOf(note)));
+      const levelB = Math.min(...b.notes.map((note) => map.levelOf(note)));
+      const gap = map.xOf(b.firstMs) - map.xOf(a.lastMs);
+      const room = geometry.extent(a, levelA, map.xOf, b.notes[0]).right + geometry.extent(b, levelB, map.xOf, null).left;
+      tightest = Math.min(tightest, (gap - room) / geometry.noteHeight);
     }
   }
-  return Math.max(0, worst);
+  return tightest;
+};
+
+/** How much of a diameter the notes of a lane cover of their neighbours in the worst case (0 = they never touch). */
+export const worstOverlap = (lane: readonly NoteEvent[], map: ScaleMap, metrics: ScaleMetrics, linkedTouch: boolean = true): number => {
+  const clearance = minClearance(lane, map, metrics, linkedTouch);
+  return Number.isFinite(clearance) ? Math.max(0, -clearance) : 0;
 };
 
 /** Auto shows what the stretch under the line asks for, e.g. "Auto ×0,8" or "Auto ×1,3"; in the dead zone it just says "Auto". */

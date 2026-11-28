@@ -309,8 +309,7 @@ describe('sending the result', () => {
   it.each<[RankingErrorCode, string]>([
     ['empty_run', 'Nenhuma nota foi acertada nesta jogada, por isso ela não entrou no ranking.'],
     ['session_too_short', 'A partida durou menos que a música, por isso não entrou no ranking.'],
-    ['session_expired', 'A partida ficou aberta por mais de 2 horas e expirou. Toque de novo para valer.'],
-    ['already_submitted', 'Esta jogada já foi enviada ao ranking.']
+    ['session_expired', 'A partida ficou aberta por mais de 2 horas e expirou. Toque de novo para valer.']
   ])('explains %s without offering to send it again', async (code, message) => {
     const { api, controller } = await finishedRun();
     api.submitScore.mockImplementationOnce(failWith(code));
@@ -361,6 +360,70 @@ it('notifies subscribers until they leave', async () => {
 
 describe('a server that does not answer', () => {
   afterEach(() => vi.useRealTimers());
+
+  const finishedRunOnFakeClock = async () => {
+    vi.useFakeTimers();
+    const context = setup();
+    await context.controller.turnOn();
+    await context.controller.beginRun();
+    return context;
+  };
+
+  it('stops waiting for the score after the timeout and offers to send it again', async () => {
+    const { api, controller } = await finishedRunOnFakeClock();
+    api.submitScore.mockImplementationOnce(() => new Promise<never>(() => undefined));
+    controller.submitRun(scoreOf('perfect'), CLEAN);
+    expect(controller.getState().submission).toEqual({ status: 'sending' });
+    await vi.advanceTimersByTimeAsync(RANKING_TIMEOUT_MS - 1);
+    expect(controller.getState().submission).toEqual({ status: 'sending' });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(controller.getState().submission).toMatchObject({ status: 'failed', canRetry: true });
+    controller.retrySubmission();
+    expect(controller.getState().submission).toEqual({ status: 'sending' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.getState().submission).toEqual({ status: 'sent', result: RESULT });
+    expect(api.submitScore.mock.calls[1]).toEqual(api.submitScore.mock.calls[0]);
+  });
+
+  it('accepts a slow answer that still comes inside the time', async () => {
+    const { api, controller } = await finishedRunOnFakeClock();
+    const slow = deferred<SubmitScoreResult>();
+    api.submitScore.mockReturnValueOnce(slow.promise);
+    controller.submitRun(scoreOf('perfect'), CLEAN);
+    await vi.advanceTimersByTimeAsync(RANKING_TIMEOUT_MS - 1000);
+    slow.resolve(RESULT);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.getState().submission).toEqual({ status: 'sent', result: RESULT });
+    await vi.advanceTimersByTimeAsync(RANKING_TIMEOUT_MS);
+    expect(controller.getState().submission).toEqual({ status: 'sent', result: RESULT });
+  });
+
+  it('counts already_submitted after a timeout as sent: the first try had reached the server', async () => {
+    const { api, controller } = await finishedRunOnFakeClock();
+    api.submitScore.mockImplementationOnce(() => new Promise<never>(() => undefined));
+    api.submitScore.mockImplementationOnce(failWith('already_submitted'));
+    controller.submitRun(scoreOf('perfect'), CLEAN);
+    await vi.advanceTimersByTimeAsync(RANKING_TIMEOUT_MS);
+    expect(controller.getState().submission).toMatchObject({ status: 'failed', canRetry: true });
+    controller.retrySubmission();
+    await vi.advanceTimersByTimeAsync(0);
+    // The server does not tell the ranks again: the result is null and the screen only says it is in
+    expect(controller.getState().submission).toEqual({ status: 'sent', result: null });
+  });
+
+  it('does not let the answer of a try that timed out undo a later one', async () => {
+    const { api, controller } = await finishedRunOnFakeClock();
+    const late = deferred<SubmitScoreResult>();
+    api.submitScore.mockReturnValueOnce(late.promise);
+    controller.submitRun(scoreOf('perfect'), CLEAN);
+    await vi.advanceTimersByTimeAsync(RANKING_TIMEOUT_MS);
+    controller.retrySubmission();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.getState().submission).toEqual({ status: 'sent', result: RESULT });
+    late.resolve({ ...RESULT, rankAll: 99 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.getState().submission).toEqual({ status: 'sent', result: RESULT });
+  });
 
   it('stops waiting for the part after the timeout and explains it', async () => {
     vi.useFakeTimers();

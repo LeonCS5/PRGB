@@ -8,6 +8,8 @@
     <meta name="theme-color" content="#07070b" />
     <meta name="color-scheme" content="dark" />
     <script src="/appearance-boot.js"></script>
+    <link rel="stylesheet" href="/boot-fallback.css" />
+    <script src="/boot-fallback.js"></script>
 
     <link rel="canonical" href="https://prgb.vercel.app/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -49,7 +51,15 @@
     <link rel="preload" href="/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Shown only if the app does not start (see public/boot-fallback.js); React replaces everything inside #root -->
+    <div id="root">
+      <div id="boot-fallback" class="boot-fallback" role="status" aria-live="polite" hidden>
+        <p class="boot-fallback__brand">PRGB</p>
+        <p class="boot-fallback__text" data-boot-text>Carregando o PRGB…</p>
+        <button type="button" class="boot-fallback__action" data-boot-reload hidden>Recarregar</button>
+      </div>
+    </div>
+    <noscript><p class="boot-noscript">O PRGB precisa do JavaScript ativado para funcionar.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

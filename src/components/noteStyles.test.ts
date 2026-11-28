@@ -232,7 +232,7 @@ describe('techniques: one block, one bracket', () => {
   });
 
   it('keeps the block as small as its smallest segment', () => {
-    const graphics = buildNoteGraphics(chain, 46, 'classic', { spanPx: () => 20, shrink: (each) => (each.id === 'c2' ? 0.6 : 1) }, 1, 0, 14, true);
+    const graphics = buildNoteGraphics(chain, 46, 'classic', { spanPx: () => 20, fit: (each) => ({ reduced: false, shrink: each.id === 'c2' ? 0.6 : 1, compact: 0, tail: 1 }) }, 1, 0, 14, true);
     expect(createBlockDraw(graphics, []).height).toBeCloseTo(46 * 0.6, 6);
   });
 
