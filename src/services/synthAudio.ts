@@ -192,6 +192,8 @@ export function buildCountIn(beatGrid: BeatMark[], bpm: number): BeatMark[] {
 
 export class MetronomeScheduler {
   private static readonly LOOKAHEAD_SEC = 0.12;
+  // How far the clicks may drift from the song position before they re-anchor, in REAL time: what the player hears
+  // is real milliseconds, whatever the speed (30 ms of song at half speed would be 60 ms of drift, at a quarter 120)
   private static readonly RESYNC_MS = 30;
   private static readonly LATE_TOLERANCE_SEC = 0.03;
 
@@ -233,7 +235,7 @@ export class MetronomeScheduler {
       this.resyncOnResume = true;
       return;
     }
-    if (this.resyncOnResume || Math.abs(this.songMsAt(ctx.currentTime) - songMs) > MetronomeScheduler.RESYNC_MS) {
+    if (this.resyncOnResume || Math.abs(this.songMsAt(ctx.currentTime) - songMs) / this.rate > MetronomeScheduler.RESYNC_MS) {
       this.resyncOnResume = false;
       this.resync(songMs);
     }

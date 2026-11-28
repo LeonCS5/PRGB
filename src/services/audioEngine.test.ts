@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AudioEngine, STANDARD_TUNING, computeNsdf, estimateStringAndFret, type DetectedPitch, type InputChannelMode } from './audioEngine';
+import { AudioEngine, RESUME_TIMEOUT_MS, STANDARD_TUNING, computeNsdf, estimateStringAndFret, type DetectedPitch, type InputChannelMode } from './audioEngine';
 import { ANALYSIS_HZ, EVERY_FRAME, type Cadence } from './fixedCadence';
 import { buildJudgeContexts, consumeAttack, createAttackLedger, judgeNote } from './scoring';
 import type { NoteEvent } from './tabsApi';
@@ -124,7 +124,9 @@ const sine = (hz: number, amplitude = 0.5) =>
 class FakeAudioContext {
   static outputLoopsBack = false; // when true, what plays reaches the analysers
   static strings: Float32Array | null = null; // a guitar ringing into every analyser
-  state: AudioContextState = 'running';
+  static startSuspended = false; // a browser that keeps the audio blocked until it is allowed
+  static hangResume = false; // resume() never answers
+  state: AudioContextState = FakeAudioContext.startSuspended ? 'suspended' : 'running';
   currentTime = 0;
   sampleRate = 48000;
   destination = {};
@@ -174,7 +176,10 @@ class FakeAudioContext {
   }
   addEventListener(_type: string, listener: () => void) { this.listeners.add(listener); }
   removeEventListener(_type: string, listener: () => void) { this.listeners.delete(listener); }
-  async resume() { this.state = 'running'; }
+  async resume() {
+    if (FakeAudioContext.hangResume) return new Promise<void>(() => {});
+    this.state = 'running';
+  }
   async close() { this.state = 'closed'; }
   setState(state: AudioContextState) {
     this.state = state;
@@ -219,6 +224,8 @@ describe('AudioEngine lifecycle', () => {
     trackGroup = undefined;
     FakeAudioContext.outputLoopsBack = false;
     FakeAudioContext.strings = null;
+    FakeAudioContext.startSuspended = false;
+    FakeAudioContext.hangResume = false;
     nextFrame = null;
     getUserMedia = vi.fn(async (constraints: MediaStreamConstraints) => {
       const audio = constraints.audio as MediaTrackConstraints;
@@ -766,6 +773,229 @@ describe('AudioEngine lifecycle', () => {
         return (seed / 2147483648 - 0.5) * 0.6;
       });
       expect(await detect(noise)).toBeNull();
+    });
+  });
+
+  describe('mains hum', () => {
+    // Windows of the 60 Hz analysis are 800 samples apart at 48 kHz, so each frame sees the hum at a new phase
+    const SAMPLES_PER_FRAME = 800;
+    type Wave = (i: number) => number;
+
+    // Mains hum: the fundamental and its 2nd and 3rd harmonics, `rmsDb` dBFS RMS in all
+    const humWave = (mains: number, rmsDb: number): Wave => {
+      const ratios = [1, 0.5, 0.33];
+      const norm = Math.sqrt(ratios.reduce((sum, ratio) => sum + ratio * ratio, 0));
+      const amplitude = Math.pow(10, rmsDb / 20) * Math.SQRT2;
+      return (i) => ratios.reduce((sum, ratio, k) => sum + ((amplitude * ratio) / norm) * Math.sin((2 * Math.PI * mains * (k + 1) * i) / 48000 + 0.3 * (k + 1)), 0);
+    };
+    // A picked note: sawtooth-like spectrum
+    const noteWave = (hz: number, peak = 0.4): Wave => {
+      const total = Array.from({ length: 8 }, (_, k) => 1 / (k + 1)).reduce((sum, a) => sum + a, 0);
+      return (i) => (peak / total) * Array.from({ length: 8 }, (_, k) => (1 / (k + 1)) * Math.sin((2 * Math.PI * hz * (k + 1) * i) / 48000)).reduce((sum, a) => sum + a, 0);
+    };
+
+    const listen = async () => {
+      const onPitch = vi.fn();
+      const engine = new AudioEngine();
+      await engine.start('a', 'ch1', onPitch);
+      let cursor = 0;
+      // Plays `frames` windows of the waves summed and returns the note read in each (null: none)
+      const play = (waves: Wave[], frames: number): Array<number | null> => {
+        const reads: Array<number | null> = [];
+        for (let frame = 0; frame < frames; frame++) {
+          contexts[0].analysers[0].signal = Float32Array.from({ length: 2048 }, (_, i) => waves.reduce((sum, wave) => sum + wave(i + cursor), 0));
+          cursor += SAMPLES_PER_FRAME;
+          onPitch.mockClear();
+          runFrame();
+          reads.push((onPitch.mock.calls.at(-1)?.[0] as { midiNote: number } | null)?.midiNote ?? null);
+        }
+        return reads;
+      };
+      return { engine, play };
+    };
+
+    it.each([
+      ['60 Hz at -36 dB', 60, -36],
+      ['60 Hz at -30 dB', 60, -30],
+      ['60 Hz at -27 dB', 60, -27],
+      ['50 Hz at -36 dB', 50, -36],
+      ['50 Hz at -27 dB', 50, -27]
+    ])('reads no note from a %s hum, not even before it is known', async (_name, mains, db) => {
+      const { play } = await listen();
+      expect(play([humWave(mains, db)], 90).filter((midi) => midi !== null)).toEqual([]);
+    });
+
+    it('reads no note from a 120 Hz buzz either', async () => {
+      const { play } = await listen();
+      const buzz: Wave = (i) => 0.06 * Math.sin((2 * Math.PI * 120 * i) / 48000);
+      expect(play([buzz], 60).filter((midi) => midi !== null)).toEqual([]);
+    });
+
+    it.each([
+      ['E2', 82.41, 40],
+      ['A2', 110, 45],
+      ['E3', 164.81, 52],
+      ['G3', 196, 55],
+      ['B3', 246.94, 59],
+      ['E4', 329.63, 64],
+      ['E5', 659.26, 76],
+      ['D2 (drop D)', 73.42, 38],
+      ['B1 (7 strings)', 61.74, 35]
+    ])('reads %s played over a 60 Hz hum at -27 dB', async (_name, hz, midi) => {
+      const { play } = await listen();
+      play([humWave(60, -27)], 40); // connected, not played yet: the hum becomes known
+      const reads = play([humWave(60, -27), noteWave(hz)], 30);
+      expect(reads.filter((read) => read === midi).length).toBeGreaterThanOrEqual(27);
+      // and never the octave below, which is what the hum made of A2
+      expect(reads.filter((read) => read !== null && read < midi)).toEqual([]);
+    });
+
+    it('learns the hum from the gaps between notes, with no long silence before playing', async () => {
+      const { play } = await listen();
+      // A note picked every 1.5 s, each one dying away into the hum before the next: the hum reads as itself only in
+      // those short gaps, never fifteen times in a row
+      const picked = (hz: number, since: number): Wave => (i) => noteWave(hz, 0.4 * Math.exp(-since / 30))(i);
+      let reads: Array<number | null> = [];
+      for (let round = 0; round < 6; round++) {
+        reads = [];
+        for (let frame = 0; frame < 90; frame++) {
+          reads.push(...play([humWave(60, -27), picked(110, frame)], 1));
+        }
+      }
+      // By the last rounds the hum is known: the note reads as A2 whenever it is loud enough to read, never as A1
+      const lastRound = reads.slice(0, 40);
+      expect(lastRound.filter((read) => read === 45).length).toBeGreaterThanOrEqual(30);
+      expect(lastRound.filter((read) => read !== null && read !== 45)).toEqual([]);
+    });
+
+    it('reads the same notes over a 50 Hz hum', async () => {
+      const { play } = await listen();
+      play([humWave(50, -30)], 40);
+      for (const [hz, midi] of [[110, 45], [196, 55], [329.63, 64]]) {
+        expect(play([humWave(50, -30), noteWave(hz)], 20).filter((read) => read === midi).length).toBeGreaterThanOrEqual(18);
+      }
+    });
+
+    it('leaves the level the amp gate reads, and so the sound, as it was', async () => {
+      const { engine, play } = await listen();
+      play([humWave(60, -27)], 40);
+      play([humWave(60, -27), noteWave(110)], 5);
+      const gate = (engine.getAmp() as unknown as { processGate: ReturnType<typeof vi.fn> }).processGate;
+      // The hum is in the level the amp sees: only the pitch analysis works on a copy without it
+      expect(gate.mock.calls.at(-1)?.[0]).toBeGreaterThan(0.1);
+    });
+
+    it.each([
+      ['A1 (4 string bass)', 55, 33],
+      ['E1 (4 string bass)', 41.2, 28]
+    ])('keeps reading a bass %s on an input with no hum, which it never touches', async (_name, hz, midi) => {
+      const { play } = await listen();
+      const reads = play([noteWave(hz)], 60);
+      expect(reads.filter((read) => read === midi).length).toBeGreaterThanOrEqual(54);
+    });
+
+    it('does not take a sustained real note for a hum', async () => {
+      const { play } = await listen();
+      // 61.74 Hz (B1) is 1.7 Hz from 60: a note, held for over a second, stays a note
+      const reads = play([noteWave(61.74)], 90);
+      expect(reads.filter((read) => read === 35).length).toBeGreaterThanOrEqual(80);
+    });
+  });
+
+  describe('a browser that does not release the audio', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('fails the start after a few seconds and leaves the queue free for another try', async () => {
+      vi.useFakeTimers();
+      FakeAudioContext.startSuspended = true;
+      FakeAudioContext.hangResume = true;
+      const engine = new AudioEngine();
+      const failed = expect(engine.start('a')).rejects.toMatchObject({ name: 'AudioBlockedError' });
+      await vi.advanceTimersByTimeAsync(RESUME_TIMEOUT_MS + 10);
+      await failed;
+      expect(engine.getIsRunning()).toBe(false);
+      // The player clicks again and the browser lets the audio through
+      FakeAudioContext.hangResume = false;
+      await engine.start('a');
+      expect(engine.getIsRunning()).toBe(true);
+      expect(contexts).toHaveLength(1);
+    });
+
+    it('does not wait for the timer once the audio resumes in time, and leaves none behind', async () => {
+      vi.useFakeTimers();
+      // The timers a normal start leaves running (the feedback watch and the monitor's)
+      const baseline = vi.getTimerCount();
+      const normal = new AudioEngine();
+      await normal.start('a');
+      const normalTimers = vi.getTimerCount() - baseline;
+      await normal.stop();
+      await normal.dispose();
+
+      FakeAudioContext.startSuspended = true;
+      const before = vi.getTimerCount();
+      const engine = new AudioEngine();
+      // It resolves without the fake clock moving: it did not wait for the 3 s
+      await engine.start('a');
+      expect(engine.getIsRunning()).toBe(true);
+      // The resume timer was cleared: no more timers than a start that was never suspended
+      expect(vi.getTimerCount() - before).toBe(normalTimers);
+      await engine.stop();
+    });
+  });
+
+  describe('files for the neural stage', () => {
+    // A WAV header that says `seconds` of mono 16-bit audio at 48 kHz, with no samples after it
+    const wavSaying = (seconds: number): ArrayBuffer => {
+      const bytes = new ArrayBuffer(44);
+      const view = new DataView(bytes);
+      const text = (offset: number, value: string) => [...value].forEach((char, i) => view.setUint8(offset + i, char.charCodeAt(0)));
+      text(0, 'RIFF');
+      view.setUint32(4, 36, true);
+      text(8, 'WAVE');
+      text(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, 48000, true);
+      view.setUint32(28, 96000, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      text(36, 'data');
+      view.setUint32(40, Math.round(seconds * 96000), true);
+      return bytes;
+    };
+
+    it('refuses a 5 minute impulse response from its header, before decoding it', async () => {
+      const engine = new AudioEngine();
+      await engine.start('a');
+      const decode = vi.fn();
+      Object.assign(contexts[0], { decodeAudioData: decode });
+      await expect(engine.loadImpulseResponse(new File([wavSaying(300)], 'recording.wav'))).rejects.toMatchObject({ code: 'ir_too_long' });
+      expect(decode).not.toHaveBeenCalled();
+      expect(engine.getNeuralFiles().impulse).toBeNull();
+    });
+
+    it('refuses an impulse response that is only a click', async () => {
+      const engine = new AudioEngine();
+      await engine.start('a');
+      await expect(engine.loadImpulseResponse(new File([wavSaying(0.005)], 'click.wav'))).rejects.toMatchObject({ code: 'ir_too_short' });
+    });
+
+    it('says the engine could not be loaded, instead of blaming the model file', async () => {
+      vi.doMock('../vendor/nam-engine/index.js', () => {
+        throw new Error('Failed to fetch dynamically imported module');
+      });
+      try {
+        const engine = new AudioEngine();
+        await engine.start('a');
+        const file = new File(['{"architecture":"WaveNet","weights":[]}'], 'amp.nam');
+        await expect(engine.loadNeuralModel(file)).rejects.toMatchObject({ name: 'NeuralFileRefused', code: 'engine_unavailable' });
+        expect(engine.getNeuralFiles().model).toBeNull();
+      } finally {
+        vi.doUnmock('../vendor/nam-engine/index.js');
+      }
     });
   });
 

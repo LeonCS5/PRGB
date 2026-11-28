@@ -67,6 +67,8 @@ export const getAudioErrorMessage = (error: unknown): string => {
       return 'A entrada de áudio está presa por outro programa. Feche os programas que usam ASIO (o modo de áudio dedicado de interfaces, usado por amplificadores e jogos de guitarra para PC) e tente de novo: enquanto estão abertos, eles seguram a interface e, às vezes, a saída do computador.';
     case 'OverconstrainedError':
       return 'A entrada selecionada não atende à configuração de áudio. Escolha outro dispositivo nas configurações de áudio.';
+    case 'AudioBlockedError':
+      return 'O navegador não liberou o áudio. Clique em Conectar guitarra de novo; se persistir, toque na página e tente outra vez.';
     default:
       return 'Não foi possível iniciar o áudio. Confira a conexão da interface e as configurações de áudio do navegador.';
   }
