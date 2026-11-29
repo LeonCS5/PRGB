@@ -185,6 +185,12 @@ describe('audio options', () => {
     });
   });
 
+  it('turns guided detection on for options saved before it existed, and keeps a choice to turn it off', () => {
+    expect(readAudioOptions({ bufferSamples: 512 }).guidedDetection).toBe(true);
+    expect(readAudioOptions({ guidedDetection: false }).guidedDetection).toBe(false);
+    expect(readAudioOptions({ guidedDetection: 'no' }).guidedDetection).toBe(true);
+  });
+
   it('refuses a buffer size that is not on the list', () => {
     expect(readAudioOptions({ bufferSamples: 333 }).bufferSamples).toBe(0);
   });

@@ -1179,6 +1179,60 @@ describe('AudioEngine lifecycle', () => {
     });
   });
 
+  describe('guided detection feed', () => {
+    it('costs nothing until a game asks for it: no second analyser, no detector', async () => {
+      const engine = new AudioEngine();
+      await engine.start('a', 'ch1', () => {});
+      expect(contexts[0].analysers).toHaveLength(1);
+      expect(engine.getGuidedDetector()).toBeNull();
+    });
+
+    it('opens a wider analyser for a game, feeds the detector on every analysis, and closes it after', async () => {
+      const engine = new AudioEngine();
+      await engine.start('a', 'ch1', () => {});
+      engine.setGuidedActive(true);
+      const [, wide] = contexts[0].analysers;
+      expect(wide.fftSize).toBe(4096);
+      expect(contexts[0].mergers[0].connect).toHaveBeenCalledWith(wide);
+      const detector = engine.getGuidedDetector()!;
+      expect(detector).not.toBeNull();
+      wide.signal = Float32Array.from({ length: 4096 }, (_, i) => 0.4 * Math.sin((2 * Math.PI * 110 * i) / 48000));
+      for (let frame = 0; frame < 10; frame++) runFrame(1 / 60);
+      expect(detector.tickId).toBeGreaterThan(5);
+      expect(detector.rms).toBeGreaterThan(0.1);
+      engine.setGuidedActive(false);
+      expect(wide.disconnect).toHaveBeenCalled();
+      expect(engine.getGuidedDetector()).toBeNull();
+    });
+
+    it('follows the option, with no restart of the audio', async () => {
+      const engine = new AudioEngine();
+      await engine.start('a', 'ch1', () => {});
+      engine.setGuidedActive(true);
+      const [, wide] = contexts[0].analysers;
+      expect(await engine.setAudioOptions({ ...DEFAULT_AUDIO_OPTIONS, guidedDetection: false })).toBe(false);
+      expect(engine.getGuidedDetector()).toBeNull();
+      expect(wide.disconnect).toHaveBeenCalled();
+      expect(await engine.setAudioOptions({ ...DEFAULT_AUDIO_OPTIONS, guidedDetection: true })).toBe(false);
+      expect(engine.getGuidedDetector()).not.toBeNull();
+    });
+
+    it('is there again after the audio restarts, and one per guitar in duo mode', async () => {
+      const engine = new AudioEngine();
+      engine.setGuidedActive(true);
+      await engine.start('a', 'duo', () => {});
+      const ctx = contexts[0];
+      expect(ctx.analysers).toHaveLength(4);
+      expect(engine.getGuidedDetector(0)).not.toBeNull();
+      expect(engine.getGuidedDetector(1)).not.toBeNull();
+      expect(engine.getGuidedDetector(0)).not.toBe(engine.getGuidedDetector(1));
+      expect(ctx.splitters[0].connect).toHaveBeenCalledWith(ctx.analysers[2], 0);
+      expect(ctx.splitters[0].connect).toHaveBeenCalledWith(ctx.analysers[3], 1);
+      await engine.stop();
+      expect(engine.getGuidedDetector(0)).toBeNull();
+    });
+  });
+
   describe('judging notes reached without a pick (engine and scoring together)', () => {
     const WINDOW_S = 2048 / 48000;
     const hzOf = (midi: number) => 440 * 2 ** ((midi - 69) / 12);

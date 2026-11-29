@@ -94,6 +94,8 @@ export interface AudioOptions {
   bufferSamples: number; // 0 asks for the smallest the system allows
   resampleTo48k: boolean; // false runs at the output's own rate
   lowPower: boolean;
+  // Judge the notes by checking the expected note in the sound (detection/), instead of naming what is played
+  guidedDetection: boolean;
   inputGainDb: number;
   inputLatencySamples: number; // judged notes are moved back by these two, as the signal arrives late
   outputLatencySamples: number;
@@ -109,6 +111,7 @@ export const DEFAULT_AUDIO_OPTIONS: AudioOptions = {
   bufferSamples: 0,
   resampleTo48k: true,
   lowPower: false,
+  guidedDetection: true,
   inputGainDb: 0,
   inputLatencySamples: 0,
   outputLatencySamples: 0,
@@ -126,6 +129,8 @@ export const readAudioOptions = (value: unknown): AudioOptions => {
       ? saved.bufferSamples : defaults.bufferSamples,
     resampleTo48k: typeof saved.resampleTo48k === 'boolean' ? saved.resampleTo48k : defaults.resampleTo48k,
     lowPower: typeof saved.lowPower === 'boolean' ? saved.lowPower : defaults.lowPower,
+    // Saved options from before the setting existed come back with it on
+    guidedDetection: typeof saved.guidedDetection === 'boolean' ? saved.guidedDetection : defaults.guidedDetection,
     inputGainDb: inRange(saved.inputGainDb, INPUT_GAIN_MIN_DB, INPUT_GAIN_MAX_DB) ? saved.inputGainDb : defaults.inputGainDb,
     inputLatencySamples: inRange(saved.inputLatencySamples, 0, LATENCY_SAMPLES_MAX) ? saved.inputLatencySamples : defaults.inputLatencySamples,
     outputLatencySamples: inRange(saved.outputLatencySamples, 0, LATENCY_SAMPLES_MAX) ? saved.outputLatencySamples : defaults.outputLatencySamples,

@@ -37,6 +37,8 @@ import {
   type AudioOptions,
   type SignalReading
 } from './audioDevices';
+import { GUIDED_WINDOW } from './detection/expectedPitch';
+import { GuidedDetector } from './detection/guidedDetector';
 import { createAudioOutputRoute, type AudioOutputRoute } from './audioOutput';
 import { NeuralFileRefused, checkFileSize, checkImpulseDuration, checkModelText, impulseSecondsInHeader, modelGainDb } from './neuralAmp';
 import type { NamModelInfo, NamNode } from '../vendor/nam-engine/index.js';
@@ -125,6 +127,9 @@ interface PlayerInput {
   humLockFrames: number;
   humQuietFrames: number; // analyses since the last reading locked on the hum
   humKnown: MainsHz | 0;
+  // Guided detection (detection/): a second, wider analyser, made only while a game asks for it
+  wide: AnalyserNode | null;
+  guided: GuidedDetector | null;
 }
 
 // Thrown when the browser keeps the audio suspended and never answers resume(): without it the queue of start and
@@ -193,6 +198,7 @@ export class AudioEngine {
   private hotReads = 0;
   private monitorReopenedAt = -Infinity;
   private framesSinceDetection = 0;
+  private guidedWanted = false;
 
   // Guitar frequency bounds (E1 ~ 41 Hz for 4-string bass up to E6 ~ 1319 Hz, fret 24 of the high E)
   private readonly MIN_FREQ = 40;
@@ -465,6 +471,7 @@ export class AudioEngine {
     await this.enqueue(async () => {
       const previous = this.options;
       this.options = options;
+      this.syncGuided();
       if (this.inputTrim) this.inputTrim.gain.value = dbToGain(options.inputGainDb);
       const sameContext = previous.bufferSamples === options.bufferSamples
         && previous.resampleTo48k === options.resampleTo48k && previous.lowPower === options.lowPower;
@@ -755,6 +762,44 @@ export class AudioEngine {
       this.mergerNode.connect(input.analyser);
       this.playerInputs = [input];
     }
+    this.syncGuided();
+  }
+
+  /**
+   * A game that judges by guided detection asks for it while it plays: the second analyser (and its cost) exists only
+   * then, and only with the option on. The blind detector keeps running either way, for the tuner, Play Free and as the
+   * fallback.
+   */
+  setGuidedActive(active: boolean): void {
+    this.guidedWanted = active;
+    this.syncGuided();
+  }
+
+  /** The guided detector of a player, or null when it is off, not asked for, or the audio is not running. */
+  getGuidedDetector(player: PlayerSlot = 0): GuidedDetector | null {
+    if (!this.isRunning || !this.guidedWanted || !this.options.guidedDetection) return null;
+    return this.playerInputs.find((input) => input.slot === player)?.guided
+      ?? (this.playerInputs.length === 1 ? this.playerInputs[0].guided : null);
+  }
+
+  private syncGuided(): void {
+    const on = this.guidedWanted && this.options.guidedDetection;
+    const ctx = this.audioContext;
+    for (const input of this.playerInputs) {
+      if (on && ctx && !input.wide) {
+        const wide = ctx.createAnalyser();
+        wide.fftSize = GUIDED_WINDOW;
+        wide.smoothingTimeConstant = 0;
+        if (this.channelMode === 'duo') this.splitterNode?.connect(wide, input.slot);
+        else this.mergerNode?.connect(wide);
+        input.wide = wide;
+        input.guided = new GuidedDetector(ctx.sampleRate);
+      } else if (!on && input.wide) {
+        input.wide.disconnect();
+        input.wide = null;
+        input.guided = null;
+      }
+    }
   }
 
   private async finishStart(): Promise<void> {
@@ -807,7 +852,9 @@ export class AudioEngine {
       humLockFamily: 0,
       humLockFrames: 0,
       humQuietFrames: 0,
-      humKnown: 0
+      humKnown: 0,
+      wide: null,
+      guided: null
     };
   }
 
@@ -843,7 +890,10 @@ export class AudioEngine {
     this.inputTrim?.disconnect();
     this.splitterNode?.disconnect();
     this.mergerNode?.disconnect();
-    for (const input of this.playerInputs) input.analyser.disconnect();
+    for (const input of this.playerInputs) {
+      input.analyser.disconnect();
+      input.wide?.disconnect();
+    }
 
     this.sourceNode = null;
     this.inputTrim = null;
@@ -978,6 +1028,7 @@ export class AudioEngine {
         : this.detectPitchNSDF(input.buffer, this.audioContext.sampleRate, input.rms, this.tunings[input.slot]);
       const pitch = this.rejectHum(input, found);
       this.trackAttack(input, pitch);
+      if (input.wide && input.guided) this.feedGuided(input);
 
       if (this.onPitchCallback) {
         this.onPitchCallback(pitch, input.slot);
@@ -986,6 +1037,15 @@ export class AudioEngine {
 
     this.animationFrameId = requestAnimationFrame(this.loopDetection);
   };
+
+  // One analysis of the guided detector: the newest 4096 samples, with a known hum taken out like the blind path does
+  private feedGuided(input: PlayerInput): void {
+    const guided = input.guided;
+    if (!guided || !input.wide || !this.audioContext) return;
+    input.wide.getFloatTimeDomainData(guided.window);
+    if (input.humKnown) this.humCanceller.subtract(guided.window, input.humKnown, this.audioContext.sampleRate);
+    guided.feed(performance.now());
+  }
 
   /**
    * A reading locked on the mains frequency (or a harmonic of it) is the hum, never a note: it is dropped. Enough of
