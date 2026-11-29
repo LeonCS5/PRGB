@@ -128,6 +128,7 @@ src/
 ├── services/
 │   ├── audioOutput.ts               # Saída de áudio: direta no Chromium, por <audio> no Firefox
 │   ├── audioEngine.ts               # ⭐ Engine de captura de áudio + detecção de pitch (NSDF/MPM)
+│   ├── detection/                   # Detecção guiada: confere se a nota esperada está soando (NSDF em torno do período esperado, fluxo espectral, ataque da nota mais próxima); ver AGENTS.md › Rodada 22
 │   ├── fixedCadence.ts              # Cadência da análise do pitch: ~60 por segundo no relógio do áudio, seja qual for a taxa da tela
 │   ├── challenge.ts                 # Links de desafio (score pessoal codificado em URL)
 │   ├── demoSong.ts                  # Exercício original offline (sem rede, sem direitos de terceiros)

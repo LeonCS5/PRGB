@@ -69,7 +69,10 @@ import { beginLane, beginLaneFrame, createLaneDrawEnv, drawBlockInLane, drawNote
 import { useModals } from '../context/ModalsContext';
 import type { NoteEvent } from '../services/tabsApi';
 import type { DetectedPitch, PlayerSlot } from '../services/audioEngine';
+import { collectRunTap, emitRunClock, emitRunFinish, runTapActive } from '../services/testRecording/runTap';
 import type { Challenge } from '../services/challenge';
+import { GuidedJudge } from '../services/detection/guidedJudge';
+import type { GuidedDetector } from '../services/detection/guidedDetector';
 import { useAudioSession } from '../context/AudioSessionContext';
 import { DEFAULT_PLAYER_NAMES, type GamePart, type PersonalBestOutcome, type RankedStart, type RunSummary, type SessionRunProps } from '../context/gameSession';
 import { setBackGuard } from '../context/backGuard';
@@ -278,6 +281,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   // (written on their elements, outside React), and React hears of it only when a shown value changes
   const commitClock = (positionMs: number, rate: number = speed) => {
     positionRef.current = positionMs;
+    emitRunClock(positionMs);
     const slider = sliderRef.current;
     if (slider) {
       const shown = String(Math.max(0, Math.round(positionMs)));
@@ -508,6 +512,23 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   // What each note needs from the hand (a pick, or only a change of note for a hammer-on, pull-off or slide), by lane
   const judgeContexts = useMemo(() => lanes.map((lane) => buildJudgeContexts(lane.part.tab.notes)), [lanes]);
 
+  // Guided detection: while a game is open the engine keeps the wide analyser the judge verifies the expected note on
+  const guidedRef = useRef<({ detector: GuidedDetector; judge: GuidedJudge } | undefined)[]>([]);
+  useEffect(() => {
+    audioEngine.setGuidedActive(true);
+    return () => audioEngine.setGuidedActive(false);
+  }, [audioEngine]);
+  // The judge of a lane, or null when guided detection is off or the audio is not running (the blind pitch judges then)
+  const guidedJudgeFor = (laneIndex: number, player: PlayerSlot): GuidedJudge | null => {
+    const detector = audioEngine.getGuidedDetector(player);
+    if (!detector) return null;
+    const known = guidedRef.current[laneIndex];
+    if (known && known.detector === detector) return known.judge;
+    const judge = new GuidedJudge(lanes[laneIndex].part.tab.notes, detector);
+    guidedRef.current[laneIndex] = { detector, judge };
+    return judge;
+  };
+
   // Every judgement of a pending note goes through here, with the full pitch of the note's player
   const judgePendingNote = (player: PlayerSlot, note: NoteEvent, timeDiffMs: number, pitch: DetectedPitch | null, y: number, context?: JudgeContext): NoteState => {
     const run = playersRef.current[player];
@@ -601,6 +622,10 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     const jumped = integrityRef.current.jumped || laps > 1;
     const finalScores = playersRef.current.slice(0, lanes.length).map((run) => run.score);
     const summary: RunSummary = { scores: finalScores, speed, jumped: integrityRef.current.jumped, speedChanged, laps, personalBest: null };
+    // The test recorder ("Gravar teste"), when armed, takes what was played and judged; otherwise this does nothing
+    if (runTapActive() && !devPreset) {
+      emitRunFinish(collectRunTap({ tabs: lanes.map((lane) => lane.part.tab), states: noteStatesRef.current, speed, laps, jumped, speedChanged, latencyCompensationMs: audioEngine.getLatencyCompensationMs() }));
+    }
 
     // Online runs never touch the personal records or the ranking
     if (online) {
@@ -724,17 +749,24 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     if (!isPlaying || runFinishedRef.current) return;
     const position = positionRef.current;
     const layouts = sceneRef.current?.layouts ?? fallbackLayouts;
+    const perfNowMs = performance.now();
     lanes.forEach((lane, laneIndex) => {
       const { player } = lane;
       const latestPitch = getLatestPitch(player);
       const latencyMs = audioEngine.getLatencyCompensationMs();
+      const guided = guidedJudgeFor(laneIndex, player);
       const judgeLap = (noteStates: Map<string, NoteState>, lapPosition: number) => {
+        const frame = { positionMs: lapPosition, perfNowMs, speed };
         for (const graphic of laneGraphics[laneIndex]) {
           const { note } = graphic;
           if ((noteStates.get(note.id) ?? 'pending') !== 'pending') continue;
           // The delay is real time and the position is song time, which runs slower at a lower speed
-          const state = judgePendingNote(player, note, noteTimeDiffMs(note.timeMs, lapPosition, latencyMs, speed), latestPitch, stringY(layouts[laneIndex], note.string), judgeContexts[laneIndex].get(note.id));
+          const timeDiffMs = noteTimeDiffMs(note.timeMs, lapPosition, latencyMs, speed);
+          const context = judgeContexts[laneIndex].get(note.id);
+          const pitch = guided ? guided.pitchFor(note, context, timeDiffMs, frame) : latestPitch;
+          const state = judgePendingNote(player, note, timeDiffMs, pitch, stringY(layouts[laneIndex], note.string), context);
           if (state === 'pending') continue;
+          if (guided && (state === 'perfect' || state === 'good')) guided.recordHit(note, context, frame);
           noteStates.set(note.id, state);
           // A chord is judged once: the rest of it shows the same result
           if (!note.chord) continue;

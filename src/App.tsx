@@ -56,6 +56,7 @@ import { LazyScreen, OnDemand } from './components/OnDemand';
 import { useRestoreFocus } from './components/focusRestore';
 import { lazyWithRetry } from './components/lazyLoad';
 import { StorageNotice } from './components/StorageNotice';
+import { TestRecorderBadge } from './components/TestRecorderBadge';
 import { LEGAL_CONTACT } from './content/legal';
 import { AppearanceButton, AudioChip, HeaderNav, ProgressButton, TabBar } from './components/SiteNav';
 import { CategoryIcon, ExerciseLibrary, type LibraryView } from './components/ExerciseLibrary';
@@ -76,6 +77,7 @@ const SongSearchModal = lazyWithRetry(() => import('./components/SongSearchModal
 const AudioSettingsModal = lazyWithRetry(() => import('./components/AudioSettingsModal'), (module) => module.AudioSettingsModal);
 const AmpRack = lazyWithRetry(() => import('./components/AmpRack'), (module) => module.AmpRack);
 const LatencyTest = lazyWithRetry(() => import('./components/LatencyTest'), (module) => module.LatencyTest);
+const TestRecorderPanel = lazyWithRetry(() => import('./components/TestRecorderPanel'), (module) => module.TestRecorderPanel);
 const DuoSetupModal = lazyWithRetry(() => import('./components/DuoSetupModal'), (module) => module.DuoSetupModal);
 const FeedbackModal = lazyWithRetry(() => import('./components/FeedbackModal'), (module) => module.FeedbackModal);
 const RankingModals = lazyWithRetry(() => import('./components/RankingModals'), (module) => module.RankingModals);
@@ -233,6 +235,8 @@ const AppContent: React.FC = () => {
     isAmpRackOpen,
     isFeedbackOpen,
     isLatencyTestOpen,
+    isTestRecorderOpen,
+    setTestRecorderOpen,
     setSearchOpen: setIsSearchOpen,
     setSettingsOpen: setIsSettingsOpen,
     setAmpRackOpen: setIsAmpRackOpen,
@@ -989,6 +993,9 @@ const AppContent: React.FC = () => {
       </OnDemand>
 
       <OnDemand open={isLatencyTestOpen} label="o teste de latência" onClose={() => setIsLatencyTestOpen(false)}><LatencyTest isOpen={isLatencyTestOpen} onClose={() => setIsLatencyTestOpen(false)} /></OnDemand>
+
+      <OnDemand open={isTestRecorderOpen} label="o gravador de teste" onClose={() => setTestRecorderOpen(false)}><TestRecorderPanel isOpen={isTestRecorderOpen} onClose={() => setTestRecorderOpen(false)} /></OnDemand>
+      <TestRecorderBadge />
 
       <OnDemand open={entryMode !== null || isAccountOpen || leaderboardTarget !== null} label="o ranking"><RankingModals /></OnDemand>
 

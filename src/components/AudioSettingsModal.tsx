@@ -6,6 +6,7 @@ import {
   Volume2,
   VolumeX,
   CheckCircle2,
+  Circle,
   Sliders,
   Zap,
   X
@@ -41,7 +42,7 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
 }) => {
   const [isConnecting, setIsConnecting] = useState(false);
   const { isAudioRunning, startAudio, audioError, dismissAudioError } = useAudioSession();
-  const { setLatencyTestOpen } = useModals();
+  const { setLatencyTestOpen, setTestRecorderOpen } = useModals();
   const ampEngine = audioEngine.getAmp();
   // Tied to the engine it was read from: a new engine is picked up while rendering, not in an effect
   const [tone, setTone] = useState<{ engine: AmpEngine | null; settings: AmpSettings | null }>(
@@ -257,6 +258,14 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
                 </div>
                 <button type="button" onClick={() => { onClose(); setLatencyTestOpen(true); }}
                   className="min-h-11 shrink-0 cursor-pointer rounded-xl border border-ink-600 bg-ink-850 px-4 text-sm font-semibold text-ink-100 transition hover:border-ink-400">Fazer teste</button>
+              </div>
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-ink-700 bg-ink-950 p-4">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 font-display text-base font-bold"><Circle size={16} className="shrink-0 text-signal-300" aria-hidden="true" /> Gravar um teste</p>
+                  <p className="mt-0.5 text-xs leading-5 text-ink-300">Grava o som da guitarra e o que o jogo entendeu, só neste aparelho, para você mandar e ajudar a melhorar a detecção.</p>
+                </div>
+                <button type="button" onClick={() => { onClose(); setTestRecorderOpen(true); }}
+                  className="min-h-11 shrink-0 cursor-pointer rounded-xl border border-ink-600 bg-ink-850 px-4 text-sm font-semibold text-ink-100 transition hover:border-ink-400">Abrir</button>
               </div>
             </div>
           </div>
