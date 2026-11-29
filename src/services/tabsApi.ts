@@ -22,6 +22,12 @@ export {
   type SongMeta
 } from '../../supabase/functions/_shared/tabNormalizer.ts';
 
+// Called with every raw tab downloaded. Null in production; only the DEV tab inspector (round 21) sets it.
+let rawTabObserver: ((raw: unknown) => void) | null = null;
+export const setRawTabObserver = (observer: ((raw: unknown) => void) | null): void => {
+  rawTabObserver = observer;
+};
+
 export interface TabTrack {
   instrumentId: number;
   instrument: string;
@@ -237,7 +243,9 @@ export class TabsApi {
         // The reserve CDN answers 403 for tabs it doesn't have: that is "missing", not a refusal
         const res = await this.fetchGet(`${base}${cdnPath}`, this.tabTimeoutMs, signal, index > 0);
         if (res.ok) {
-          return await res.json();
+          const json: unknown = await res.json();
+          rawTabObserver?.(json);
+          return json;
         }
       } catch (err) {
         if (err instanceof TabsBlockedError || signal?.aborted) throw err;
