@@ -17,7 +17,7 @@ import {
   type AudioFormat,
   type SignalStage
 } from '../services/audioDevices';
-import { askBrowserForOutput, canAskBrowserForOutput, canChooseAudioOutput } from '../services/audioOutput';
+import { askBrowserForOutput, canAskBrowserForOutput, canChooseAudioOutput, outputGoesThroughMediaElement } from '../services/audioOutput';
 import { SoundFX } from '../services/synthAudio';
 import type { AmpEngine } from '../services/ampEngine';
 
@@ -182,6 +182,25 @@ const SignalPath: React.FC = () => {
   );
 };
 
+// The tone is made inside the browser, so it always arrives late: say so, show what the browser reports and name the
+// only way out (the interface's own monitor). Never promises a number: it depends on the browser, driver and computer.
+const MonitorLatencyNotice: React.FC<{ totalMs: number | null }> = ({ totalMs }) => (
+  <div className="mt-4 rounded-xl border border-ink-700 bg-ink-900 p-3">
+    <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-ink-300">Atraso do som que você ouve</p>
+    {totalMs !== null && (
+      <p className="mt-1 font-mono text-xs leading-5 text-ink-100">
+        Medido agora: {formatMs(totalMs)} no motor e na saída do navegador. Não inclui a captura da sua interface, que o navegador não informa.
+      </p>
+    )}
+    <p className="mt-1 text-xs leading-5 text-ink-300">
+      O timbre do PRGB Amp é processado dentro do navegador, então sempre existe um atraso entre palhetar e ouvir. Ele vem do navegador e do driver do sistema, e nenhum ajuste do site consegue eliminá-lo.
+    </p>
+    <p className="mt-1 text-xs leading-5 text-ink-200">
+      A única forma de tirar esse atraso é ouvir a guitarra pelos efeitos da própria interface de áudio (o monitor direto dela, que não passa pelo computador). Nesse caso o timbre é o da interface, não o do PRGB Amp: abaixe o volume de saída do PRGB Amp para não ouvir os dois. O jogo segue ouvindo sua guitarra normalmente para detectar as notas.
+    </p>
+  </div>
+);
+
 export const AudioRoutePanel: React.FC<AudioRoutePanelProps> = ({ currentDeviceId, onDeviceChange }) => {
   const { activeInput, audioEngine, changeOutputDevice, isAudioRunning, outputDeviceId, outputName } = useAudioSession();
   const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
@@ -219,6 +238,8 @@ export const AudioRoutePanel: React.FC<AudioRoutePanelProps> = ({ currentDeviceI
       <p className="mt-1 text-xs leading-5 text-near">Use tomadas aterradas. Se sentir choque ao tocar nas cordas, pare, desconecte tudo e chame um eletricista.</p>
 
       <SignalPath />
+
+      <MonitorLatencyNotice totalMs={info ? info.engineLatencyMs + info.outputLatencyMs : null} />
 
       <div className="mt-4">
         <p className="mb-1 text-[0.6875rem] font-bold uppercase tracking-wider text-ink-300">Dispositivos</p>
@@ -294,6 +315,7 @@ export const AdvancedAudioOptions: React.FC = () => {
   const [, readLatencyAgain] = useReducer((reads: number) => reads + 1, 0); // the numbers below are read on render
   const info = isAudioRunning ? audioEngine.getEngineInfo() : null;
   const sampleRate = info?.sampleRate ?? 48000;
+  const bufferHasNoEffect = outputGoesThroughMediaElement();
 
   const applyEngineOption = async (changes: Parameters<typeof changeAudioOptions>[0]) => {
     setIsApplying(true);
@@ -344,8 +366,12 @@ export const AdvancedAudioOptions: React.FC = () => {
           </label>
           <label className="block text-xs text-ink-200">
             <span title="Quantas amostras de áudio o navegador junta antes de processar">Tamanho do buffer</span>
-            <span className="block text-[0.6875rem] leading-4 text-ink-300">Buffer menor responde mais rápido, mas pode causar estalos.</span>
-            <select value={audioOptions.bufferSamples} disabled={isApplying}
+            <span className="block text-[0.6875rem] leading-4 text-ink-300">
+              {bufferHasNoEffect
+                ? 'Neste navegador o tamanho do buffer não muda o atraso: o som sai por outro caminho, que ignora esse ajuste.'
+                : 'Buffer menor responde mais rápido, mas pode causar estalos.'}
+            </span>
+            <select value={audioOptions.bufferSamples} disabled={isApplying || bufferHasNoEffect}
               onChange={(event) => void applyEngineOption({ bufferSamples: Number(event.target.value) })}
               className="mt-1 w-full rounded-lg border border-ink-700 bg-ink-800 px-2 py-2 text-xs text-ink-100">
               {ENGINE_BUFFER_SIZES.map((size) => (
