@@ -4,6 +4,17 @@ O histórico detalhado, com dono e status de cada item, fica em [AGENTS.md](AGEN
 
 As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/). A **1.0.0** é a primeira versão numerada e corresponde à rodada 20 (as rodadas 1 a 19, abaixo, não têm número nem tag). Daqui para frente, MINOR (1.1.0…) traz recursos novos, PATCH (1.0.1…) traz correções e MAJOR (2.0.0) marca uma mudança que quebra dados salvos ou o uso do jogo.
 
+## [1.1.1] — 2026-11-29
+
+Atraso do som no monitor: o painel de Áudio passa a explicar e a medir.
+
+### Alterado
+- **Painel de Áudio › "Atraso do som que você ouve".** Mostra o atraso que o navegador informa (motor e saída) e explica que o timbre do PRGB Amp é processado dentro do navegador, então sempre há atraso entre palhetar e ouvir; nenhum ajuste do site o elimina. A única forma de tirá-lo é ouvir pelos efeitos da própria interface de áudio (monitor direto, sem passar pelo computador), com o timbre dela em vez do PRGB Amp.
+- **Tamanho do buffer** fica desabilitado, com explicação, no navegador em que o som sai por um elemento `<audio>` (Firefox): lá o ajuste não muda o atraso.
+
+### Conhecido
+- Medido neste PC, na saída padrão do Windows: cerca de 40 ms de saída no Edge e no Firefox, e o buffer menor não ganha nada no Edge. Não foi medida a latência de entrada da interface USB nem o salto pelo `<audio>` do Firefox. O WaveShaper 4x do amp soma cerca de 4 ms só no Chromium; reduzi-lo mudaria o timbre e não foi feito.
+
 ## [1.1.0] — 2026-11-29
 
 Detecção guiada pela nota esperada, gravador de testes local e leitura da tablatura em um módulo próprio.

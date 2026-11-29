@@ -18,6 +18,9 @@ const elementHasSink = (): boolean => typeof HTMLMediaElement !== 'undefined' &&
 
 export const canChooseAudioOutput = (): boolean => contextHasSink() || elementHasSink();
 
+/** The sound goes through a detached <audio> (Firefox): the context's latency hint has no effect there. */
+export const outputGoesThroughMediaElement = (): boolean => !contextHasSink() && elementHasSink();
+
 const outputPicker = (): OutputPicker | undefined =>
   typeof navigator === 'undefined' ? undefined : navigator.mediaDevices as MediaDevices & OutputPicker | undefined;
 
