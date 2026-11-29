@@ -7,6 +7,9 @@
 export function canonical(value: unknown): string {
   if (value === null || typeof value !== 'object') {
     if (typeof value === 'number' && !Number.isFinite(value)) return JSON.stringify(String(value));
+    // Math.pow (the note frequencies) can differ in the last digit between V8 versions: 9 significant digits are
+    // plenty to tell two parser outputs apart and make the snapshot the same on Node 22 and 24
+    if (typeof value === 'number' && !Number.isInteger(value)) return JSON.stringify(Number(value.toPrecision(9)));
     return JSON.stringify(value) ?? 'null';
   }
   if (Array.isArray(value)) return `[${value.map((item) => (item === undefined ? 'null' : canonical(item))).join(',')}]`;

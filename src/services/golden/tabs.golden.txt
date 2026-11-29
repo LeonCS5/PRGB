@@ -1,182 +1,182 @@
-demo notes=41 dur=18667 grid=28 hash=04d600967bab64
-raw plain-4-4 notes=3 dur=2400 grid=4 hash=02377a6cf8b9a9
-raw tempo-change-and-signature-change notes=12 dur=9855 grid=17 hash=0a2d0a10a78fe6
-raw pickup-bar-and-no-tempo notes=5 dur=2500 grid=5 hash=1c6c27f9fba9b2
-raw ties-bends-vibrato notes=3 dur=3750 grid=5 hash=14ca2a4aa460f6
-raw grace-notes-and-techniques notes=12 dur=4000 grid=8 hash=1a4f92a7b8e2de
-raw harmonics notes=8 dur=6857 grid=8 hash=0c8c2172ca0976
-raw odd-tunings-and-strings notes=6 dur=3273 grid=6 hash=1404d41090f63d
-raw tuning-from-track-and-track-fallback notes=2 dur=1263 grid=2 hash=0aa0d451480115
-raw no-tuning-anywhere-and-track-without-name notes=1 dur=632 grid=1 hash=067431a9203b24
-raw empty-and-sparse-structures notes=2 dur=2000 grid=4 hash=129fc807b656bc
-raw second-voice-is-ignored notes=1 dur=600 grid=1 hash=00f5fffdf3774e
-raw eighth-run-with-dotted-and-triplets notes=8 dur=1800 grid=4 hash=034884279a1a21
+demo notes=41 dur=18667 grid=28 hash=0a0f5f40dc0aa8
+raw plain-4-4 notes=3 dur=2400 grid=4 hash=1f62d7d6b91b7e
+raw tempo-change-and-signature-change notes=12 dur=9855 grid=17 hash=08323c9681d213
+raw pickup-bar-and-no-tempo notes=5 dur=2500 grid=5 hash=0eb8b5761ac601
+raw ties-bends-vibrato notes=3 dur=3750 grid=5 hash=04b05b943393dd
+raw grace-notes-and-techniques notes=12 dur=4000 grid=8 hash=1926d0b2acdf25
+raw harmonics notes=8 dur=6857 grid=8 hash=16cda6e554b216
+raw odd-tunings-and-strings notes=6 dur=3273 grid=6 hash=0f2b9f7eb15f41
+raw tuning-from-track-and-track-fallback notes=2 dur=1263 grid=2 hash=05e71d1d6de4b0
+raw no-tuning-anywhere-and-track-without-name notes=1 dur=632 grid=1 hash=175b8fae43385e
+raw empty-and-sparse-structures notes=2 dur=2000 grid=4 hash=178a2573c4ac8f
+raw second-voice-is-ignored notes=1 dur=600 grid=1 hash=0a2cf27108c605
+raw eighth-run-with-dotted-and-triplets notes=8 dur=1800 grid=4 hash=1f43bdf262f3e5
 meta complete 0119be35e865d4
 meta latest-revision-and-defaults 1e702896dda9c1
 meta unsafe-image threw=TabsFormatError: Unexpected response format: meta with unsafe image
 meta no-tracks threw=TypeError: Cannot read properties of undefined (reading 'map')
-song 1/0 id=-200010 notes=62 dur=53333 grid=64 hash=1686408a2433d8 scorable=62
-song 2/0 id=-200020 notes=37 dur=32857 grid=46 hash=07a5b59905e3c5 scorable=37
-song 6/0 id=-200060 notes=64 dur=32727 grid=48 hash=125114c54141b3 scorable=64
-song 7/0 id=-200070 notes=42 dur=34286 grid=48 hash=0553c187189a80 scorable=42
-song 10/0 id=-200100 notes=88 dur=38400 grid=64 hash=12e9f34e568a40 scorable=88
-song 11/0 id=-200110 notes=79 dur=40000 grid=56 hash=1e1705b97dbfee scorable=79
-song 12/0 id=-200120 notes=151 dur=41739 grid=64 hash=04ee812b6238ef scorable=151
-song 13/0 id=-200130 notes=102 dur=34286 grid=64 hash=007de80540976c scorable=102
-song 14/0 id=-200140 notes=140 dur=50526 grid=64 hash=0aa31eb8d14f01 scorable=140
-song 15/0 id=-200150 notes=184 dur=43636 grid=64 hash=0bba2c3de8079f scorable=184
-exercise 1 variants=1 hash=1a2de64c80ea9e
-exercise 2 variants=1 hash=1cf0a67cbfb2ec
-exercise 3 variants=1 hash=19def17e080309
-exercise 4 variants=1 hash=1ba1c47111ffd9
-exercise 5 variants=1 hash=00bbc05c4f4e0b
-exercise 6 variants=1 hash=106911d93a3ded
-exercise 9 variants=1 hash=059db545eee226
-exercise 10 variants=1 hash=114f0064b852eb
-exercise 11 variants=1 hash=0bcca624468f2c
-exercise 12 variants=1 hash=0c526eddf922da
-exercise 13 variants=1 hash=1de0f18473a391
-exercise 7 variants=1 hash=1deb2f89e84852
-exercise 8 variants=1 hash=14387c1054e5dc
-exercise 14 variants=1 hash=003b3a84ede9d2
-exercise 15 variants=1 hash=0864c33d7907c9
-exercise 20 variants=1 hash=0c8de4d26666c7
-exercise 21 variants=1 hash=1ce5cde45bb506
-exercise 22 variants=1 hash=07a72bdc7de7c9
-exercise 23 variants=1 hash=08f01e48625438
-exercise 24 variants=1 hash=1da2694a20adf1
-exercise 30 variants=1 hash=005e40a24d75d1
-exercise 31 variants=1 hash=022d6009e0d0c6
-exercise 32 variants=1 hash=1a4bbec1cc3b23
-exercise 25 variants=1 hash=08581110f09f81
-exercise 26 variants=1 hash=17e6b7e78c1a2e
-exercise 27 variants=1 hash=0984f52a939ab7
-exercise 28 variants=1 hash=152bdf25817422
-exercise 29 variants=1 hash=152f6161531e73
-exercise 40 variants=48 hash=1e8b628dd9c688
-exercise 41 variants=48 hash=1854917f575931
-exercise 42 variants=48 hash=10b14e70a4c140
-exercise 43 variants=48 hash=1b3c37fdcf36f8
-exercise 44 variants=48 hash=07347f51725df9
-exercise 45 variants=48 hash=0e88de22ba3dd8
-exercise 46 variants=48 hash=04ee333c9eab22
-exercise 47 variants=48 hash=15cf392a442211
-exercise 48 variants=48 hash=14a23e4e2a4ce7
-exercise 49 variants=48 hash=1f7b6faab2390e
-exercise 50 variants=48 hash=177a19a98329da
-exercise 51 variants=48 hash=069f2cee1d7e77
-exercise 52 variants=48 hash=05b1b1f47cd5f9
-exercise 53 variants=48 hash=1df6fdda8c2551
-exercise 54 variants=48 hash=07f160e4df64ba
-exercise 55 variants=48 hash=11b3fe2cf2cb06
-exercise 56 variants=48 hash=0269830ca779d4
-exercise 57 variants=48 hash=0eb0e1221ea4da
-exercise 58 variants=48 hash=13bf0e536d01ec
-exercise 59 variants=48 hash=0f96c57b922b13
-exercise 60 variants=60 hash=09b3d753f017c6
-exercise 61 variants=60 hash=179e94cebccd12
-exercise 62 variants=60 hash=166b7854c794d6
-exercise 63 variants=60 hash=07b72f0ea1080e
-exercise 64 variants=60 hash=03a46ce3232b84
-exercise 65 variants=60 hash=120515c2d29f62
-exercise 66 variants=60 hash=0be689b18d4234
-exercise 67 variants=60 hash=175e6e5ef2d507
-exercise 68 variants=60 hash=19b3cad4984d36
-exercise 69 variants=60 hash=082d50f77a7aa7
-exercise 70 variants=60 hash=125fef4d05203a
-exercise 71 variants=60 hash=12c4610a68f6eb
-exercise 200 variants=60 hash=04b0d6c0b17770
-exercise 201 variants=60 hash=1340347212c23a
-exercise 202 variants=60 hash=053f085b53d0a9
-exercise 203 variants=60 hash=0bb356e649a1da
-exercise 204 variants=60 hash=05843f45f45787
-exercise 205 variants=60 hash=0a4cd43abb29c9
-exercise 206 variants=60 hash=095e89f6ab30b7
-exercise 207 variants=60 hash=0faea9211d628a
-exercise 208 variants=60 hash=0baf0f60dbb457
-exercise 209 variants=60 hash=0acb325830afab
-exercise 210 variants=60 hash=1e12b28b2d07ff
-exercise 211 variants=60 hash=1fa7605691f937
-exercise 80 variants=12 hash=1382cdc4e5444b
-exercise 81 variants=12 hash=08d8f1321cf205
-exercise 84 variants=12 hash=0890dc655be5a7
-exercise 85 variants=12 hash=1defa0f49a7139
-exercise 86 variants=12 hash=0d9764327a2c46
-exercise 87 variants=12 hash=10b3e1fd128355
-exercise 88 variants=12 hash=1eb1727b6c6af7
-exercise 89 variants=12 hash=1ad67a7682378d
-exercise 90 variants=12 hash=09e37db3b151f1
-exercise 100 variants=2 hash=1394e44fcfbdcf
-exercise 101 variants=2 hash=1dbf0bb4bedd6b
-exercise 102 variants=2 hash=0dc29ead257153
-exercise 103 variants=2 hash=13d9403276dd8e
-exercise 114 variants=2 hash=05588997fc24a7
-exercise 115 variants=2 hash=03f46eeb8f2cdf
-exercise 116 variants=2 hash=0568e9db50bd11
-exercise 117 variants=2 hash=078c01bead5be9
-exercise 118 variants=2 hash=105adeecef7fac
-exercise 119 variants=2 hash=1b6e7ed67d3e09
-exercise 121 variants=2 hash=15e1d1df330fee
-exercise 104 variants=2 hash=0df1ae4965edc8
-exercise 105 variants=2 hash=172f5512c044c0
-exercise 106 variants=2 hash=1cad5fc61e00d0
-exercise 107 variants=2 hash=139742c9e3845a
-exercise 108 variants=2 hash=0365ab0ba3a181
-exercise 109 variants=2 hash=16809d5c840b42
-exercise 110 variants=2 hash=02b06477f2b2e0
-exercise 111 variants=24 hash=0c24d9e2545148
-exercise 112 variants=24 hash=12b57ea0c94b3b
-exercise 113 variants=24 hash=05cf2b6d3e9ea7
-exercise 124 variants=24 hash=13da33c506f365
-exercise 125 variants=24 hash=0e5c2dddc19052
-exercise 126 variants=24 hash=0ba55eb88021a1
-exercise 130 variants=24 hash=109d34c74c7252
-exercise 131 variants=24 hash=084aa5a7b969fa
-exercise 132 variants=24 hash=1ed65023b35d7a
-exercise 133 variants=24 hash=0f932534d616dc
-exercise 134 variants=24 hash=1a62cd3e7ac52b
-exercise 135 variants=24 hash=19393b5c9d6540
-exercise 136 variants=24 hash=060a7c2562275d
-exercise 137 variants=24 hash=1591af5d3fb3b4
-exercise 138 variants=24 hash=010b27d6cc3f88
-exercise 139 variants=24 hash=0ac7376f785a87
-exercise 148 variants=24 hash=02752762bd2bd4
-exercise 140 variants=24 hash=0cfeb9f729950e
-exercise 141 variants=24 hash=163a5d54a9e0b1
-exercise 142 variants=24 hash=19669b34982941
-exercise 143 variants=24 hash=19fe64c5e1e168
-exercise 144 variants=24 hash=1046e09d72d5c4
-exercise 145 variants=24 hash=0a862d3a9e7cda
-exercise 146 variants=24 hash=1ade6907221691
-exercise 147 variants=24 hash=0cdfdfeb5c1fb9
-exercise 150 variants=24 hash=0fadaabc64cca0
-exercise 151 variants=24 hash=13028c814b8466
-exercise 152 variants=24 hash=0ad36851842f65
-exercise 153 variants=24 hash=07812081a9425c
-exercise 154 variants=24 hash=02febf80ccd6be
-exercise 160 variants=1 hash=0a056c4cfe9c23
-exercise 161 variants=1 hash=03f9020c162dd3
-exercise 162 variants=1 hash=137017d788c444
-exercise 163 variants=1 hash=144479e34c8225
-exercise 164 variants=1 hash=1e67ad35950c53
-exercise 169 variants=1 hash=113c5751528e3d
-exercise 170 variants=1 hash=1a453ad8e01406
-exercise 171 variants=1 hash=002ec611a58d7b
-exercise 172 variants=1 hash=1020dba848b2c1
-exercise 165 variants=1 hash=03a4c021d481ff
-exercise 166 variants=1 hash=10c8e6c2cfc2c0
-exercise 167 variants=1 hash=136997cd12b5d5
-exercise 168 variants=1 hash=061235c163656f
-exercise 188 variants=1 hash=06533aefaa23f3
-exercise 189 variants=1 hash=1458830ad30643
-exercise 190 variants=1 hash=19d7994ef2a82c
-exercise 191 variants=1 hash=0c0ab254fc7d27
-exercise 180 variants=1 hash=1a6b0bb85318b0
-exercise 181 variants=1 hash=16ced2550d7699
-exercise 182 variants=1 hash=08e44731f5b186
-exercise 183 variants=1 hash=1dc59efb39cd4d
-exercise 184 variants=1 hash=0b1a37b44f87f9
-exercise 185 variants=1 hash=12666745157441
-exercise 186 variants=12 hash=0c1fa7ba0cdfb2
-exercise 187 variants=12 hash=15a203c80b4323
-exercises total variants=3339 notes=177272 hash=1a6b2107c1d1e8
+song 1/0 id=-200010 notes=62 dur=53333 grid=64 hash=0b85237179d65b scorable=62
+song 2/0 id=-200020 notes=37 dur=32857 grid=46 hash=072e185e6dc7e9 scorable=37
+song 6/0 id=-200060 notes=64 dur=32727 grid=48 hash=11c69e99c05bd4 scorable=64
+song 7/0 id=-200070 notes=42 dur=34286 grid=48 hash=0087f1b759d553 scorable=42
+song 10/0 id=-200100 notes=88 dur=38400 grid=64 hash=148ac8bf94ba18 scorable=88
+song 11/0 id=-200110 notes=79 dur=40000 grid=56 hash=1e70ed568a72c3 scorable=79
+song 12/0 id=-200120 notes=151 dur=41739 grid=64 hash=034389f83ea223 scorable=151
+song 13/0 id=-200130 notes=102 dur=34286 grid=64 hash=1ac1bb391146f5 scorable=102
+song 14/0 id=-200140 notes=140 dur=50526 grid=64 hash=00763415a1f2c0 scorable=140
+song 15/0 id=-200150 notes=184 dur=43636 grid=64 hash=0486e46a1ed0b0 scorable=184
+exercise 1 variants=1 hash=179c4b32301c81
+exercise 2 variants=1 hash=12152b97f2bb38
+exercise 3 variants=1 hash=01291e2dcfd0a0
+exercise 4 variants=1 hash=1f321e5e306334
+exercise 5 variants=1 hash=1c75d0527c5158
+exercise 6 variants=1 hash=15eb8631394025
+exercise 9 variants=1 hash=077091fabe529d
+exercise 10 variants=1 hash=117cae2dca5dc8
+exercise 11 variants=1 hash=0c5fb0bb04babc
+exercise 12 variants=1 hash=024aee5717c54c
+exercise 13 variants=1 hash=047fd8fd518f34
+exercise 7 variants=1 hash=11ae919bd5ef3c
+exercise 8 variants=1 hash=0785c0bec836a6
+exercise 14 variants=1 hash=066b3bb0722900
+exercise 15 variants=1 hash=16a18297e63fbb
+exercise 20 variants=1 hash=1d139eedd3b726
+exercise 21 variants=1 hash=05cf615eea9a2b
+exercise 22 variants=1 hash=13caf2aa227646
+exercise 23 variants=1 hash=14d481bd3878d8
+exercise 24 variants=1 hash=1b80e2dd10a573
+exercise 30 variants=1 hash=01bafa9ef8360d
+exercise 31 variants=1 hash=0d28c51ea6ea8e
+exercise 32 variants=1 hash=03de063df9e6e6
+exercise 25 variants=1 hash=0009ea552005fd
+exercise 26 variants=1 hash=18748d9cda2eac
+exercise 27 variants=1 hash=1eea8a95dd5736
+exercise 28 variants=1 hash=1e861bdfc7c4b0
+exercise 29 variants=1 hash=0d63f915095e4c
+exercise 40 variants=48 hash=0a1221d31bed42
+exercise 41 variants=48 hash=1d688d7328bb39
+exercise 42 variants=48 hash=07cb69d34730bc
+exercise 43 variants=48 hash=0dbdb6e0ad421f
+exercise 44 variants=48 hash=0ca67a7b237af7
+exercise 45 variants=48 hash=0b24182a0c47bd
+exercise 46 variants=48 hash=03cae8329dd49e
+exercise 47 variants=48 hash=079f83c79d0781
+exercise 48 variants=48 hash=112d51001ac1fb
+exercise 49 variants=48 hash=0ca33a3a1477df
+exercise 50 variants=48 hash=0c05e542fca2d9
+exercise 51 variants=48 hash=13b835ace1ae08
+exercise 52 variants=48 hash=0c0488006d8c7a
+exercise 53 variants=48 hash=11c06dc2fa3de9
+exercise 54 variants=48 hash=1b6ffc742ecde9
+exercise 55 variants=48 hash=007bdb6d4fc024
+exercise 56 variants=48 hash=10f66ae4c2a84d
+exercise 57 variants=48 hash=19d5a441f8eef1
+exercise 58 variants=48 hash=104cef81e9afeb
+exercise 59 variants=48 hash=1a7c4d928aada7
+exercise 60 variants=60 hash=1191428d08e5ee
+exercise 61 variants=60 hash=0a5a8602f91c14
+exercise 62 variants=60 hash=153624217f055d
+exercise 63 variants=60 hash=1c5c0e61f73d39
+exercise 64 variants=60 hash=0e12016c9cde32
+exercise 65 variants=60 hash=0a9a2694ffcafa
+exercise 66 variants=60 hash=1de0d980440206
+exercise 67 variants=60 hash=088fa6c441edfa
+exercise 68 variants=60 hash=1ec6deb26e5927
+exercise 69 variants=60 hash=00f3ccb329660c
+exercise 70 variants=60 hash=09c2af5216f001
+exercise 71 variants=60 hash=1d0ab7821d4b8b
+exercise 200 variants=60 hash=06fcdb2e484df2
+exercise 201 variants=60 hash=0b5386ed0a14d1
+exercise 202 variants=60 hash=08bde6b1ef7a9a
+exercise 203 variants=60 hash=149adf33dbc7fd
+exercise 204 variants=60 hash=0747bfabd346d0
+exercise 205 variants=60 hash=0f4a4fbf7534e8
+exercise 206 variants=60 hash=19240c678c19c2
+exercise 207 variants=60 hash=0f69e76b631260
+exercise 208 variants=60 hash=06803132c4466b
+exercise 209 variants=60 hash=0fa19d8af67791
+exercise 210 variants=60 hash=10c68a6cadef97
+exercise 211 variants=60 hash=1370c9d812a080
+exercise 80 variants=12 hash=1faf559b9e6255
+exercise 81 variants=12 hash=06a1afbcd4ca05
+exercise 84 variants=12 hash=15cb144de41f00
+exercise 85 variants=12 hash=19e17abc1f2d66
+exercise 86 variants=12 hash=1133dcbeef9b97
+exercise 87 variants=12 hash=09d344abbc2585
+exercise 88 variants=12 hash=09d038e7ff9441
+exercise 89 variants=12 hash=13df1ffab09b4f
+exercise 90 variants=12 hash=17223ba793ef5b
+exercise 100 variants=2 hash=150fb3b5ded5ec
+exercise 101 variants=2 hash=0a2539c72d02cc
+exercise 102 variants=2 hash=050a3b550df230
+exercise 103 variants=2 hash=036ac66d9a60d9
+exercise 114 variants=2 hash=1062bf85c32db0
+exercise 115 variants=2 hash=147de62eb5b811
+exercise 116 variants=2 hash=0011b9213b54b7
+exercise 117 variants=2 hash=13a36792bcae90
+exercise 118 variants=2 hash=0f5c96bc909f6b
+exercise 119 variants=2 hash=179fcbd6bf807c
+exercise 121 variants=2 hash=16489722cd60e5
+exercise 104 variants=2 hash=0c06c596eebfe3
+exercise 105 variants=2 hash=18298691299009
+exercise 106 variants=2 hash=07e3340ea2167a
+exercise 107 variants=2 hash=17277dad76674a
+exercise 108 variants=2 hash=177ac9df88ff8c
+exercise 109 variants=2 hash=0e02d41dbba549
+exercise 110 variants=2 hash=094e70d6c4effd
+exercise 111 variants=24 hash=0e6c40df2f083f
+exercise 112 variants=24 hash=049ac8c7a16486
+exercise 113 variants=24 hash=159d1f9d73262b
+exercise 124 variants=24 hash=08c5b91b59be2b
+exercise 125 variants=24 hash=14efddd2bc1fba
+exercise 126 variants=24 hash=01c7d6a134dc0d
+exercise 130 variants=24 hash=1ee6c4cf1fd4fc
+exercise 131 variants=24 hash=12c5469f28228c
+exercise 132 variants=24 hash=0139518b405e96
+exercise 133 variants=24 hash=0d89d394fa09d0
+exercise 134 variants=24 hash=022cfd3a041d27
+exercise 135 variants=24 hash=0e6f75ee188dfd
+exercise 136 variants=24 hash=1078809346f381
+exercise 137 variants=24 hash=068be7f81de43c
+exercise 138 variants=24 hash=0e2c2ba9cedca7
+exercise 139 variants=24 hash=00804c7b2fb586
+exercise 148 variants=24 hash=1e4f5cd892cae8
+exercise 140 variants=24 hash=07d89fec16c2d5
+exercise 141 variants=24 hash=143e5036e04da5
+exercise 142 variants=24 hash=03600049333dc3
+exercise 143 variants=24 hash=190337b75e5bea
+exercise 144 variants=24 hash=19301b4b2d9d5b
+exercise 145 variants=24 hash=1d1664c041c3ef
+exercise 146 variants=24 hash=15fd8fb6e61cfd
+exercise 147 variants=24 hash=00c4fefb9b88f4
+exercise 150 variants=24 hash=0e7e3f11994d67
+exercise 151 variants=24 hash=129710ec32a0f1
+exercise 152 variants=24 hash=173809055c4092
+exercise 153 variants=24 hash=0f3259b16cda17
+exercise 154 variants=24 hash=08a9c8a212f2c4
+exercise 160 variants=1 hash=0d532e347bc0f3
+exercise 161 variants=1 hash=18cb358115e8ed
+exercise 162 variants=1 hash=15735d06f109d6
+exercise 163 variants=1 hash=073b50525d8e28
+exercise 164 variants=1 hash=1ae7a04a2ba6e6
+exercise 169 variants=1 hash=176f9b95bec835
+exercise 170 variants=1 hash=02549280c80c63
+exercise 171 variants=1 hash=0422d5a421d171
+exercise 172 variants=1 hash=1d2cd75d2a0644
+exercise 165 variants=1 hash=112a035cd34407
+exercise 166 variants=1 hash=088fd338dce3d7
+exercise 167 variants=1 hash=06a50346d99581
+exercise 168 variants=1 hash=1914f1bdfd0929
+exercise 188 variants=1 hash=060c115696e581
+exercise 189 variants=1 hash=177c5db367804d
+exercise 190 variants=1 hash=1a23e2fe5345e2
+exercise 191 variants=1 hash=102f5d3ddc7710
+exercise 180 variants=1 hash=1aece76fd814ee
+exercise 181 variants=1 hash=0187349b33d1cb
+exercise 182 variants=1 hash=1a90d18b32dfaa
+exercise 183 variants=1 hash=0fd03011a40df0
+exercise 184 variants=1 hash=03c33359f9857c
+exercise 185 variants=1 hash=1f2c66fec292b8
+exercise 186 variants=12 hash=0df8c020eff07d
+exercise 187 variants=12 hash=009790f2c853d9
+exercises total variants=3339 notes=177272 hash=14bcc9174b200d
