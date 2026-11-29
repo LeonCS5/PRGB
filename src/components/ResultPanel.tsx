@@ -102,6 +102,14 @@ const RankedResult: React.FC<{ submission: RankedSubmission; onRetry: () => void
       </>
     );
   }
+  if (!submission.result) {
+    return (
+      <>
+        <p className="flex items-center justify-center gap-2 font-display text-base font-bold text-hit"><Trophy size={16} aria-hidden="true" /> Enviado ao ranking</p>
+        <p className="mt-1 text-sm text-ink-200">Sua pontuação já estava no ranking. Veja a sua posição no placar.</p>
+      </>
+    );
+  }
   const { personalBest, rankAll, rankWeek } = submission.result;
   return (
     <>

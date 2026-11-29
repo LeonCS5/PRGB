@@ -1,10 +1,12 @@
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { LazyErrorBoundary } from './ErrorBoundary';
+import { markGameOpen } from './lazyLoad';
 
 interface LazyScreenProps {
   label: string; // what is loading, in the loading message ("o jogo")
   onClose?: () => void; // lets a modal that failed to load be closed
   overlay?: boolean; // loading and failing happen over the screen (modals) instead of in place of it
+  inGame?: boolean; // this screen is a game: while it is on screen nothing may reload the page
   children: React.ReactNode;
 }
 
@@ -18,10 +20,20 @@ const LoadingMessage: React.FC<{ label: string; overlay: boolean }> = ({ label, 
     : <p role="status" className="p-5 text-sm text-ink-300">Carregando {label}…</p>
 );
 
-// One place for lazy screens: a loading message while the chunk comes, and a way to try again when it does not
-export const LazyScreen: React.FC<LazyScreenProps> = ({ label, onClose, overlay = false, children }) => (
+// Sits inside the Suspense next to a game screen: it only mounts once the game itself was downloaded, so a game that
+// failed to load (the one case a reload can fix) never counts as a game in progress
+const GameMarker: React.FC<{ active: boolean }> = ({ active }) => {
+  useEffect(() => (active ? markGameOpen() : undefined), [active]);
+  return null;
+};
+
+// One place for lazy screens: a loading message while the chunk comes, and a way back or to try again when it does not
+export const LazyScreen: React.FC<LazyScreenProps> = ({ label, onClose, overlay = false, inGame = false, children }) => (
   <LazyErrorBoundary overlay={overlay} onClose={onClose}>
-    <Suspense fallback={<LoadingMessage label={label} overlay={overlay} />}>{children}</Suspense>
+    <Suspense fallback={<LoadingMessage label={label} overlay={overlay} />}>
+      {inGame && <GameMarker active />}
+      {children}
+    </Suspense>
   </LazyErrorBoundary>
 );
 

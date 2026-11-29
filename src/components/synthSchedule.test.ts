@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SoundFX } from '../services/synthAudio';
 import type { NoteEvent } from '../services/tabsApi';
 import { clearPlayed, createSynthLane, dueNotes, unmarkAfter, unmarkPlayed, type SynthLane } from './synthSchedule';
 
@@ -137,5 +138,123 @@ describe('equivalence with scanning every note', () => {
       for (const { at, lap } of frames) for (const index of take(lane, at, lap)) got.push(`${lap}:${index}`);
       expect(got.sort()).toEqual(reference(all, frames, 120, 60));
     }
+  });
+});
+
+// The guide notes against the audio clock, with the game's own arithmetic (PracticeGame.scheduleSynth): every frame the
+// notes about to cross the line are handed over with a delay of (note - position) / speed real seconds. The sound has
+// to be heard when the song position reaches the note, at any speed and with frames that come at uneven times.
+describe('the guide notes are heard on the line at any speed', () => {
+  const OUTPUT_LATENCY = 0.042;
+  const LOOKAHEAD_MS = 120;
+  const GRACE_MS = 60;
+  const MAX_FRAME_GAP_MS = 100;
+
+  class FakeAudioContext {
+    state: AudioContextState = 'running';
+    currentTime = 0;
+    destination = {};
+    outputLatency = OUTPUT_LATENCY;
+    starts: number[] = [];
+    createOscillator() {
+      return {
+        type: 'sine',
+        frequency: { setValueAtTime: vi.fn() },
+        connect: vi.fn(),
+        start: (at: number) => { this.starts.push(at); },
+        stop: vi.fn()
+      };
+    }
+    createGain() {
+      return { gain: { setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn() };
+    }
+    async resume() {}
+  }
+
+  let ctx: FakeAudioContext;
+
+  beforeEach(() => {
+    vi.stubGlobal('window', { AudioContext: FakeAudioContext });
+    ctx = SoundFX.getContext() as unknown as FakeAudioContext;
+    ctx.starts = [];
+    ctx.currentTime = 10;
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // Frames about 60 Hz with a spread of a few ms, and a few that take longer; a repeatable "random"
+  const frameTimes = (seconds: number, jitterMs: number, stalls: Record<number, number> = {}): number[] => {
+    let seed = 12345;
+    const random = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const out: number[] = [];
+    let wall = 0;
+    for (let frame = 1; wall < seconds * 1000; frame++) {
+      wall += stalls[frame] ?? 1000 / 60 + (random() - 0.5) * 2 * jitterMs;
+      out.push(wall);
+    }
+    return out;
+  };
+
+  // Each note's start is matched to the note whose crossing is nearest in time: the error is how far from it
+  const run = (rate: number, frames: number[]) => {
+    ctx.starts = [];
+    ctx.currentTime = 10;
+    const notes = Array.from({ length: 40 }, (_, index) => note(index, 400 + index * 400));
+    const lane = createSynthLane(notes);
+    const startAudio = ctx.currentTime;
+    let position = 0;
+    let lastWall = 0;
+    const reached: { wallMs: number; position: number }[] = [{ wallMs: 0, position: -1e-6 }];
+    for (const wallMs of frames) {
+      const elapsed = wallMs - lastWall;
+      lastWall = wallMs;
+      ctx.currentTime = startAudio + wallMs / 1000;
+      position += Math.min(elapsed, MAX_FRAME_GAP_MS) * rate;
+      reached.push({ wallMs, position });
+      const lookaheadMs = (LOOKAHEAD_MS + SoundFX.outputLatencySec(ctx as unknown as AudioContext) * 1000) * rate;
+      const count = dueNotes(lane, position, 1, lookaheadMs, GRACE_MS * rate);
+      for (let due = 0; due < count; due++) {
+        const n = notes[lane.due[due]];
+        SoundFX.playGuitarNote(n.freqHz, n.durationMs, 0.25, Math.max(0, n.timeMs - position) / rate / 1000);
+      }
+    }
+    const crossing = (beatMs: number): number | null => {
+      for (let i = 1; i < reached.length; i++) {
+        if (reached[i].position >= beatMs && reached[i - 1].position < beatMs) {
+          const share = (beatMs - reached[i - 1].position) / (reached[i].position - reached[i - 1].position);
+          return reached[i - 1].wallMs + share * (reached[i].wallMs - reached[i - 1].wallMs);
+        }
+      }
+      return null;
+    };
+    const endWall = frames[frames.length - 1];
+    const errors: number[] = [];
+    for (const start of ctx.starts) {
+      const heardMs = (start + OUTPUT_LATENCY - startAudio) * 1000;
+      if (heardMs > endWall - 400) continue;
+      let best = Infinity;
+      for (const n of notes) {
+        const at = crossing(n.timeMs);
+        if (at !== null && Math.abs(heardMs - at) < Math.abs(best)) best = heardMs - at;
+      }
+      if (Number.isFinite(best)) errors.push(best);
+    }
+    return errors;
+  };
+
+  it.each([0.25, 0.5, 1, 1.5, 2])('at %sx, with frames 4 ms apart from even', (rate) => {
+    const errors = run(rate, frameTimes(40, 4));
+    expect(errors.length).toBeGreaterThan(10);
+    // A note leaves the delay it was given by the frame (a frame is 16 ms) and that is all: no error that grows with the speed
+    expect(Math.max(...errors.map(Math.abs))).toBeLessThan(3);
+  });
+
+  it('is as close at a quarter of the speed as at twice it', () => {
+    const slow = run(0.25, frameTimes(40, 4));
+    const fast = run(2, frameTimes(40, 4));
+    const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+    expect(Math.abs(mean(slow) - mean(fast))).toBeLessThan(2);
   });
 });

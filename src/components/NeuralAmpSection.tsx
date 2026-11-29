@@ -7,7 +7,10 @@ import { NeuralFileRefused, modelRateMatches, type NeuralFileError } from '../se
 const FILE_ERRORS: Record<NeuralFileError, string> = {
   too_big: 'Este arquivo é grande demais. O limite é de 50 MB.',
   not_a_model: 'Este arquivo não é um modelo .nam válido.',
-  not_audio: 'Não foi possível ler este arquivo de áudio. Use um .wav com a resposta ao impulso.'
+  not_audio: 'Não foi possível ler este arquivo de áudio. Use um .wav com a resposta ao impulso.',
+  ir_too_long: 'Este áudio é longo demais para ser a resposta de um gabinete. Use um .wav de até 10 segundos.',
+  ir_too_short: 'Este áudio é curto demais para ser a resposta de um gabinete. Use um .wav com pelo menos 20 milissegundos.',
+  engine_unavailable: 'Não deu para carregar o motor neural. Verifique a conexão e tente de novo.'
 };
 
 const errorMessage = (error: unknown): string =>

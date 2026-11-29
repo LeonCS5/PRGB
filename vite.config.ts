@@ -12,7 +12,7 @@ export default defineConfig({
     enforce: 'post',
     generateBundle(_, bundle) {
       const publicFiles = [
-        'favicon.svg', 'manifest.webmanifest', 'appearance-boot.js', 'icons/icon-192.png', 'icons/icon-512.png',
+        'favicon.svg', 'manifest.webmanifest', 'appearance-boot.js', 'boot-fallback.js', 'boot-fallback.css', 'recorder-worklet.js', 'icons/icon-192.png', 'icons/icon-512.png',
         'icons/icon-maskable-512.png',
         'fonts/inter-latin-wght-normal.woff2', 'fonts/space-grotesk-latin-wght-normal.woff2',
         'fonts/jetbrains-mono-latin-wght-normal.woff2',
@@ -24,7 +24,7 @@ export default defineConfig({
       // open them shouldn't download them, and the game doesn't need them offline. The exception is our own lazy
       // content: the screens, the game and the modals (split off the entry to shorten the first load, but needed offline) and the pieces (src/content/songs). They are
       // recognised by source path, so a new piece or a renamed chunk is covered without touching this list.
-      const ownLazyContent = /[\\/]src[\\/](content[\\/]songs[\\/]|components[\\/](RepertoireLibrary|AppearanceScreen|ProgressScreen|TrailScreen|SessionScreen|SessionStrip|PracticeGame|FreePlay|OnlinePracticeGame|RoomModal|SongSearchModal|AudioSettingsModal|AmpRack|LatencyTest|DuoSetupModal|FeedbackModal|RankingModals|appearance[\\/]|progress[\\/]))/
+      const ownLazyContent = /[\\/]src[\\/](content[\\/]songs[\\/]|components[\\/](RepertoireLibrary|AppearanceScreen|ProgressScreen|TrailScreen|SessionScreen|SessionStrip|PracticeGame|FreePlay|OnlinePracticeGame|RoomModal|SongSearchModal|AudioSettingsModal|AmpRack|LatencyTest|TestRecorderPanel|DuoSetupModal|FeedbackModal|RankingModals|appearance[\\/]|progress[\\/]))/
       const assets = Object.values(bundle).filter((file) => (
         file.fileName.startsWith('assets/') && !file.fileName.startsWith('assets/nam-')
         && !(file.type === 'chunk' && file.name === 'supabase')

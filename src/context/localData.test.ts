@@ -148,6 +148,22 @@ describe('clearLocalData', () => {
   it('does not throw when localStorage is already empty', () => {
     expect(() => clearLocalData()).not.toThrow();
   });
+
+  it('asks the browser to delete the test recordings database (IndexedDB)', () => {
+    const deleted: string[] = [];
+    vi.stubGlobal('indexedDB', {
+      deleteDatabase: (name: string) => {
+        deleted.push(name);
+        return {} as IDBOpenDBRequest;
+      }
+    });
+    try {
+      clearLocalData();
+      expect(deleted).toEqual(['prgb-test-recordings']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------

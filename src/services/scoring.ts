@@ -3,6 +3,7 @@
 
 import type { ChordTarget, NoteEvent } from './tabsApi';
 import type { DetectedPitch } from './audioEngine';
+import { ANALYSIS_HZ } from './fixedCadence';
 
 // How far from the line a note counts, on each side of it. The pitch is only read after the pick, so most of the
 // room is after the line; a note played early keeps ringing into the window, so that side needs less.
@@ -18,6 +19,10 @@ export const LEGATO_MAX_GAP_MS = 60;
 // ...and only once the same note has been read this many times in a row: a single reading of the blend of two notes, or
 // of a slide passing by, is not the note (a frame is about 16 ms, and at 16 notes a second a note lasts under four of them)
 export const LEGATO_HELD_FRAMES = 2;
+// A linked note is reached by a change of note, so that change cannot be older than its window: a note that has rung
+// since long before it (the wrong note of the origin that happens to be this note's pitch) is not the hammer-on. The
+// change may predate the window by this much (reading it takes a couple of frames, plus the player's own delay).
+export const LEGATO_STALE_SLACK_MS = 150;
 
 /**
  * How far ahead of the line a note is, as the judge sees it (positive = still coming, negative = already past).
@@ -126,8 +131,9 @@ export type AttackRequirement = 'attack' | 'pitch-change' | 'none';
 // What judgeNote needs to know about a note beyond the note: derived from its neighbours, once per tab
 export interface JudgeContext {
   requirement: AttackRequirement;
-  // Slide origin: the pitches the slide passes on its way to the destination, inclusive. They count as Good at most, so
-  // a slide that starts before the origin pitch settles is not a miss.
+  // Slide origin: the pitches the slide passes strictly between the origin and the destination. They count as Good at
+  // most, so a slide that starts before the origin pitch settles is not a miss. The destination itself is not in it: it
+  // is the next note, and counting it would let a run played two frets high pass for the origin of every slide.
   slideRange?: readonly [number, number];
 }
 
@@ -158,7 +164,10 @@ export function buildJudgeContexts(notes: readonly NoteEvent[]): Map<string, Jud
     contexts.set(note.id, { requirement });
     if (requirement === 'pitch-change' && previous && slidesToNextNote(previous.slide)) {
       const origin = contexts.get(previous.id);
-      if (origin) origin.slideRange = [Math.min(previous.midiNote, note.midiNote), Math.max(previous.midiNote, note.midiNote)];
+      const low = Math.min(previous.midiNote, note.midiNote) + 1;
+      const high = Math.max(previous.midiNote, note.midiNote) - 1;
+      // A slide of one fret passes no pitch in between
+      if (origin && low <= high) origin.slideRange = [low, high];
     }
     if (!note.grace) lastOnString.set(note.string, note);
   }
@@ -240,7 +249,9 @@ export function judgeNote(
   timeDiffMs: number,
   pitch: Pick<DetectedPitch, 'midiNote' | 'volume' | 'attackId'> & Partial<Pick<DetectedPitch, 'changeId' | 'heldFrames'>> | null,
   ledger?: AttackLedger,
-  context?: JudgeContext
+  context?: JudgeContext,
+  // Song ms per real ms: how long a note has been held is counted in real time, the window in song time
+  speed = 1
 ): NoteOutcome | null {
   if (!isScorable(note)) return timeDiffMs < -HIT_LATE_MS ? 'skip' : null;
   if (note.chord) return judgeChord(note, note.chord, timeDiffMs, pitch, ledger);
@@ -251,7 +262,12 @@ export function judgeNote(
   if (timeDiffMs <= HIT_EARLY_MS && timeDiffMs >= -lateMs) {
     if (!pitch || pitch.volume <= MIN_PITCH_VOLUME) return null;
     // A pitch that hasn't settled yet is a note on its way (a slide, the blend of two notes), never the note itself
-    if (linked && pitch.heldFrames !== undefined && pitch.heldFrames < LEGATO_HELD_FRAMES) return null;
+    if (linked && pitch.heldFrames !== undefined) {
+      if (pitch.heldFrames < LEGATO_HELD_FRAMES) return null;
+      // The note has rung since before this note's window opened: it is the note of the one before, not a change to this
+      const heldSongMs = (pitch.heldFrames * 1000 / ANALYSIS_HZ) * speed;
+      if (heldSongMs > HIT_EARLY_MS - timeDiffMs + LEGATO_STALE_SLACK_MS) return null;
+    }
     if (ledger) {
       // Without a change counter in the pitch (tests, old callers) a linked note falls back to needing a fresh pick
       const fresh = linked && pitch.changeId !== undefined

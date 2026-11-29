@@ -7,6 +7,8 @@ export interface ModalsValue {
   isAmpRackOpen: boolean;
   isFeedbackOpen: boolean;
   isLatencyTestOpen: boolean;
+  isTestRecorderOpen: boolean;
+  setTestRecorderOpen: (open: boolean) => void;
   setSearchOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   setAmpRackOpen: (open: boolean) => void;
@@ -23,10 +25,11 @@ export const ModalsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [isAmpRackOpen, setAmpRackOpen] = useState(false);
   const [isFeedbackOpen, setFeedbackOpen] = useState(false);
   const [isLatencyTestOpen, setLatencyTestOpen] = useState(false);
+  const [isTestRecorderOpen, setTestRecorderOpen] = useState(false);
 
   const value = useMemo(
-    () => ({ isSearchOpen, isSettingsOpen, isAmpRackOpen, isFeedbackOpen, isLatencyTestOpen, setSearchOpen, setSettingsOpen, setAmpRackOpen, setFeedbackOpen, setLatencyTestOpen }),
-    [isSearchOpen, isSettingsOpen, isAmpRackOpen, isFeedbackOpen, isLatencyTestOpen, setSearchOpen]
+    () => ({ isSearchOpen, isSettingsOpen, isAmpRackOpen, isFeedbackOpen, isLatencyTestOpen, isTestRecorderOpen, setSearchOpen, setSettingsOpen, setAmpRackOpen, setFeedbackOpen, setLatencyTestOpen, setTestRecorderOpen }),
+    [isSearchOpen, isSettingsOpen, isAmpRackOpen, isFeedbackOpen, isLatencyTestOpen, isTestRecorderOpen, setSearchOpen]
   );
 
   return <ModalsContext.Provider value={value}>{children}</ModalsContext.Provider>;

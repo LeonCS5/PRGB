@@ -7,6 +7,7 @@ import {
   LEGATO_EXTRA_LATE_MS,
   LEGATO_HELD_FRAMES,
   LEGATO_MAX_GAP_MS,
+  LEGATO_STALE_SLACK_MS,
   PERFECT_LATE_MS,
   buildJudgeContexts,
   classifyAttackRequirement,
@@ -85,12 +86,22 @@ describe('buildJudgeContexts', () => {
     expect(notes.map((one) => contexts.get(one.id)?.requirement)).toEqual(['attack', 'attack', 'pitch-change', 'attack', 'none', 'pitch-change']);
   });
 
-  it('lets the origin of a slide count the pitches it passes, and nothing else', () => {
+  it('lets the origin of a slide count the pitches it passes between the two notes, and nothing else', () => {
     const notes = [note('a', 0, 60, { slide: 'shift' }), note('b', 250, 66), note('c', 500, 60)];
     const contexts = buildJudgeContexts(notes);
-    expect(contexts.get('a')?.slideRange).toEqual([60, 66]);
+    // Neither end: the origin is judged as any note and the destination is the next note
+    expect(contexts.get('a')?.slideRange).toEqual([61, 65]);
     expect(contexts.get('b')).toEqual({ requirement: 'pitch-change' });
     expect(contexts.get('c')?.requirement).toBe('attack');
+  });
+
+  it('gives a slide down the same pitches, and a slide of one fret none', () => {
+    const down = buildJudgeContexts([note('a', 0, 66, { slide: 'shift' }), note('b', 250, 60)]);
+    expect(down.get('a')?.slideRange).toEqual([61, 65]);
+    const oneFret = buildJudgeContexts([note('a', 0, 60, { slide: 'shift' }), note('b', 250, 61)]);
+    expect(oneFret.get('a')?.slideRange).toBeUndefined();
+    const twoFrets = buildJudgeContexts([note('a', 0, 60, { slide: 'shift' }), note('b', 250, 62)]);
+    expect(twoFrets.get('a')?.slideRange).toEqual([61, 61]);
   });
 });
 
@@ -154,14 +165,114 @@ describe('judgeNote for a note reached without a pick', () => {
 
 describe('judgeNote at the start of a slide', () => {
   const origin = note('a', 1000, 60, { slide: 'shift' });
-  const context: JudgeContext = { requirement: 'attack', slideRange: [60, 66] };
+  // A slide from 60 to 66: the pitches between them
+  const context: JudgeContext = { requirement: 'attack', slideRange: [61, 65] };
 
-  it('counts a pitch the slide has already reached as Good, never Perfect, and not one past its end', () => {
+  it('counts a pitch the slide has already passed as Good, never Perfect, and not the destination or beyond', () => {
     expect(judgeNote(origin, 0, heard(60, 1), undefined, context)).toBe('perfect');
     expect(judgeNote(origin, 0, heard(63, 1), undefined, context)).toBe('good');
-    expect(judgeNote(origin, 0, heard(66, 1), undefined, context)).toBe('good');
+    expect(judgeNote(origin, 0, heard(65, 1), undefined, context)).toBe('good');
+    // The destination is the next note: playing it at the origin is a wrong note, not a slide that got there early
+    expect(judgeNote(origin, 0, heard(66, 1), undefined, context)).toBeNull();
     expect(judgeNote(origin, 0, heard(67, 1), undefined, context)).toBeNull();
     expect(judgeNote(origin, 0, heard(63, 1), undefined, { requirement: 'attack' })).toBeNull();
+  });
+});
+
+describe('a note reached without a pick when the change of note is old', () => {
+  const target = note('b', 1000, 62, { hammerOnOrPullOff: true });
+  const ledger = createAttackLedger();
+  const frameMs = 1000 / 60;
+
+  it('is not the note that has rung since long before its window (the wrong note of the origin that is its pitch)', () => {
+    // 40 readings in a row are 667 ms: the pitch changed before the early window of a note that is on the line
+    expect(judgeNote(target, 0, heard(62, 4, 11, 40), ledger, LINKED)).toBeNull();
+    expect(judgeNote(target, 0, heard(62, 4, 11, 10), ledger, LINKED)).toBe('perfect');
+  });
+
+  it('lets the change come as early as the early window and a little more, and no earlier', () => {
+    const edge = Math.floor((LEGATO_STALE_SLACK_MS + HIT_EARLY_MS - HIT_EARLY_MS) / frameMs); // the note is HIT_EARLY_MS away
+    expect(judgeNote(target, HIT_EARLY_MS, heard(62, 4, 11, edge), ledger, LINKED)).toBe('good');
+    expect(judgeNote(target, HIT_EARLY_MS, heard(62, 4, 11, edge + 2), ledger, LINKED)).toBeNull();
+  });
+
+  it('counts how long it has rung in real time and the window in song time', () => {
+    // The same 40 readings are 667 ms of the player's time but only 167 ms of a song at a quarter of its speed
+    expect(judgeNote(target, 0, heard(62, 4, 11, 40), ledger, LINKED, 0.25)).toBe('perfect');
+    expect(judgeNote(target, 0, heard(62, 4, 11, 40), ledger, LINKED, 1)).toBeNull();
+    // ...and at twice the speed the same readings are twice as long in the song
+    expect(judgeNote(target, 0, heard(62, 4, 11, 8), ledger, LINKED, 2)).toBe('perfect');
+    expect(judgeNote(target, 0, heard(62, 4, 11, 12), ledger, LINKED, 2)).toBeNull();
+  });
+
+  it('never changes a note that is picked', () => {
+    expect(judgeNote({ ...target, hammerOnOrPullOff: false }, 0, heard(62, 5, 11, 200), ledger, { requirement: 'attack' })).toBe('perfect');
+  });
+});
+
+// The wrong notes of a whole run played two frets too high, at the right time, as the game's loop would judge them: a
+// frame every 1/60 s, a pitch read 45 ms after it is played and held as long as it rings
+describe('a whole exercise played two frets too high', () => {
+  const READ_DELAY_MS = 45;
+  const FRAME_MS = 1000 / 60;
+
+  const play = (code: number, shift: number): number => {
+    const item = exerciseByCode(code);
+    expect(item).not.toBeNull();
+    const notes = buildExerciseTab(item!, 0).notes.filter((one) => !one.grace);
+    const contexts = buildJudgeContexts(notes);
+    const scored = notes.filter((one) => !one.dead);
+    let picks = 0;
+    const moves = scored.map((one) => {
+      const pick = contexts.get(one.id)?.requirement !== 'pitch-change';
+      if (pick) picks++;
+      return { timeMs: one.timeMs + 10, midi: one.midiNote + shift, attackId: picks };
+    });
+    const outcomes = new Map<string, string>();
+    let ledger = createAttackLedger();
+    const end = notes[notes.length - 1].timeMs + 800;
+    for (let time = 0; time < end; time += FRAME_MS) {
+      const heardAt = time - READ_DELAY_MS;
+      let index = -1;
+      moves.forEach((move, at) => { if (move.timeMs <= heardAt) index = at; });
+      const pitch = index < 0 ? null : {
+        midiNote: moves[index].midi,
+        volume: 0.5,
+        attackId: moves[index].attackId,
+        changeId: index + 1,
+        heldFrames: Math.min(255, Math.floor((heardAt - moves[index].timeMs) / FRAME_MS) + 1)
+      };
+      for (const one of scored) {
+        if (outcomes.has(one.id)) continue;
+        const outcome = judgeNote(one, one.timeMs - time + READ_DELAY_MS, pitch, ledger, contexts.get(one.id));
+        if (outcome === null) continue;
+        outcomes.set(one.id, outcome);
+        if (outcome !== 'miss' && pitch) ledger = consumeAttack(ledger, pitch.attackId, one.timeMs, pitch.changeId);
+      }
+    }
+    return scored.filter((one) => (outcomes.get(one.id) ?? 'miss') !== 'miss').length / scored.length;
+  };
+
+  // Hammer-on, pull-off, linked chain, slide, long slide, slide and linked notes
+  const EXERCISES = [20, 21, 22, 24, 31, 32] as const;
+
+  it('still scores all of it when played right', () => {
+    for (const code of EXERCISES) expect(play(code, 0), `exercise ${code}`).toBe(1);
+  });
+
+  // Before: Slide 50%, Hammer-on 50%, Linked chain 20%, Slide and linked 40% (the origin of a slide took its destination
+  // for Good, and the wrong note of an origin rang on into the window of the note that has that pitch). What is left is
+  // the picked notes that sit a semitone from the wrong note before them: a wrong fret that is one fret off counts as
+  // Good for any note, by design.
+  it('scores little of it', () => {
+    const limits: Record<number, number> = { 20: 0.3, 21: 0.3, 22: 0.1, 24: 0.45, 31: 0.4, 32: 0.1 };
+    for (const code of EXERCISES) expect(play(code, 2), `exercise ${code}`).toBeLessThanOrEqual(limits[code]);
+  });
+
+  it('scores none of the destinations of the slide exercise, which the origin used to give away', () => {
+    // 42% in the slide exercise are its picked notes (a semitone off the wrong note before them), not the slides
+    expect(play(32, 2)).toBe(0);
+    expect(play(22, 2)).toBe(0);
   });
 });
 

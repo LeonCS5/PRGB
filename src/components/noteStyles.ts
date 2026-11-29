@@ -297,19 +297,47 @@ export interface BlockDraw {
   xs: Float64Array; // the x of each segment's point: written by the caller every frame
   states: NoteState[]; // the state of each segment: written by the caller every frame
   px: Float64Array; // scratch: where each segment is drawn
+  pitchPx: number; // the least distance between two segments (segmentPitchPx)
 }
 
-export const createBlockDraw = (graphics: NoteGraphic[], links: TechniqueLink[]): BlockDraw => ({
-  graphics,
-  links,
-  string: graphics[0].note.string,
-  height: graphics.reduce((smallest, graphic) => Math.min(smallest, graphic.height), Infinity),
-  xs: new Float64Array(graphics.length),
-  states: graphics.map(() => 'pending' as NoteState),
-  px: new Float64Array(graphics.length)
-});
+export const createBlockDraw = (graphics: NoteGraphic[], links: TechniqueLink[]): BlockDraw => {
+  const height = graphics.reduce((smallest, graphic) => Math.min(smallest, graphic.height), Infinity);
+  return {
+    graphics,
+    links,
+    string: graphics[0].note.string,
+    height,
+    xs: new Float64Array(graphics.length),
+    states: graphics.map(() => 'pending' as NoteState),
+    px: new Float64Array(graphics.length),
+    pitchPx: segmentPitchPx(height, graphics.some((graphic) => graphic.reduced), graphics.reduce((widest, graphic) => Math.max(widest, graphic.width), 0))
+  };
+};
 
 const reachedByHand = (link: TechniqueLink): boolean => link.kind !== 'slide' || link.slide === 'legato';
+
+/** How far the block ends past the point of its last note when that note is short: a tail of at least this many heights. */
+export const BLOCK_MIN_TAIL_RATIO = 0.7;
+
+/**
+ * How far apart the segments of a block are at least: SEGMENT_PITCH_RATIO heights, or, when the block gave up room (its
+ * notes are circles or glyphs), the width of its widest note, never more than that. The drawing and the spacing of the
+ * track both ask here, so the numbers of a fast block never run into each other and the track keeps room for exactly this.
+ */
+export const segmentPitchPx = (height: number, reduced: boolean, widestPx: number): number =>
+  reduced ? Math.min(height * SEGMENT_PITCH_RATIO, widestPx) : height * SEGMENT_PITCH_RATIO;
+
+/**
+ * Where each segment of a block is drawn: at the point of its note, pushed right when two points are closer than a
+ * segment is wide (SEGMENT_PITCH_RATIO heights), so a block of fast notes grows past their time instead of putting the
+ * numbers on top of each other. Fills `px` and returns the right edge. The drawing and the spacing of the notes
+ * (noteSpacing.ts) both call this, so what the spacing keeps clear is what is drawn.
+ */
+export const layoutBlockPx = (xs: ArrayLike<number>, count: number, h: number, lastTailPx: number, px: Float64Array, pitchPx: number = h * SEGMENT_PITCH_RATIO): number => {
+  px[0] = xs[0];
+  for (let index = 1; index < count; index++) px[index] = Math.max(xs[index], px[index - 1] + pitchPx);
+  return px[count - 1] + Math.max(lastTailPx, h * BLOCK_MIN_TAIL_RATIO);
+};
 
 export const drawTechniqueBlock = (ctx: Ctx2D, kit: NoteKit, block: BlockDraw, y: number, labelPx: number): void => {
   const { graphics, links, xs, states, px, string } = block;
@@ -317,10 +345,8 @@ export const drawTechniqueBlock = (ctx: Ctx2D, kit: NoteKit, block: BlockDraw, y
   const h = block.height;
   const top = y - h / 2;
   // Each segment is at least as wide as a short note: a block of fast notes grows past their time before it is unreadable
-  px[0] = xs[0];
-  for (let index = 1; index < count; index++) px[index] = Math.max(xs[index], px[index - 1] + h * SEGMENT_PITCH_RATIO);
+  const right = layoutBlockPx(xs, count, h, graphics[count - 1].tailPx, px, block.pitchPx);
   const left = px[0] - h / 2;
-  const right = px[count - 1] + Math.max(graphics[count - 1].tailPx, h * 0.7);
   const unit = h / REFERENCE_HEIGHT;
   const dividerWidth = Math.max(1, h * 0.045);
 

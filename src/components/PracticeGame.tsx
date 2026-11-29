@@ -69,9 +69,13 @@ import { beginLane, beginLaneFrame, createLaneDrawEnv, drawBlockInLane, drawNote
 import { useModals } from '../context/ModalsContext';
 import type { NoteEvent } from '../services/tabsApi';
 import type { DetectedPitch, PlayerSlot } from '../services/audioEngine';
+import { collectRunTap, emitRunClock, emitRunFinish, runTapActive } from '../services/testRecording/runTap';
 import type { Challenge } from '../services/challenge';
+import { GuidedJudge } from '../services/detection/guidedJudge';
+import type { GuidedDetector } from '../services/detection/guidedDetector';
 import { useAudioSession } from '../context/AudioSessionContext';
 import { DEFAULT_PLAYER_NAMES, type GamePart, type PersonalBestOutcome, type RankedStart, type RunSummary, type SessionRunProps } from '../context/gameSession';
+import { setBackGuard } from '../context/backGuard';
 import { useRanking } from '../context/ranking';
 import type { RankedPhase } from '../context/rankedRun';
 import { useRankedRun } from '../context/useRankedRun';
@@ -277,6 +281,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   // (written on their elements, outside React), and React hears of it only when a shown value changes
   const commitClock = (positionMs: number, rate: number = speed) => {
     positionRef.current = positionMs;
+    emitRunClock(positionMs);
     const slider = sliderRef.current;
     if (slider) {
       const shown = String(Math.max(0, Math.round(positionMs)));
@@ -329,6 +334,9 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const [runSummary, setRunSummary] = useState<RunSummary | null>(null);
   const [legendSeen, setLegendSeen] = useState(() => isLegendSeen());
   const [pendingLeave, setPendingLeave] = useState<'exit' | 'end' | null>(null);
+  // The question came from the browser's back button, with no click behind it: it can't own a history entry
+  const [leaveFromBack, setLeaveFromBack] = useState(false);
+  const resumeAfterLeaveRef = useRef(false);
   const leaveTitleId = useId();
 
   // Note hit tracking, one map per lane
@@ -457,13 +465,17 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const noteWidthPx = noteHeights.reduce((widest, height) => Math.max(widest, height), 0);
   const baseScale = trackWidth > 0 ? trackPixelsPerMs(trackWidth, hitLineX(trackWidth, rootPx), noteWidthPx) : PIXELS_PER_MS;
   const laneNotes = useMemo(() => lanes.map((lane) => lane.part.tab.notes), [lanes]);
+  // Notes never overlap: the spacing needs the readable floors the drawing uses, and in training mode the lap length
+  const minHeightPx = appearance.guide.shadow.preserveNote ? NOTE_READABLE_REM * rootPx : 0;
+  const fontFloorPx = FRET_FONT_FLOOR_REM * rootPx;
+  const loopMs = isTraining ? durationMs : undefined;
   const autoMap = useMemo(
-    () => buildScaleMap(laneNotes, ZOOM_AUTO, { noteWidthPx, pixelsPerMs: baseScale }, isOnline || showTechniques),
-    [laneNotes, noteWidthPx, baseScale, isOnline, showTechniques]
+    () => buildScaleMap(laneNotes, ZOOM_AUTO, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs }, isOnline || showTechniques),
+    [laneNotes, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, isOnline, showTechniques]
   );
   const scaleMap = useMemo(
-    () => zoom === ZOOM_AUTO ? autoMap : buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale }, showTechniques),
-    [autoMap, laneNotes, zoom, noteWidthPx, baseScale, showTechniques]
+    () => zoom === ZOOM_AUTO ? autoMap : buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs }, showTechniques),
+    [autoMap, laneNotes, zoom, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, showTechniques]
   );
   const refreshClock = useEffectEvent(() => commitClock(positionRef.current));
   useEffect(() => {
@@ -477,8 +489,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   };
 
   const laneGraphics = useMemo(
-    () => lanes.map((lane, index) => buildNoteGraphics(lane.part.tab.notes, noteHeights[index], look.noteStyle, scaleMap.noteScale, 1, appearance.guide.shadow.preserveNote ? NOTE_READABLE_REM * rootPx : 0, FRET_FONT_FLOOR_REM * rootPx, showTechniques)),
-    [lanes, noteHeights, look.noteStyle, scaleMap, appearance.guide.shadow.preserveNote, rootPx, showTechniques]
+    () => lanes.map((lane, index) => buildNoteGraphics(lane.part.tab.notes, noteHeights[index], look.noteStyle, scaleMap.noteScale, 1, minHeightPx, fontFloorPx, showTechniques)),
+    [lanes, noteHeights, look.noteStyle, scaleMap, minHeightPx, fontFloorPx, showTechniques]
   );
   // The techniques by lane, from the notes (indexes are those of laneGraphics): the blocks of notes joined by a hammer-on, a
   // pull-off or a slide (drawn as one piece each), the slides that only enter or leave a note, and the palm mute stretches
@@ -500,10 +512,27 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   // What each note needs from the hand (a pick, or only a change of note for a hammer-on, pull-off or slide), by lane
   const judgeContexts = useMemo(() => lanes.map((lane) => buildJudgeContexts(lane.part.tab.notes)), [lanes]);
 
+  // Guided detection: while a game is open the engine keeps the wide analyser the judge verifies the expected note on
+  const guidedRef = useRef<({ detector: GuidedDetector; judge: GuidedJudge } | undefined)[]>([]);
+  useEffect(() => {
+    audioEngine.setGuidedActive(true);
+    return () => audioEngine.setGuidedActive(false);
+  }, [audioEngine]);
+  // The judge of a lane, or null when guided detection is off or the audio is not running (the blind pitch judges then)
+  const guidedJudgeFor = (laneIndex: number, player: PlayerSlot): GuidedJudge | null => {
+    const detector = audioEngine.getGuidedDetector(player);
+    if (!detector) return null;
+    const known = guidedRef.current[laneIndex];
+    if (known && known.detector === detector) return known.judge;
+    const judge = new GuidedJudge(lanes[laneIndex].part.tab.notes, detector);
+    guidedRef.current[laneIndex] = { detector, judge };
+    return judge;
+  };
+
   // Every judgement of a pending note goes through here, with the full pitch of the note's player
   const judgePendingNote = (player: PlayerSlot, note: NoteEvent, timeDiffMs: number, pitch: DetectedPitch | null, y: number, context?: JudgeContext): NoteState => {
     const run = playersRef.current[player];
-    const outcome = judgeNote(note, timeDiffMs, pitch, run.attacks, context);
+    const outcome = judgeNote(note, timeDiffMs, pitch, run.attacks, context, speed);
     if (outcome === null) return 'pending';
     if (outcome === 'skip') return 'skipped';
     const players = playersRef.current.slice();
@@ -593,6 +622,10 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     const jumped = integrityRef.current.jumped || laps > 1;
     const finalScores = playersRef.current.slice(0, lanes.length).map((run) => run.score);
     const summary: RunSummary = { scores: finalScores, speed, jumped: integrityRef.current.jumped, speedChanged, laps, personalBest: null };
+    // The test recorder ("Gravar teste"), when armed, takes what was played and judged; otherwise this does nothing
+    if (runTapActive() && !devPreset) {
+      emitRunFinish(collectRunTap({ tabs: lanes.map((lane) => lane.part.tab), states: noteStatesRef.current, speed, laps, jumped, speedChanged, latencyCompensationMs: audioEngine.getLatencyCompensationMs() }));
+    }
 
     // Online runs never touch the personal records or the ranking
     if (online) {
@@ -716,17 +749,24 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     if (!isPlaying || runFinishedRef.current) return;
     const position = positionRef.current;
     const layouts = sceneRef.current?.layouts ?? fallbackLayouts;
+    const perfNowMs = performance.now();
     lanes.forEach((lane, laneIndex) => {
       const { player } = lane;
       const latestPitch = getLatestPitch(player);
       const latencyMs = audioEngine.getLatencyCompensationMs();
+      const guided = guidedJudgeFor(laneIndex, player);
       const judgeLap = (noteStates: Map<string, NoteState>, lapPosition: number) => {
+        const frame = { positionMs: lapPosition, perfNowMs, speed };
         for (const graphic of laneGraphics[laneIndex]) {
           const { note } = graphic;
           if ((noteStates.get(note.id) ?? 'pending') !== 'pending') continue;
           // The delay is real time and the position is song time, which runs slower at a lower speed
-          const state = judgePendingNote(player, note, noteTimeDiffMs(note.timeMs, lapPosition, latencyMs, speed), latestPitch, stringY(layouts[laneIndex], note.string), judgeContexts[laneIndex].get(note.id));
+          const timeDiffMs = noteTimeDiffMs(note.timeMs, lapPosition, latencyMs, speed);
+          const context = judgeContexts[laneIndex].get(note.id);
+          const pitch = guided ? guided.pitchFor(note, context, timeDiffMs, frame) : latestPitch;
+          const state = judgePendingNote(player, note, timeDiffMs, pitch, stringY(layouts[laneIndex], note.string), context);
           if (state === 'pending') continue;
+          if (guided && (state === 'perfect' || state === 'good')) guided.recordHit(note, context, frame);
           noteStates.set(note.id, state);
           // A chord is judged once: the rest of it shows the same result
           if (!note.chord) continue;
@@ -1135,22 +1175,47 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
 
   // Leaving a run in progress loses it: ask first. A run that has not started or already ended leaves at once.
   const runInProgress = () => runStartedRef.current && !runFinishedRef.current;
-  const askToLeave = (kind: 'exit' | 'end') => {
+  const askToLeave = (kind: 'exit' | 'end', fromBack = false) => {
+    const wasResuming = resume.secondsLeft !== null;
     resume.cancel();
     const leave = kind === 'exit' ? onExit : session?.onEnd;
     if (!runInProgress()) {
       leave?.();
       return;
     }
-    setIsPlaying(false);
+    // Online the song follows the shared clock: there is nothing to pause, so nothing to resume either
+    resumeAfterLeaveRef.current = !isOnline && (isPlaying || wasResuming);
+    if (!isOnline) setIsPlaying(false);
+    setLeaveFromBack(fromBack);
     setPendingLeave(kind);
+  };
+  // "Continuar tocando", Esc and going back again: the run goes on, after the short count
+  const dismissLeave = () => {
+    setPendingLeave(null);
+    setLeaveFromBack(false);
+    if (!resumeAfterLeaveRef.current) return;
+    resumeAfterLeaveRef.current = false;
+    resume.begin();
   };
   const confirmLeave = () => {
     const kind = pendingLeave;
+    resumeAfterLeaveRef.current = false;
     setPendingLeave(null);
+    setLeaveFromBack(false);
     if (kind === 'exit') onExit();
     else session?.onEnd();
   };
+  // The browser's back button on a run in progress asks first instead of throwing the run away (backGuard.ts)
+  const backGuard = useEffectEvent((): boolean => {
+    if (pendingLeave) {
+      dismissLeave();
+      return true;
+    }
+    if (!runInProgress()) return false;
+    askToLeave(session ? 'end' : 'exit', true);
+    return true;
+  });
+  useEffect(() => setBackGuard(() => backGuard()), []);
 
   // The legend (how to read the lanes) shows before the first run of a player who has not dismissed it
   // It lies over the bottom of the lane, so it only shows before the run: once the count starts it would hide the low string
@@ -1354,11 +1419,11 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         </ModalFrame>
       )}
       {pendingLeave && (
-        <ModalFrame titleId={leaveTitleId} onClose={() => setPendingLeave(null)} className="max-w-sm">
+        <ModalFrame titleId={leaveTitleId} onClose={dismissLeave} selfOpened={leaveFromBack} className="max-w-sm">
           <h2 id={leaveTitleId} className="font-display text-xl font-bold">{pendingLeave === 'end' ? 'Encerrar a sessão?' : 'Sair da partida?'}</h2>
           <p className="mt-2 text-sm leading-6 text-ink-300">{pendingLeave === 'end' ? 'Os exercícios já feitos ficam no resumo. A jogada em andamento se perde.' : 'Seu progresso desta jogada se perde.'}</p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row-reverse">
-            <button type="button" autoFocus onClick={() => setPendingLeave(null)} className="min-h-11 flex-1 cursor-pointer rounded-xl bg-amp-400 px-4 font-bold text-ink-950 transition hover:bg-amp-300">Continuar tocando</button>
+            <button type="button" autoFocus onClick={dismissLeave} className="min-h-11 flex-1 cursor-pointer rounded-xl bg-amp-400 px-4 font-bold text-ink-950 transition hover:bg-amp-300">Continuar tocando</button>
             <button type="button" onClick={confirmLeave} className="min-h-11 flex-1 cursor-pointer rounded-xl border border-ink-700 px-4 text-sm text-ink-200 transition hover:border-ink-500">{pendingLeave === 'end' ? 'Encerrar sessão' : 'Sair'}</button>
           </div>
         </ModalFrame>

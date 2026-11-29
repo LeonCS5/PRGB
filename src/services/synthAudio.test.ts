@@ -197,6 +197,94 @@ describe('output latency', () => {
   });
 });
 
+// The game loop against the metronome: the song position grows by the real time of each frame (a frame longer than
+// MAX_FRAME_GAP_MS only counts for that much) times the speed, and the audio clock keeps running. A click is right when
+// it is heard at the instant the song position reaches its beat, which is what the player sees cross the line.
+describe('a metronome in step with the song at any speed', () => {
+  const OUTPUT_LATENCY = 0.042;
+  const FRAME_MS = 1000 / 60;
+  const MAX_FRAME_GAP_MS = 100;
+  let ctx: FakeAudioContext;
+
+  beforeEach(() => {
+    vi.stubGlobal('window', { AudioContext: FakeAudioContext });
+    ctx = SoundFX.getContext() as unknown as FakeAudioContext;
+    ctx.oscillators = [];
+    ctx.currentTime = 10;
+    ctx.outputLatency = OUTPUT_LATENCY;
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // Runs `seconds` of the game at `rate`; `stalls` maps a frame index to a frame that took that many ms
+  const run = (rate: number, seconds: number, stalls: Record<number, number> = {}) => {
+    const beats = grid(400, 250);
+    const metronome = new MetronomeScheduler();
+    const startAudio = ctx.currentTime;
+    let position = 0;
+    let wallMs = 0; // real time since the start
+    // Just below zero, so the beat at 0 crosses at the start
+    const reached: { wallMs: number; position: number }[] = [{ wallMs: 0, position: -1e-6 }];
+    metronome.start(beats, 0, rate);
+    for (let frame = 1; wallMs < seconds * 1000; frame++) {
+      const elapsed = stalls[frame] ?? FRAME_MS;
+      wallMs += elapsed;
+      ctx.currentTime = startAudio + wallMs / 1000;
+      position += Math.min(elapsed, MAX_FRAME_GAP_MS) * rate;
+      reached.push({ wallMs, position });
+      metronome.update(position);
+    }
+    // When the position got to a beat, in real ms since the start (linear inside a frame)
+    const crossing = (beatMs: number): number | null => {
+      for (let i = 1; i < reached.length; i++) {
+        if (reached[i].position >= beatMs && reached[i - 1].position < beatMs) {
+          const share = (beatMs - reached[i - 1].position) / (reached[i].position - reached[i - 1].position);
+          return reached[i - 1].wallMs + share * (reached[i].wallMs - reached[i - 1].wallMs);
+        }
+      }
+      return null;
+    };
+    // The click sounding for each beat: the beat it belongs to is the one that crossed the line nearest to the instant
+    // it was heard. Clicks heard after the last frame are queued for beats the song has not reached yet: left out.
+    const errors: { atMs: number; errorMs: number }[] = [];
+    ctx.oscillators.filter((o) => !o.stopped).forEach((click) => {
+      const heardMs = (click.startAt + OUTPUT_LATENCY - startAudio) * 1000;
+      // The first click sounds as soon as it can, which is after the output delay, not before it
+      if (heardMs > wallMs - 400 || heardMs < 100) return;
+      let best: { atMs: number; errorMs: number } | null = null;
+      for (const beat of beats) {
+        const at = crossing(beat.timeMs);
+        if (at === null) continue;
+        const errorMs = heardMs - at;
+        if (!best || Math.abs(errorMs) < Math.abs(best.errorMs)) best = { atMs: at, errorMs };
+      }
+      if (best) errors.push(best);
+    });
+    return errors;
+  };
+
+  const worst = (errors: { errorMs: number }[]) => Math.max(...errors.map((e) => Math.abs(e.errorMs)));
+
+  it.each([0.25, 0.5, 1, 1.5, 2])('puts every click on its beat at %sx when the frames come on time', (rate) => {
+    const errors = run(rate, 8);
+    expect(errors.length).toBeGreaterThan(3);
+    expect(worst(errors)).toBeLessThan(4);
+  });
+
+  // A frame of 150 ms counts for 100 in the song clock: the audio clock got 50 real ms ahead of it, and the clicks
+  // have to follow the song, whatever the speed. Resyncing at 30 ms of SONG time left those 50 real ms of error at
+  // half speed (25 ms of song) and a quarter of speed, and 2x resynced for 25 real ms.
+  it.each([0.25, 0.5, 1, 1.5, 2])('follows the song again after a long frame at %sx', (rate) => {
+    const errors = run(rate, 12, { 120: 150 });
+    // Look at the clicks well after the stall (the frame at 2 s)
+    const after = errors.filter((e) => e.atMs > 3500);
+    expect(after.length).toBeGreaterThan(3);
+    expect(worst(after)).toBeLessThan(10);
+  });
+});
+
 describe('buildCountIn', () => {
   const grid = (beatsPerBar: number, beatMs: number, bars = 2): BeatMark[] =>
     Array.from({ length: beatsPerBar * bars }, (_, index) => ({ timeMs: index * beatMs, accent: index % beatsPerBar === 0 }));

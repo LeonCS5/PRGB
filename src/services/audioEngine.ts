@@ -23,6 +23,7 @@ export interface DetectedPitch {
 }
 
 import { FixedCadence, type Cadence } from './fixedCadence';
+import { HUM_LOCK_FRAMES, HUM_LOCK_MEMORY_FRAMES, HumCanceller, mainsFamilyOf, type MainsHz } from './humCanceller';
 import {
   DEFAULT_AUDIO_OPTIONS,
   LOOPBACK_BURSTS,
@@ -36,8 +37,10 @@ import {
   type AudioOptions,
   type SignalReading
 } from './audioDevices';
+import { GUIDED_WINDOW } from './detection/expectedPitch';
+import { GuidedDetector } from './detection/guidedDetector';
 import { createAudioOutputRoute, type AudioOutputRoute } from './audioOutput';
-import { NeuralFileRefused, checkFileSize, checkModelText, modelGainDb } from './neuralAmp';
+import { NeuralFileRefused, checkFileSize, checkImpulseDuration, checkModelText, impulseSecondsInHeader, modelGainDb } from './neuralAmp';
 import type { NamModelInfo, NamNode } from '../vendor/nam-engine/index.js';
 import { SoundFX } from './synthAudio';
 import { AmpEngine } from './ampEngine';
@@ -118,7 +121,34 @@ interface PlayerInput {
   stableMidi: number; // last note found by two detections in a row, -1 = none yet
   changeId: number; // see DetectedPitch.changeId
   heldFrames: number; // see DetectedPitch.heldFrames; 0 = no pitch in the last frame
+  // Mains hum (see humCanceller.ts): readings locked on 50 or 60 Hz in a row make it known, and from then on its
+  // sinusoids are taken out of the analysis copy of the window
+  humLockFamily: MainsHz | 0;
+  humLockFrames: number;
+  humQuietFrames: number; // analyses since the last reading locked on the hum
+  humKnown: MainsHz | 0;
+  // Guided detection (detection/): a second, wider analyser, made only while a game asks for it
+  wide: AnalyserNode | null;
+  guided: GuidedDetector | null;
 }
+
+// Thrown when the browser keeps the audio suspended and never answers resume(): without it the queue of start and
+// stop calls would wait for ever
+export class AudioBlockedError extends Error {
+  constructor() {
+    super('The browser did not release the audio');
+    this.name = 'AudioBlockedError';
+  }
+}
+
+// How long the browser gets to resume a suspended AudioContext before the start fails
+export const RESUME_TIMEOUT_MS = 3000;
+
+const rmsOf = (buffer: Float32Array): number => {
+  let sumSquares = 0;
+  for (let i = 0; i < buffer.length; i++) sumSquares += buffer[i] * buffer[i];
+  return Math.sqrt(sumSquares / buffer.length);
+};
 
 export class AudioEngine {
   private audioContext: AudioContext | null = null;
@@ -141,6 +171,7 @@ export class AudioEngine {
   // Shared by both players and kept across reconnections, so an attack id is never handed out twice
   private lastAttackId = 0;
   private lastChangeId = 0;
+  private readonly humCanceller = new HumCanceller();
   // Duo mode: ring of the last frames in which both channels played, 1 = they carried the same signal
   private mirrorHistory: Uint8Array<ArrayBuffer>;
   private mirrorFrames = 0; // frames recorded since start, up to MIRROR_FRAMES
@@ -167,6 +198,7 @@ export class AudioEngine {
   private hotReads = 0;
   private monitorReopenedAt = -Infinity;
   private framesSinceDetection = 0;
+  private guidedWanted = false;
 
   // Guitar frequency bounds (E1 ~ 41 Hz for 4-string bass up to E6 ~ 1319 Hz, fret 24 of the high E)
   private readonly MIN_FREQ = 40;
@@ -439,6 +471,7 @@ export class AudioEngine {
     await this.enqueue(async () => {
       const previous = this.options;
       this.options = options;
+      this.syncGuided();
       if (this.inputTrim) this.inputTrim.gain.value = dbToGain(options.inputGainDb);
       const sameContext = previous.bufferSamples === options.bufferSamples
         && previous.resampleTo48k === options.resampleTo48k && previous.lowPower === options.lowPower;
@@ -497,7 +530,15 @@ export class AudioEngine {
   private async applyNeuralModel(): Promise<NamModelInfo | null> {
     const ctx = this.audioContext;
     if (!ctx || !this.ampEngine || !this.neuralModel) return null;
-    const { NamEngine } = await import('../vendor/nam-engine/index.js');
+    // The engine is a separate file that stays out of the precache: offline or on a bad connection it may not load,
+    // which is the player's connection and not their model file
+    let module: typeof import('../vendor/nam-engine/index.js');
+    try {
+      module = await import('../vendor/nam-engine/index.js');
+    } catch (err) {
+      throw new NeuralFileRefused('engine_unavailable', { cause: err });
+    }
+    const { NamEngine } = module;
     const engine = await NamEngine.attach(ctx);
     this.namNode ??= await engine.createNode();
     const info = await this.namNode.loadModel(this.neuralModel.text);
@@ -515,7 +556,7 @@ export class AudioEngine {
         await this.applyImpulseResponse();
       } catch (err) {
         this.impulse = previous;
-        throw new NeuralFileRefused('not_audio', { cause: err });
+        throw err instanceof NeuralFileRefused ? err : new NeuralFileRefused('not_audio', { cause: err });
       }
     });
   }
@@ -530,8 +571,14 @@ export class AudioEngine {
   private async applyImpulseResponse(): Promise<void> {
     const ctx = this.audioContext;
     if (!ctx || !this.ampEngine || !this.impulse) return;
+    // A WAV says its length in the header: refuse a long one before paying to decode and convolve it (a 5 minute
+    // file froze the page for about 2 s and broke the sound)
+    const headerSeconds = impulseSecondsInHeader(this.impulse.bytes);
+    if (headerSeconds !== null) checkImpulseDuration(headerSeconds);
     // decodeAudioData detaches the buffer it receives, and the file has to outlive this context
-    this.ampEngine.setImpulseResponse(await ctx.decodeAudioData(this.impulse.bytes.slice(0)));
+    const decoded = await ctx.decodeAudioData(this.impulse.bytes.slice(0));
+    checkImpulseDuration(decoded.duration);
+    this.ampEngine.setImpulseResponse(decoded);
   }
 
   /** Device names stay empty until the browser has microphone permission. Opens nothing else for good. */
@@ -584,6 +631,23 @@ export class AudioEngine {
     return this.enqueue(() => this.startNow(deviceId, channelMode, onPitch));
   }
 
+  /**
+   * resume() may never settle when the browser does not allow audio yet (no gesture, a strict policy). A start waiting
+   * on it would hold the whole queue, so every later start and stop with it: give it a few seconds, then fail with an
+   * error the player can act on (click Connect again) and leave the queue free.
+   */
+  private async resumeOrFail(context: AudioContext): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const blocked = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new AudioBlockedError()), RESUME_TIMEOUT_MS);
+    });
+    try {
+      await Promise.race([context.resume(), blocked]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   private async startNow(
     deviceId: string | undefined,
     channelMode: InputChannelMode,
@@ -614,9 +678,7 @@ export class AudioEngine {
     }
     this.outputRoute?.start();
 
-    if (this.audioContext.state === 'suspended') {
-      await this.audioContext.resume();
-    }
+    if (this.audioContext.state === 'suspended') await this.resumeOrFail(this.audioContext);
 
     // Constraints configured for clean guitar input without Windows noise suppression distortion
     const buildConstraints = (id: string): MediaStreamConstraints => ({
@@ -700,6 +762,44 @@ export class AudioEngine {
       this.mergerNode.connect(input.analyser);
       this.playerInputs = [input];
     }
+    this.syncGuided();
+  }
+
+  /**
+   * A game that judges by guided detection asks for it while it plays: the second analyser (and its cost) exists only
+   * then, and only with the option on. The blind detector keeps running either way, for the tuner, Play Free and as the
+   * fallback.
+   */
+  setGuidedActive(active: boolean): void {
+    this.guidedWanted = active;
+    this.syncGuided();
+  }
+
+  /** The guided detector of a player, or null when it is off, not asked for, or the audio is not running. */
+  getGuidedDetector(player: PlayerSlot = 0): GuidedDetector | null {
+    if (!this.isRunning || !this.guidedWanted || !this.options.guidedDetection) return null;
+    return this.playerInputs.find((input) => input.slot === player)?.guided
+      ?? (this.playerInputs.length === 1 ? this.playerInputs[0].guided : null);
+  }
+
+  private syncGuided(): void {
+    const on = this.guidedWanted && this.options.guidedDetection;
+    const ctx = this.audioContext;
+    for (const input of this.playerInputs) {
+      if (on && ctx && !input.wide) {
+        const wide = ctx.createAnalyser();
+        wide.fftSize = GUIDED_WINDOW;
+        wide.smoothingTimeConstant = 0;
+        if (this.channelMode === 'duo') this.splitterNode?.connect(wide, input.slot);
+        else this.mergerNode?.connect(wide);
+        input.wide = wide;
+        input.guided = new GuidedDetector(ctx.sampleRate);
+      } else if (!on && input.wide) {
+        input.wide.disconnect();
+        input.wide = null;
+        input.guided = null;
+      }
+    }
   }
 
   private async finishStart(): Promise<void> {
@@ -748,7 +848,13 @@ export class AudioEngine {
       lastMidi: -1,
       stableMidi: -1,
       changeId: this.lastChangeId,
-      heldFrames: 0
+      heldFrames: 0,
+      humLockFamily: 0,
+      humLockFrames: 0,
+      humQuietFrames: 0,
+      humKnown: 0,
+      wide: null,
+      guided: null
     };
   }
 
@@ -784,7 +890,10 @@ export class AudioEngine {
     this.inputTrim?.disconnect();
     this.splitterNode?.disconnect();
     this.mergerNode?.disconnect();
-    for (const input of this.playerInputs) input.analyser.disconnect();
+    for (const input of this.playerInputs) {
+      input.analyser.disconnect();
+      input.wide?.disconnect();
+    }
 
     this.sourceNode = null;
     this.inputTrim = null;
@@ -907,11 +1016,19 @@ export class AudioEngine {
     }
 
     for (const input of this.playerInputs) {
+      // A known mains hum is taken out of this copy of the window only (the sound the player hears is untouched),
+      // so the level, the gate and the attack below are those of the guitar and not of the hum
+      if (input.humKnown) {
+        this.humCanceller.subtract(input.buffer, input.humKnown, this.audioContext.sampleRate);
+        input.rms = rmsOf(input.buffer);
+      }
       // Minimum noise gate threshold for pitch detection, per channel so a quiet guitar skips the costly NSDF
-      const pitch = input.rms < AudioEngine.GATE_RMS
+      const found = input.rms < AudioEngine.GATE_RMS
         ? null
         : this.detectPitchNSDF(input.buffer, this.audioContext.sampleRate, input.rms, this.tunings[input.slot]);
+      const pitch = this.rejectHum(input, found);
       this.trackAttack(input, pitch);
+      if (input.wide && input.guided) this.feedGuided(input);
 
       if (this.onPitchCallback) {
         this.onPitchCallback(pitch, input.slot);
@@ -920,6 +1037,37 @@ export class AudioEngine {
 
     this.animationFrameId = requestAnimationFrame(this.loopDetection);
   };
+
+  // One analysis of the guided detector: the newest 4096 samples, with a known hum taken out like the blind path does
+  private feedGuided(input: PlayerInput): void {
+    const guided = input.guided;
+    if (!guided || !input.wide || !this.audioContext) return;
+    input.wide.getFloatTimeDomainData(guided.window);
+    if (input.humKnown) this.humCanceller.subtract(guided.window, input.humKnown, this.audioContext.sampleRate);
+    guided.feed(performance.now());
+  }
+
+  /**
+   * A reading locked on the mains frequency (or a harmonic of it) is the hum, never a note: it is dropped. Enough of
+   * them in a row on the same family make the hum known, and from then on its sinusoids are subtracted from the
+   * window (see humCanceller.ts) so the notes played over it read right.
+   */
+  private rejectHum(input: PlayerInput, pitch: DetectedPitch | null): DetectedPitch | null {
+    const family = pitch ? mainsFamilyOf(pitch.frequency) : 0;
+    if (family === 0) {
+      // Readings of notes (and the silence between them) do not clear the evidence: the hum only reads as itself in
+      // the gaps, so the count is kept until a long time goes by with none
+      if (++input.humQuietFrames > HUM_LOCK_MEMORY_FRAMES) input.humLockFrames = 0;
+      return pitch;
+    }
+    input.humQuietFrames = 0;
+    if (!input.humKnown) {
+      input.humLockFrames = family === input.humLockFamily ? input.humLockFrames + 1 : 1;
+      input.humLockFamily = family;
+      if (input.humLockFrames >= HUM_LOCK_FRAMES) input.humKnown = family;
+    }
+    return null;
+  }
 
   /**
    * Count a new attack when the level jumps up (a pick) or the note changes from the last stable one

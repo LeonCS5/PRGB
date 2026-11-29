@@ -271,10 +271,122 @@ export const drawLaneBackground = (
   }
 };
 
-/** How the song is spread along the track: where a note ends (its tail) and how much of its size it keeps. */
+/** A note never shrinks below this share of its size when the track is tight (and not below the readable floor in rem either). */
+export const MIN_NOTE_SHRINK = 0.4;
+/** The tail of a sustained note is this share of its duration on the track, so it ends a little before the next note. */
+export const TAIL_SHARE = 0.85;
+/** The compact glyph (a note that does not fit as a circle) is as wide as its fret number plus this many heights. */
+const GLYPH_PAD_RATIO = 0.16;
+
+/**
+ * How a note is drawn when the track is tight, the same for every note of a piece. `tail` (0 to 1) is how much of the
+ * stretch of a sustained note's tail above the shortest pill is kept. `reduced` turns a pill (a sustained note, a bend,
+ * a harmonic) into the short form: a circle with the fret number and no subtitle. `shrink` is the share of the height
+ * it keeps. `compact` (0 to 1) narrows the circle to a glyph the width of its fret number.
+ */
+export interface NoteFit {
+  reduced: boolean;
+  shrink: number;
+  compact: number;
+  tail: number;
+}
+export const NATURAL_FIT: NoteFit = { reduced: false, shrink: 1, compact: 0, tail: 1 };
+/** A pill is at least this many heights long (a shorter tail is a circle). */
+export const PILL_MIN_RATIO = 1.45;
+/** The ladder of fitOfLevel: the level where the tail is whole, where the circle is whole, and where it is a glyph. */
+export const TAIL_TOP = 1;
+export const SHRINK_TOP = 0.8;
+export const COMPACT_TOP = 0.4;
+
+/** The tail of a pill at a share of its stretch: from the whole tail down to the shortest pill (never below it). */
+export const trimmedTail = (tailPx: number, noteHeight: number, keep: number, technique: boolean): number => {
+  const shortest = technique ? 0 : noteHeight * PILL_MIN_RATIO;
+  return tailPx > shortest ? shortest + (tailPx - shortest) * keep : tailPx;
+};
+
+/** The least share of its height a note keeps: MIN_NOTE_SHRINK, and never below the readable floor (`minHeight`, in px). */
+export const lowestShrink = (noteHeight: number, minHeight: number): number =>
+  noteHeight > 0 ? Math.max(MIN_NOTE_SHRINK, Math.min(noteHeight, minHeight) / noteHeight) : 1;
+
+/**
+ * One number for how much a note had to give: 1 is the note as the tab asks (a circle or a pill); from 1 to SHRINK_TOP a
+ * pill's tail gets shorter (down to the shortest pill); from SHRINK_TOP to COMPACT_TOP it is the short form (a circle)
+ * shrinking from full size to `lowest`; and from COMPACT_TOP to 0 that smallest circle narrows to the glyph. The room a
+ * note takes only ever falls as the level falls, so a pair of notes can be solved by bisection.
+ */
+export const fitOfLevel = (level: number, lowest: number): NoteFit => {
+  if (level >= TAIL_TOP) return NATURAL_FIT;
+  if (level >= SHRINK_TOP) return { reduced: false, shrink: 1, compact: 0, tail: (level - SHRINK_TOP) / (TAIL_TOP - SHRINK_TOP) };
+  if (level >= COMPACT_TOP) return { reduced: true, shrink: lowest + (1 - lowest) * ((level - COMPACT_TOP) / (SHRINK_TOP - COMPACT_TOP)), compact: 0, tail: 0 };
+  return { reduced: true, shrink: lowest, compact: 1 - Math.max(0, level) / COMPACT_TOP, tail: 0 };
+};
+
+/** The text a technique adds to a note (the arrow of a bend, H for a harmonic, T for tapping). */
+export const techniqueText = (note: NoteEvent, techniques: boolean): string =>
+  `${note.bendSemitones ? '↑' + (techniques ? bendLabel(note.bendSemitones) : '') : ''}${note.harmonic ? 'H' : ''}${note.tapping ? 'T' : ''}`;
+
+export interface NoteShapeParams {
+  /** The lane's note height (what an untouched short note is). */
+  noteHeight: number;
+  /** A shrunk note keeps at least this height, in px (0 = no floor beyond MIN_NOTE_SHRINK). */
+  minHeight: number;
+  /** The fret number is never smaller than this font size, in px. */
+  fontFloor: number;
+  /** Whether the marks of the techniques are on (the size of a bend is part of the text). */
+  techniques: boolean;
+}
+
+/** What one note looks like and how much room it takes: the drawing and the spacing of the track use this one function. */
+export interface NoteShape {
+  fret: string;
+  subtitle: string;
+  height: number;
+  scale: number;
+  /** Where the shape starts, in px from the note's point (negative: it starts before the point), and how wide it is. */
+  left: number;
+  width: number;
+  /** A circle (or glyph), not a pill. */
+  short: boolean;
+  /** How far the tail runs from the note's point: what is drawn (0 for a note that gave up its tail). */
+  tailPx: number;
+  fretFontSize: number;
+  subtitleFontSize: number;
+  subtitleX: number;
+}
+
+/** `tailPx` is how far the note's tail runs along the track (its duration on the track, times TAIL_SHARE). */
+export const noteShapeOf = (note: NoteEvent, params: NoteShapeParams, tailPx: number, fit: NoteFit = NATURAL_FIT): NoteShape => {
+  const { noteHeight, minHeight, fontFloor, techniques } = params;
+  const technique = techniqueText(note, techniques);
+  const fret = note.dead ? 'x' : note.ghost ? `(${note.fret})` : `${note.fret}`;
+  const short = fit.reduced || (!technique && tailPx < noteHeight * PILL_MIN_RATIO);
+  const tail = fit.reduced ? 0 : trimmedTail(tailPx, noteHeight, fit.tail, !!technique);
+  // Only the short form shrinks, and the fret number keeps a floor so it stays readable
+  const height = short ? Math.max(noteHeight * fit.shrink, Math.min(noteHeight, minHeight)) : noteHeight;
+  const scale = height / MAX_NOTE_HEIGHT;
+  const fretFontSize = Math.max(Math.min(fontFloor, 23 * noteHeight / MAX_NOTE_HEIGHT), 23 * scale); // the floor never makes it bigger than unshrunk
+  const subtitleFontSize = 13 * scale;
+  const subtitle = note.dead || short ? '' : technique || note.noteName;
+  const fretWidth = fret.length * fretFontSize * 0.75;
+  let left: number;
+  let width: number;
+  if (short) {
+    const circle = Math.max(height, fretWidth + 14 * scale);
+    const glyph = Math.min(circle, fretWidth + GLYPH_PAD_RATIO * height);
+    width = circle + (glyph - circle) * fit.compact;
+    left = -width / 2;
+  } else {
+    left = -Math.max(height / 2, fretWidth / 2 + 10 * scale);
+    const labelWidth = -left + fretWidth / 2 + (subtitle ? 8 * scale + subtitle.length * subtitleFontSize * 0.65 + 10 * scale : 0);
+    width = Math.max((technique ? 100 : 72) * scale, labelWidth, -left + tail); // the tail ends where the note ends
+  }
+  return { fret, subtitle, height, scale, left, width, short, tailPx: tail, fretFontSize, subtitleFontSize, subtitleX: fretWidth / 2 + 8 * scale };
+};
+
+/** How the song is spread along the track: where a note ends (its tail) and how it is drawn when the track is tight. */
 export interface NoteScale {
   spanPx: (timeMs: number, durationMs: number) => number;
-  shrink: (note: NoteEvent) => number;
+  fit: (note: NoteEvent) => NoteFit;
 }
 
 /**
@@ -299,6 +411,9 @@ export interface NoteGraphic {
   subtitleFont: string;
   detail: Path2D | null; // stroke-only marks inside the note (digital style)
   height: number; // what the note was drawn at: smaller than the lane's note height for a shrunk short note
+  left: number; // where its shape starts and how wide it is, in px from its point (the spacing and the tests read them)
+  width: number;
+  reduced: boolean; // it gave up room (the track is tight): a circle or a glyph, no tail
   tailPx: number; // how far its tail runs along the track from its point (the block it is a segment of uses it)
   marks: NoteMarks | null; // null: no technique mark (the setting is off, or the note has none)
 }
@@ -310,30 +425,18 @@ export interface NoteGraphic {
 // `techniques` turns on the marks of the techniques (destination of a link, palm mute, vibrato, the size of a bend).
 export const buildNoteGraphics = (notes: NoteEvent[], noteHeight: number, style: NoteStyle = 'classic', zoom: number | NoteScale = 1, shrink: number = 1, minHeight: number = 0, fontFloor: number = FRET_FONT_FLOOR_REM * DEFAULT_ROOT_PX, techniques: boolean = false): NoteGraphic[] => {
   const paths = new Map<string, { path: Path2D; detail: Path2D | null }>();
+  const params: NoteShapeParams = { noteHeight, minHeight, fontFloor, techniques };
+  // One scale all through only shrinks the short taps (a pill keeps its shape)
+  const plainFit: NoteFit = shrink < 1 ? { reduced: false, shrink, compact: 0, tail: 1 } : NATURAL_FIT;
   return notes.map((note) => {
-    const technique = `${note.bendSemitones ? '↑' + (techniques ? bendLabel(note.bendSemitones) : '') : ''}${note.harmonic ? 'H' : ''}${note.tapping ? 'T' : ''}`;
-    const fret = note.dead ? 'x' : note.ghost ? `(${note.fret})` : `${note.fret}`;
     // A number is one scale all through; a NoteScale follows the song, so a tail ends where its note ends on the track
-    const durationPx = (typeof zoom === 'number' ? note.durationMs * PIXELS_PER_MS * zoom : zoom.spanPx(note.timeMs, note.durationMs)) * 0.85;
-    const noteShrink = typeof zoom === 'number' ? shrink : zoom.shrink(note);
-    const isShortTap = !technique && durationPx < noteHeight * 1.45;
-    // Only the short taps shrink, and the fret number keeps a floor so it stays readable
-    // minHeight keeps a shrunk tap readable: it never goes below it (or below the lane's own note height)
-    const height = isShortTap ? Math.max(noteHeight * noteShrink, Math.min(noteHeight, minHeight)) : noteHeight;
-    const scale = height / MAX_NOTE_HEIGHT;
-    const fretFontSize = Math.max(Math.min(fontFloor, 23 * noteHeight / MAX_NOTE_HEIGHT), 23 * scale); // the floor never makes it bigger than unshrunk
-    const subtitleFontSize = 13 * scale;
-    const subtitle = note.dead || isShortTap ? '' : technique || note.noteName;
-    const fretWidth = fret.length * fretFontSize * 0.75;
-    const left = isShortTap ? -Math.max(height, fretWidth + 14 * scale) / 2 : -Math.max(height / 2, fretWidth / 2 + 10 * scale);
-    const subtitleX = fretWidth / 2 + 8 * scale;
-    const labelWidth = -left + fretWidth / 2 + (subtitle ? 8 * scale + subtitle.length * subtitleFontSize * 0.65 + 10 * scale : 0);
-    const width = isShortTap
-      ? Math.max(height, fretWidth + 14 * scale)
-      : Math.max((technique ? 100 : 72) * scale, labelWidth, -left + durationPx); // the tail ends where the note ends
+    const durationPx = (typeof zoom === 'number' ? note.durationMs * PIXELS_PER_MS * zoom : zoom.spanPx(note.timeMs, note.durationMs)) * TAIL_SHARE;
+    const fit = typeof zoom === 'number' ? plainFit : zoom.fit(note);
+    const shape = noteShapeOf(note, params, durationPx, fit);
+    const { fret, subtitle, height, left, width } = shape;
     const key = `${left}:${width}:${height}`;
-    let shape = paths.get(key);
-    if (!shape) {
+    let drawn = paths.get(key);
+    if (!drawn) {
       const path = new Path2D();
       traceNote(path, style, left, -height / 2, width, height);
       let detail: Path2D | null = null;
@@ -341,9 +444,10 @@ export const buildNoteGraphics = (notes: NoteEvent[], noteHeight: number, style:
         detail = new Path2D();
         traceNoteDetail(detail, left, -height / 2, width, height);
       }
-      shape = { path, detail };
-      paths.set(key, shape);
+      drawn = { path, detail };
+      paths.set(key, drawn);
     }
+    const isShortTap = shape.short;
     let marks: NoteMarks | null = null;
     if (techniques && note.vibrato) {
       const waveFrom = isShortTap ? -0.35 * height : 0;
@@ -351,17 +455,20 @@ export const buildNoteGraphics = (notes: NoteEvent[], noteHeight: number, style:
     }
     return {
       note,
-      path: shape.path,
-      detail: shape.detail,
+      path: drawn.path,
+      detail: drawn.detail,
       fret,
       subtitle,
       fretX: 0,
-      subtitleX,
+      subtitleX: shape.subtitleX,
       height,
-      tailPx: durationPx,
+      left,
+      width,
+      reduced: fit.reduced,
+      tailPx: shape.tailPx, // a note that gave up room has a shorter tail or none (the block it is a segment of ends right after it)
       marks,
-      fretFont: `900 ${fretFontSize}px Inter, sans-serif`,
-      subtitleFont: `bold ${subtitleFontSize}px monospace`
+      fretFont: `900 ${shape.fretFontSize}px Inter, sans-serif`,
+      subtitleFont: `bold ${shape.subtitleFontSize}px monospace`
     };
   });
 };

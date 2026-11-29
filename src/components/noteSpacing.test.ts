@@ -11,13 +11,16 @@ import {
   READABLE_GAP_MS,
   SHORT_NOTE_WIDTH_RATIO,
   MAX_AUTO_ZOOM,
+  MAX_LIFT_FACTOR,
   MIN_AUTO_ZOOM,
+  MIN_GAP_FRACTION,
   MIN_NOTE_SHRINK,
   RAMP_MS,
   SPARSE_GAP_MS,
   basePixelsPerMs,
   buildScaleMap,
   formatZoomLabel,
+  minClearance,
   onsetGaps,
   readablePixelsPerMs,
   scaleForGap,
@@ -25,7 +28,9 @@ import {
   worstOverlap,
   type ScaleMetrics
 } from './noteSpacing';
-import { buildNoteGraphics, hitLineX, layoutLanes, noteHeightFor } from './practiceLanes';
+import { SHRINK_TOP, buildNoteGraphics, fitOfLevel, hitLineX, layoutLanes, lowestShrink, noteHeightFor } from './practiceLanes';
+import { createBlockDraw, layoutBlockPx } from './noteStyles';
+import { analyzeTechniques } from './techniques';
 import { installPath2D } from './testCanvas';
 
 beforeAll(installPath2D);
@@ -49,14 +54,15 @@ const run = (gapMs: number, count = 32, string = 2, from = 0): NoteEvent[] => Ar
 // A laptop (1366 px canvas, line at 360 px, notes of 60 px), a QHD screen and a phone
 const LAPTOP: ScaleMetrics = { noteWidthPx: 60, pixelsPerMs: basePixelsPerMs(1366, 360) };
 const QHD: ScaleMetrics = { noteWidthPx: 72, pixelsPerMs: basePixelsPerMs(2560, 560) };
-const PHONE: ScaleMetrics = { noteWidthPx: 40, pixelsPerMs: basePixelsPerMs(390, 110) };
 
 // What the game draws on a screen: the canvas is `width` x `height` (a share of the window), six strings, a note of
 // the normal size or the size choice `size`; the metrics are what PracticeGame hands to buildScaleMap
+const MIN_HEIGHT_PX = 1.9 * 16; // NOTE_READABLE_REM at the default root
+const FONT_FLOOR_PX = 14; // FRET_FONT_FLOOR_REM at the default root
 const screenMetrics = (width: number, height: number, size = 1): ScaleMetrics => {
   const [layout] = layoutLanes(height, [6]);
   const noteWidthPx = noteHeightFor(layout, size);
-  return { noteWidthPx, pixelsPerMs: trackPixelsPerMs(width, hitLineX(width), noteWidthPx) };
+  return { noteWidthPx, pixelsPerMs: trackPixelsPerMs(width, hitLineX(width), noteWidthPx), minHeightPx: MIN_HEIGHT_PX, fontFloorPx: FONT_FLOOR_PX };
 };
 const windowMs = (width: number, metrics: ScaleMetrics): number => (width - hitLineX(width)) / metrics.pixelsPerMs;
 // Phones (360 and 390 px wide, a canvas of about half the screen) and the screens the floor must leave alone
@@ -78,9 +84,48 @@ const samples = (from: number, to: number, step: number): number[] => {
 // The steepest the scale may change: from one end of its range to the other in RAMP_MS
 const MAX_SLOPE = (MAX_AUTO_ZOOM - MIN_AUTO_ZOOM) / RAMP_MS;
 
-// How much of a circle may be under its neighbour in the busiest stretch of a piece, before the track is "too tight":
-// what is measured on the bundled catalog (0 on a laptop and on a QHD screen) plus a margin
-const MAX_CATALOG_OVERLAP = 0.1;
+// The screens (canvas width x height, as the game lays them out) and the note sizes of the property test
+const WIDTHS: Array<[number, number]> = [[360, 290], [390, 330], [768, 480], [1366, 430], [1920, 700], [2560, 900], [3840, 1300]];
+const SIZES = [0.8, 1, 1.25, 1.5];
+// The tolerance of a sum of floats, in diameters
+const CLEAR_EPSILON = 1e-6;
+
+/**
+ * The tightest gap between two neighbours of a string, in diameters, measured AS THE GAME DRAWS IT and not by the
+ * spacing's own bookkeeping: the shapes come from buildNoteGraphics and the blocks from layoutBlockPx, the very
+ * functions the canvas calls. Negative is overlap.
+ */
+const drawnClearance = (notes: NoteEvent[], map: ReturnType<typeof buildScaleMap>, metrics: ScaleMetrics): number => {
+  const graphics = buildNoteGraphics(notes, metrics.noteWidthPx, 'classic', map.noteScale, 1, metrics.minHeightPx ?? 0, metrics.fontFloorPx ?? 14, true);
+  const inBlock = new Set<number>();
+  interface Rect { string: number; first: number; last: number; left: number; right: number }
+  const rects: Rect[] = [];
+  for (const block of analyzeTechniques(notes).blocks) {
+    const members = block.indexes.map((index) => graphics[index]);
+    const draw = createBlockDraw(members, block.links);
+    const origin = map.xOf(members[0].note.timeMs);
+    for (let index = 0; index < members.length; index++) draw.xs[index] = map.xOf(members[index].note.timeMs) - origin;
+    const right = layoutBlockPx(draw.xs, members.length, draw.height, members[members.length - 1].tailPx, draw.px, draw.pitchPx);
+    rects.push({ string: members[0].note.string, first: members[0].note.timeMs, last: members[members.length - 1].note.timeMs, left: origin + draw.px[0] - draw.height / 2, right: origin + right });
+    for (const index of block.indexes) inBlock.add(index);
+  }
+  graphics.forEach((graphic, index) => {
+    if (inBlock.has(index) || graphic.note.grace || graphic.note.tie) return;
+    const x = map.xOf(graphic.note.timeMs);
+    rects.push({ string: graphic.note.string, first: graphic.note.timeMs, last: graphic.note.timeMs, left: x + graphic.left, right: x + graphic.left + graphic.width });
+  });
+  const byString = new Map<number, Rect[]>();
+  for (const rect of rects) (byString.get(rect.string) ?? byString.set(rect.string, []).get(rect.string)!).push(rect);
+  let tightest = Infinity;
+  for (const list of byString.values()) {
+    list.sort((a, b) => a.first - b.first);
+    for (let index = 1; index < list.length; index++) {
+      if (list[index].first - list[index - 1].last < 25) continue; // closer than a flam: one attack, as the spacing counts it
+      tightest = Math.min(tightest, (list[index].left - list[index - 1].right) / metrics.noteWidthPx);
+    }
+  }
+  return tightest;
+};
 
 describe('basePixelsPerMs', () => {
   it('shows the same window of music on every screen', () => {
@@ -145,12 +190,18 @@ describe('trackPixelsPerMs: a floor so that a note has its place on a narrow scr
     expect(trackPixelsPerMs(0, 0, 0)).toBeGreaterThan(0);
   });
 
-  it('is only a conversion to pixels: the scale along the song is the same on a phone and a laptop, so a duo online agrees', () => {
+  it('is only a conversion to pixels: the slow part of a song has the same scale on a laptop and a QHD screen', () => {
+    const notes = ballad();
+    const laptop = buildScaleMap([notes], ZOOM_AUTO, screenMetrics(1366, 430));
+    const qhd = buildScaleMap([notes], ZOOM_AUTO, screenMetrics(2560, 900));
+    for (const time of samples(0, SOLO_FROM - 6000, 250)) expect(laptop.factorAt(time)).toBeCloseTo(qhd.factorAt(time), 9);
+  });
+
+  it('only ever raises the scale on a narrow screen, where the notes would otherwise touch', () => {
     const notes = ballad();
     const phone = buildScaleMap([notes], ZOOM_AUTO, screenMetrics(360, 290));
     const laptop = buildScaleMap([notes], ZOOM_AUTO, screenMetrics(1366, 430));
-    for (const time of samples(0, SOLO_END + 2000, 250)) expect(phone.factorAt(time)).toBeCloseTo(laptop.factorAt(time), 9);
-    expect(phone.regions).toEqual(laptop.regions);
+    for (const time of samples(0, SOLO_END + 2000, 250)) expect(phone.factorAt(time)).toBeGreaterThanOrEqual(laptop.factorAt(time) - 1e-9);
   });
 });
 
@@ -277,12 +328,37 @@ describe('a busy song', () => {
     expect(speed(map)).toBeLessThan(speed(plain) * 0.8);
   });
 
-  it('lets a little overlap through instead of widening the track: the scale is never raised for it', () => {
-    const map = buildScaleMap([busy], ZOOM_AUTO, LAPTOP);
-    const overlap = worstOverlap(busy, map, LAPTOP);
-    expect(overlap).toBeGreaterThan(0); // 110 ms apart at the floor: the circles do come under one another
-    expect(overlap).toBeLessThan(0.5); // ...but by less than half a circle
-    expect(Math.max(...samples(0, 9000, 50).map((time) => map.factorAt(time)))).toBeLessThanOrEqual(1);
+  it('never lets two notes touch: they keep the air between them, whatever the pace', () => {
+    for (const metrics of [LAPTOP, QHD, screenMetrics(360, 290), screenMetrics(390, 330)]) {
+      const map = buildScaleMap([busy], ZOOM_AUTO, metrics);
+      expect(minClearance(busy, map, metrics)).toBeGreaterThanOrEqual(MIN_GAP_FRACTION - CLEAR_EPSILON);
+      expect(drawnClearance(busy, map, metrics)).toBeGreaterThanOrEqual(MIN_GAP_FRACTION - CLEAR_EPSILON);
+      expect(worstOverlap(busy, map, metrics)).toBe(0);
+    }
+  });
+
+  it('gives up room in order: shrinks, then narrows, and lifts the scale only where that is not enough', () => {
+    // A fast run on a phone: the circles shrink to the floor, narrow to glyphs, and the scale rises a little
+    const metrics = screenMetrics(360, 290);
+    const map = buildScaleMap([run(60, 60)], ZOOM_AUTO, metrics);
+    expect(map.stats.compact).toBeGreaterThan(0);
+    expect(map.stats.lifted).toBeGreaterThan(0);
+    const lone = buildScaleMap([run(60, 60)], ZOOM_AUTO, screenMetrics(3840, 1300));
+    expect(lone.stats.lifted).toBeLessThanOrEqual(map.stats.lifted); // a bigger screen never needs more
+    expect(map.stats.maxFactor).toBeLessThanOrEqual(MAX_LIFT_FACTOR);
+  });
+
+  it('keeps a pill and only shortens its tail while that is enough', () => {
+    // Quarter notes held for the whole beat: the tail is the whole beat, which would run into the next note
+    const held = Array.from({ length: 16 }, (_, index) => note(index * 500, 2, { durationMs: 500, fret: 7 }));
+    const metrics = screenMetrics(1366, 430);
+    const map = buildScaleMap([held], ZOOM_AUTO, metrics);
+    expect(map.stats.trimmed).toBeGreaterThan(0);
+    const graphics = buildNoteGraphics(held, metrics.noteWidthPx, 'classic', map.noteScale, 1, metrics.minHeightPx, metrics.fontFloorPx, true);
+    expect(graphics.every((graphic) => !graphic.reduced)).toBe(true); // still pills
+    const natural = buildNoteGraphics(held, metrics.noteWidthPx, 'classic', 1, 1, metrics.minHeightPx, metrics.fontFloorPx, true);
+    expect(graphics[3].tailPx).toBeLessThan(natural[3].tailPx * 4);
+    expect(drawnClearance(held, map, metrics)).toBeGreaterThanOrEqual(MIN_GAP_FRACTION - CLEAR_EPSILON);
   });
 });
 
@@ -337,10 +413,15 @@ describe('the scale is a clean curve', () => {
     }
   });
 
-  it('depends on the song alone: two screens ask for the same scale, so a duo online agrees', () => {
-    const laptop = buildScaleMap([notes], ZOOM_AUTO, LAPTOP);
-    const qhd = buildScaleMap([notes], ZOOM_AUTO, QHD);
-    for (const time of samples(0, 60_000, 250)) expect(laptop.factorAt(time)).toBeCloseTo(qhd.factorAt(time), 9);
+  it('starts from the song alone: a screen only ever adds a lift, never takes from the scale of the song', () => {
+    const song = buildScaleMap([notes], ZOOM_AUTO, { noteWidthPx: 1, pixelsPerMs: 0.25 }); // notes too small to touch: the song's own curve
+    for (const metrics of [LAPTOP, QHD, screenMetrics(360, 290), screenMetrics(1920, 700)]) {
+      const map = buildScaleMap([notes], ZOOM_AUTO, metrics);
+      for (const time of samples(0, 60_000, 250)) {
+        expect(map.factorAt(time)).toBeGreaterThanOrEqual(song.factorAt(time) - 1e-9);
+        if (map.stats.lifted === 0) expect(map.factorAt(time)).toBeCloseTo(song.factorAt(time), 9);
+      }
+    }
   });
 
   it('never touches the notes or their times: the clock, the judging and the ranking run in real time', () => {
@@ -460,50 +541,78 @@ describe('the bundled catalog', () => {
     }
   });
 
-  it('never leaves the range of the scale, nor shrinks a note past the floor, on a laptop, a QHD screen or a phone', () => {
-    expect(tabs.length).toBeGreaterThan(3000);
-    for (const metrics of [LAPTOP, QHD, PHONE]) {
-      for (const { name, notes, duration } of tabs) {
-        const map = buildScaleMap([notes], ZOOM_AUTO, metrics);
-        for (const time of samples(0, duration, 250)) {
-          expect(map.factorAt(time), name).toBeLessThanOrEqual(MAX_AUTO_ZOOM + 1e-9);
-          expect(map.factorAt(time), name).toBeGreaterThanOrEqual(MIN_AUTO_ZOOM - 1e-9);
+  // The same rhythm, techniques and fret widths draw the same: one of each is enough for the whole catalog
+  const unique = (): Array<{ name: string; notes: NoteEvent[]; duration: number }> => {
+    const seen = new Set<string>();
+    return tabs.filter(({ notes }) => {
+      const key = notes.map((each) => `${each.string}:${each.timeMs}:${each.durationMs}:${String(each.fret).length}:${each.slide ?? ''}:${each.hammerOnOrPullOff ? 1 : 0}:${each.bendSemitones ?? ''}:${each.harmonic ?? ''}:${each.tapping ? 1 : 0}:${each.palmMute ? 1 : 0}:${each.dead ? 1 : 0}`).join('|');
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+
+  it('never lets two notes of a string overlap, on any screen, any size of note, Auto or fixed zoom (property test)', () => {
+    const pieces = unique();
+    expect(pieces.length).toBeGreaterThan(500);
+    const offenders: string[] = [];
+    for (const [width, height] of WIDTHS) {
+      for (const size of SIZES) {
+        const metrics = screenMetrics(width, height, size);
+        for (const zoom of [ZOOM_AUTO, 0.75]) {
+          for (const { name, notes } of pieces) {
+            const map = buildScaleMap([notes], zoom, metrics);
+            const clearance = drawnClearance(notes, map, metrics);
+            if (clearance < MIN_GAP_FRACTION - CLEAR_EPSILON) offenders.push(`${width}px x${size} zoom ${zoom} ${name}: ${clearance.toFixed(3)}d`);
+          }
         }
-        for (const each of notes) expect(map.shrinkOf(each), name).toBeGreaterThanOrEqual(MIN_NOTE_SHRINK);
+      }
+    }
+    expect(offenders.slice(0, 10)).toEqual([]);
+  });
+
+  it('agrees with its own bookkeeping, so a test of the map is a test of the drawing', () => {
+    const pieces = unique();
+    for (const [width, height] of [WIDTHS[0], WIDTHS[3], WIDTHS[6]]) {
+      const metrics = screenMetrics(width, height, 1);
+      for (const { name, notes } of pieces) {
+        const map = buildScaleMap([notes], ZOOM_AUTO, metrics);
+        expect(minClearance(notes, map, metrics), name).toBeGreaterThanOrEqual(MIN_GAP_FRACTION - CLEAR_EPSILON);
       }
     }
   });
 
-  it('keeps the even, slow pieces at scale 1 all through, with every note at full size', () => {
+  it('never asks for more than the comfortable scale, on any screen: the lift fits under MAX_AUTO_ZOOM across the whole catalog', () => {
+    // The lift is allowed up to MAX_LIFT_FACTOR where nothing smaller keeps two notes apart; no piece of the catalog needs it
+    const pieces = unique();
+    for (const [width, height] of WIDTHS) {
+      for (const size of SIZES) {
+        const metrics = screenMetrics(width, height, size);
+        for (const { name, notes, duration } of pieces) {
+          const map = buildScaleMap([notes], ZOOM_AUTO, metrics);
+          expect(map.stats.maxFactor, `${width}px x${size} ${name}`).toBeLessThanOrEqual(MAX_AUTO_ZOOM + 1e-9);
+          for (const time of samples(0, duration, 500)) {
+            expect(map.factorAt(time), name).toBeLessThanOrEqual(MAX_AUTO_ZOOM + 1e-9);
+            expect(map.factorAt(time), name).toBeGreaterThanOrEqual(MIN_AUTO_ZOOM - 1e-9);
+          }
+          for (const each of notes) expect(map.shrinkOf(each), name).toBeGreaterThanOrEqual(lowestShrink(metrics.noteWidthPx, metrics.minHeightPx ?? 0) - 1e-9);
+        }
+      }
+    }
+  });
+
+  it('keeps the even, slow pieces at scale 1 all through, with every note as the tab asks, on a laptop, Full HD or QHD', () => {
     const slow = ['Ode à Alegria / Melodia', 'Greensleeves / Melodia', 'Minueto em Sol / Melodia', 'demo'];
-    for (const metrics of [LAPTOP, QHD]) {
+    for (const [, width, height] of BIG_SCREENS) {
+      const metrics = screenMetrics(width, height);
       for (const name of slow) {
         const tab = tabs.find((entry) => entry.name === name);
         expect(tab, name).toBeDefined();
         const map = buildScaleMap([tab!.notes], ZOOM_AUTO, metrics);
         expect(map.regions, name).toEqual([]);
         expect(map.xOf(5000), name).toBeCloseTo(metrics.pixelsPerMs * 5000, 6);
-        expect(tab!.notes.every((each) => map.shrinkOf(each) === 1), name).toBe(true);
+        expect(drawnClearance(tab!.notes, map, metrics), name).toBeGreaterThanOrEqual(MIN_GAP_FRACTION - CLEAR_EPSILON);
       }
-    }
-  });
-
-  it('keeps every circle clear of its neighbour on a laptop or a QHD screen (the worst overlap of the whole catalog stays tiny)', () => {
-    for (const metrics of [LAPTOP, QHD]) {
-      const tight = tabs
-        .map(({ name, notes }) => ({ name, overlap: worstOverlap(notes, buildScaleMap([notes], ZOOM_AUTO, metrics), metrics) }))
-        .filter(({ overlap }) => overlap > MAX_CATALOG_OVERLAP);
-      expect(tight).toEqual([]);
-    }
-  });
-
-  it('keeps every circle clear of its neighbour on a phone too, now that the floor gives a note its place', () => {
-    for (const [label, width, height] of PHONES) {
-      const metrics = screenMetrics(width, height);
-      const tight = tabs
-        .map(({ name, notes }) => ({ name, overlap: worstOverlap(notes, buildScaleMap([notes], ZOOM_AUTO, metrics), metrics) }))
-        .filter(({ overlap }) => overlap > MAX_CATALOG_OVERLAP);
-      expect(tight, label).toEqual([]);
     }
   });
 
@@ -516,10 +625,37 @@ describe('the bundled catalog', () => {
         expect(tab, name).toBeDefined();
         for (const zoom of [ZOOM_AUTO, 1, 0.75]) {
           const map = buildScaleMap([tab!.notes], zoom, metrics);
-          expect(worstOverlap(tab!.notes, map, metrics), `${label} ${name} zoom ${zoom}`).toBeLessThanOrEqual(MAX_CATALOG_OVERLAP);
+          expect(drawnClearance(tab!.notes, map, metrics), `${label} ${name} zoom ${zoom}`).toBeGreaterThanOrEqual(MIN_GAP_FRACTION - CLEAR_EPSILON);
         }
       }
     }
+  });
+
+  it('keeps the last note of a lap clear of the first of the next in training mode, with the lap length passed', () => {
+    const metrics = screenMetrics(360, 290);
+    const lap = [note(0, 2), note(120, 2), note(240, 2), note(360, 2), note(480, 2)];
+    const duration = 560; // the next lap's first note comes 80 ms after the last one
+    const looped = buildScaleMap([lap], ZOOM_AUTO, { ...metrics, loopMs: duration });
+    const plain = buildScaleMap([lap], ZOOM_AUTO, metrics);
+    // The pair across the lap gives up room (or lifts the scale) that the song alone would not ask for
+    const room = (map: ReturnType<typeof buildScaleMap>) => map.levelOf(lap[0]) + map.levelOf(lap[4]) - map.factorAt(500) * 0.001;
+    expect(room(looped)).toBeLessThanOrEqual(room(plain));
+    expect(looped.levelOf(lap[4]) < 1 || looped.stats.lifted > plain.stats.lifted).toBe(true);
+  });
+
+  it('is a ladder where every rung takes no more room than the one above it, so a pair can be solved by bisection', () => {
+    for (const lowest of [0.4, 0.55, 0.8]) {
+      let last = Infinity;
+      for (let step = 1000; step >= 0; step--) {
+        const fit = fitOfLevel(step / 1000, lowest);
+        // tail, then height, then width: each of them only ever falls, and the tail of a pill is gone before the circle shrinks
+        const room = (fit.reduced ? 0 : 1) * 1000 + fit.shrink * 100 * (1 - fit.compact * 0.5) + fit.tail * 10;
+        expect(room).toBeLessThanOrEqual(last + 1e-9);
+        last = room;
+      }
+    }
+    expect(fitOfLevel(SHRINK_TOP, 0.4).reduced).toBe(false);
+    expect(fitOfLevel(SHRINK_TOP - 1e-6, 0.4).reduced).toBe(true);
   });
 
   it('has a section in very few pieces', () => {

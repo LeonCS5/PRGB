@@ -1,28 +1,37 @@
 import { createElement, Suspense, type FC } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasFailedLazyLoad, isLoadFailure, LazyLoadError, lazyWithRetry, resetFailedLazyLoads, shouldReloadOnPreloadError } from './lazyLoad';
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
-
 describe('lazyWithRetry', () => {
-  it('imports again after a failure only once the failed screens are reset', async () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('fails only after the automatic retries, and imports again once the failed screens are reset', async () => {
+    vi.useFakeTimers();
+    const failure = new TypeError('Failed to fetch dynamically imported module: /assets/x.js');
     const load = vi.fn()
-      .mockRejectedValueOnce(new TypeError('Failed to fetch dynamically imported module: /assets/x.js'))
+      .mockRejectedValueOnce(failure)
+      .mockRejectedValueOnce(failure)
+      .mockRejectedValueOnce(failure)
       .mockReturnValue(new Promise(() => undefined));
     const Screen = lazyWithRetry(load, (module: { Screen: FC<{ name: string }> }) => module.Screen);
     const render = () => renderToStaticMarkup(createElement(Suspense, { fallback: 'carregando' }, createElement(Screen, { name: 'x' })));
 
     expect(render()).toBe('carregando');
-    await tick();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(hasFailedLazyLoad()).toBe(false); // the first failure is not shown: it is tried again
+    await vi.advanceTimersByTimeAsync(500);
+    expect(hasFailedLazyLoad()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_500);
     expect(hasFailedLazyLoad()).toBe(true);
+    expect(load).toHaveBeenCalledTimes(3);
     render(); // the rejected import stays cached: rendering again does not import again
-    expect(load).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledTimes(3);
 
     resetFailedLazyLoads();
     expect(hasFailedLazyLoad()).toBe(false);
     expect(render()).toBe('carregando');
-    expect(load).toHaveBeenCalledTimes(2);
+    expect(load).toHaveBeenCalledTimes(4);
   });
 });
 

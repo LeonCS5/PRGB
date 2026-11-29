@@ -99,3 +99,4 @@ Limites conhecidos: com guitarra de verdade nada disso foi testado, só sinais s
 - Não testado com guitarra real. A ordem foi conferida por regras (nível, tom, padrões) e pelos testes, não por quem toca.
 - Os exercícios de acorde são julgados pela tônica (ver as notas da biblioteca) e os de arpejo exigem notas separadas.
 - A trilha vive na biblioteca de exercícios: ela não vale para o ranking, por decisão já tomada (só a demo e o repertório semeado valem).
+- Com a detecção guiada (padrão, opção em Áudio), as notas dos exercícios são conferidas contra a nota que o passo pede, não descobertas: notas fracas, repetidas e ligados acertam mais, e a nota meio tom errada deixa de passar. Os "ligados acima de 20 notas por segundo" e o palm mute abaixo do volume mínimo citados acima valem para a detecção cega; a guiada ainda não foi testada com guitarra real (AGENTS.md › Rodada 22).

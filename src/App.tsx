@@ -47,13 +47,16 @@ import { gameDevPreset, readDevScene } from './components/devScenes';
 import { rankingDevSetup } from './components/devRanking';
 import { CHALLENGE_PARAM, readChallengeFromSearch, type Challenge } from './services/challenge';
 import { BrandMark } from './components/BrandMark';
+import { backGuardBlocks } from './context/backGuard';
 import { openModalLayer, openScreenLayer } from './context/historyLayers';
 import { getSongMetadata, loadSongTrack } from './context/uiErrors';
 import { AudioSessionProvider, useAudioSession, useLatestPitch } from './context/AudioSessionContext';
 import { ModalsProvider, useModals } from './context/ModalsContext';
 import { LazyScreen, OnDemand } from './components/OnDemand';
-import { installPreloadErrorReload, lazyWithRetry } from './components/lazyLoad';
+import { useRestoreFocus } from './components/focusRestore';
+import { lazyWithRetry } from './components/lazyLoad';
 import { StorageNotice } from './components/StorageNotice';
+import { TestRecorderBadge } from './components/TestRecorderBadge';
 import { LEGAL_CONTACT } from './content/legal';
 import { AppearanceButton, AudioChip, HeaderNav, ProgressButton, TabBar } from './components/SiteNav';
 import { CategoryIcon, ExerciseLibrary, type LibraryView } from './components/ExerciseLibrary';
@@ -74,6 +77,7 @@ const SongSearchModal = lazyWithRetry(() => import('./components/SongSearchModal
 const AudioSettingsModal = lazyWithRetry(() => import('./components/AudioSettingsModal'), (module) => module.AudioSettingsModal);
 const AmpRack = lazyWithRetry(() => import('./components/AmpRack'), (module) => module.AmpRack);
 const LatencyTest = lazyWithRetry(() => import('./components/LatencyTest'), (module) => module.LatencyTest);
+const TestRecorderPanel = lazyWithRetry(() => import('./components/TestRecorderPanel'), (module) => module.TestRecorderPanel);
 const DuoSetupModal = lazyWithRetry(() => import('./components/DuoSetupModal'), (module) => module.DuoSetupModal);
 const FeedbackModal = lazyWithRetry(() => import('./components/FeedbackModal'), (module) => module.FeedbackModal);
 const RankingModals = lazyWithRetry(() => import('./components/RankingModals'), (module) => module.RankingModals);
@@ -82,8 +86,6 @@ const ProgressScreen = lazyWithRetry(() => import('./components/ProgressScreen')
 const SessionScreen = lazyWithRetry(() => import('./components/SessionScreen'), (module) => module.SessionScreen);
 const TrailScreen = lazyWithRetry(() => import('./components/TrailScreen'), (module) => module.TrailScreen);
 const RepertoireLibrary = lazyWithRetry(() => import('./components/RepertoireLibrary'), (module) => module.RepertoireLibrary);
-
-installPreloadErrorReload();
 
 const supportUrl = import.meta.env.VITE_SUPPORT_URL?.trim();
 const supportHref = supportUrl || 'https://github.com/LeonCS5/PRGB';
@@ -233,6 +235,8 @@ const AppContent: React.FC = () => {
     isAmpRackOpen,
     isFeedbackOpen,
     isLatencyTestOpen,
+    isTestRecorderOpen,
+    setTestRecorderOpen,
     setSearchOpen: setIsSearchOpen,
     setSettingsOpen: setIsSettingsOpen,
     setAmpRackOpen: setIsAmpRackOpen,
@@ -338,15 +342,21 @@ const AppContent: React.FC = () => {
     else closePlayScreen();
   });
 
+  // The bottom screen is the game only when no other screen is open under it: then a run in progress may refuse
+  const bottomScreenKeepsRun = useEffectEvent(() =>
+    !(isProgressOpen || isSessionOpen || isTrailOpen || isAppearanceOpen || isRepertoireOpen || isLibraryOpen) && backGuardBlocks());
+
   useEffect(() => {
     if (!isOnScreen) return;
-    return openScreenLayer(() => closeBottomScreen());
+    return openScreenLayer(() => closeBottomScreen(), () => bottomScreenKeepsRun());
   }, [isOnScreen]);
+  // Closing the last screen (Esc, Back or its own button) puts the focus back on the button that opened it
+  useRestoreFocus(isOnScreen);
 
   // A game started from the library goes back to it, so it needs an entry of its own over the library's
   useEffect(() => {
     if (!isOverLibrary) return;
-    return openModalLayer(() => closePlayScreen());
+    return openModalLayer(() => closePlayScreen(), () => backGuardBlocks());
   }, [isOverLibrary]);
 
   const handleOpenFreePlay = () => {
@@ -605,7 +615,7 @@ const AppContent: React.FC = () => {
         )}
       </div>
       {onlineSession ? (
-        <LazyScreen label="o jogo">
+        <LazyScreen label="o jogo" inGame onClose={() => setOnlineSession(null)}>
         <OnlinePracticeGame
           key={onlineSession.sessionKey}
           myPart={onlineSession.part}
@@ -622,13 +632,13 @@ const AppContent: React.FC = () => {
         />
         </LazyScreen>
       ) : isFreePlayOpen ? (
-        <LazyScreen label="o Play Free">
+        <LazyScreen label="o Play Free" inGame onClose={() => setIsFreePlayOpen(false)}>
         <FreePlay onExit={() => setIsFreePlayOpen(false)} onOpenAudioSettings={() => setIsSettingsOpen(true)}
           onOpenAmpRack={() => setIsAmpRackOpen(true)} />
         </LazyScreen>
       ) : session ? (
         /* Practice mode */
-        <LazyScreen label="o jogo">
+        <LazyScreen label="o jogo" inGame onClose={leaveGame}>
           <PracticeGame
             key={session.key}
             parts={sessionParts}
@@ -666,24 +676,24 @@ const AppContent: React.FC = () => {
           />
         </LazyScreen>
       ) : isProgressOpen ? (
-        <LazyScreen label="progresso">
+        <LazyScreen label="progresso" onClose={() => setIsProgressOpen(false)}>
           <ProgressScreen onExit={() => setIsProgressOpen(false)} onOpenExercises={() => { setIsProgressOpen(false); handleOpenLibrary(); }} />
         </LazyScreen>
       ) : isSessionOpen ? (
-        <LazyScreen label="as sessões">
+        <LazyScreen label="as sessões" onClose={() => setIsSessionOpen(false)}>
           <SessionScreen onStart={handleStartSession} onExit={() => setIsSessionOpen(false)} initialMode={sessionPreset.mode} initialStageId={sessionPreset.stageId} />
         </LazyScreen>
       ) : isTrailOpen ? (
-        <LazyScreen label="a trilha">
+        <LazyScreen label="a trilha" onClose={() => setIsTrailOpen(false)}>
           <TrailScreen onPlay={handlePlayExercise} onExit={() => setIsTrailOpen(false)}
             onSession={(stageId) => handleOpenSession(stageId ? { mode: 'etapa', stageId } : { mode: 'tempo' })} />
         </LazyScreen>
       ) : isAppearanceOpen ? (
-        <LazyScreen label="aparência">
+        <LazyScreen label="aparência" onClose={() => setIsAppearanceOpen(false)}>
           <AppearanceScreen onExit={() => setIsAppearanceOpen(false)} />
         </LazyScreen>
       ) : isRepertoireOpen ? (
-        <LazyScreen label="repertório">
+        <LazyScreen label="repertório" onClose={() => setIsRepertoireOpen(false)}>
           <RepertoireLibrary onPlay={handlePlayRepertoire} onSearch={handleOpenSearch} onExit={() => setIsRepertoireOpen(false)} />
         </LazyScreen>
       ) : isLibraryOpen ? (
@@ -983,6 +993,9 @@ const AppContent: React.FC = () => {
       </OnDemand>
 
       <OnDemand open={isLatencyTestOpen} label="o teste de latência" onClose={() => setIsLatencyTestOpen(false)}><LatencyTest isOpen={isLatencyTestOpen} onClose={() => setIsLatencyTestOpen(false)} /></OnDemand>
+
+      <OnDemand open={isTestRecorderOpen} label="o gravador de teste" onClose={() => setTestRecorderOpen(false)}><TestRecorderPanel isOpen={isTestRecorderOpen} onClose={() => setTestRecorderOpen(false)} /></OnDemand>
+      <TestRecorderBadge />
 
       <OnDemand open={entryMode !== null || isAccountOpen || leaderboardTarget !== null} label="o ranking"><RankingModals /></OnDemand>
 

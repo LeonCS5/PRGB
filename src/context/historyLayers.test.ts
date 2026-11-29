@@ -253,4 +253,98 @@ describe('history layers', () => {
     expect(position()).toBe(1);
     expect(closeModal).toHaveBeenCalledTimes(1);
   });
+
+  describe('a layer that refuses to close (a run in progress)', () => {
+    it('stays open and goes forward onto the entry it left, without adding one', async () => {
+      const { openScreenLayer, back, entries, pushes, position } = await setup();
+      const closeScreen = vi.fn();
+      const blocks = vi.fn(() => true);
+      openScreenLayer(closeScreen, blocks);
+      await settle();
+      const pushed = pushes.count;
+      back();
+      expect(blocks).toHaveBeenCalledTimes(1);
+      expect(closeScreen).not.toHaveBeenCalled();
+      await settle();
+      expect(position()).toBe(1); // back on the screen's own entry
+      expect(entries).toHaveLength(2);
+      expect(pushes.count).toBe(pushed); // never an entry in reaction to going back
+      expect(closeScreen).not.toHaveBeenCalled();
+    });
+
+    it('closes as usual once it stops refusing', async () => {
+      const { openScreenLayer, back, position } = await setup();
+      const closeScreen = vi.fn();
+      let keep = true;
+      openScreenLayer(closeScreen, () => keep);
+      await settle();
+      back();
+      await settle();
+      expect(closeScreen).not.toHaveBeenCalled();
+      keep = false;
+      back();
+      expect(closeScreen).toHaveBeenCalledTimes(1);
+      expect(position()).toBe(0);
+    });
+
+    it('asks again on every press and never closes behind its back', async () => {
+      const { openScreenLayer, back, position } = await setup();
+      const closeScreen = vi.fn();
+      const blocks = vi.fn(() => true);
+      openScreenLayer(closeScreen, blocks);
+      await settle();
+      back();
+      await settle();
+      back();
+      await settle();
+      expect(blocks).toHaveBeenCalledTimes(2);
+      expect(position()).toBe(1);
+      expect(closeScreen).not.toHaveBeenCalled();
+    });
+
+    it('works for a game opened over the library, which is a modal layer', async () => {
+      const { openScreenLayer, openModalLayer, back, position } = await setup();
+      const closeLibrary = vi.fn();
+      const closeGame = vi.fn();
+      openScreenLayer(closeLibrary);
+      await settle();
+      openModalLayer(closeGame, () => true);
+      await settle();
+      expect(position()).toBe(2);
+      back();
+      await settle();
+      expect(position()).toBe(2);
+      expect(closeGame).not.toHaveBeenCalled();
+      expect(closeLibrary).not.toHaveBeenCalled();
+    });
+
+    it('leaves a modal over the game closing first, without asking the game', async () => {
+      const { openScreenLayer, openModalLayer, back } = await setup();
+      const blocks = vi.fn(() => true);
+      openScreenLayer(vi.fn(), blocks);
+      await settle();
+      const closeModal = vi.fn();
+      openModalLayer(closeModal);
+      await settle();
+      back();
+      expect(closeModal).toHaveBeenCalledTimes(1);
+      expect(blocks).not.toHaveBeenCalled();
+    });
+
+    it('is forgotten with the layer: a later screen that does not refuse closes normally', async () => {
+      const { openScreenLayer, back, position } = await setup();
+      const blocks = vi.fn(() => true);
+      const drop = openScreenLayer(vi.fn(), blocks);
+      await settle();
+      drop();
+      await settle();
+      expect(position()).toBe(0);
+      const closeNext = vi.fn();
+      openScreenLayer(closeNext);
+      await settle();
+      back();
+      expect(closeNext).toHaveBeenCalledTimes(1);
+      expect(blocks).not.toHaveBeenCalled();
+    });
+  });
 });

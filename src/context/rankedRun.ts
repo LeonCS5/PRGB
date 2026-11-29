@@ -248,10 +248,17 @@ export class RankedRunController {
     this.lastInput = input;
     this.update({ submission: { status: 'sending' } });
     try {
-      const result = await this.deps.api.submitScore(input);
+      // A server that never answers must not leave "Enviando ao ranking…" on screen for good
+      const result = await withTimeout(this.deps.api.submitScore(input), RANKING_TIMEOUT_MS);
       if (request === this.request) this.update({ submission: { status: 'sent', result } });
     } catch (error) {
       if (request !== this.request) return;
+      // The first try may have reached the server before the timeout cut it off: the server then answers a second
+      // try for the same session with already_submitted, which means the score is in. It does not say the ranks.
+      if (toRankingError(error).code === 'already_submitted') {
+        this.update({ submission: { status: 'sent', result: null } });
+        return;
+      }
       this.update({
         submission: {
           status: 'failed',

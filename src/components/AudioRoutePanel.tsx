@@ -334,6 +334,14 @@ export const AdvancedAudioOptions: React.FC = () => {
               onChange={(event) => void applyEngineOption({ lowPower: event.target.checked })} className="size-4 accent-amp-400" />
             Modo de baixo consumo
           </label>
+          <label className="block min-h-9 cursor-pointer text-xs text-ink-200">
+            <span className="flex items-center gap-2">
+              <input type="checkbox" checked={audioOptions.guidedDetection}
+                onChange={(event) => void changeAudioOptions({ guidedDetection: event.target.checked })} className="size-4 accent-amp-400" />
+              Detecção guiada
+            </span>
+            <span className="mt-0.5 block text-[0.6875rem] leading-4 text-ink-300">Confere se a nota que a música pede está soando, em vez de descobrir qual nota é. Acerta mais as notas fracas, rápidas e repetidas. Desligue para voltar à detecção anterior.</span>
+          </label>
           <label className="block text-xs text-ink-200">
             <span title="Quantas amostras de áudio o navegador junta antes de processar">Tamanho do buffer</span>
             <span className="block text-[0.6875rem] leading-4 text-ink-300">Buffer menor responde mais rápido, mas pode causar estalos.</span>

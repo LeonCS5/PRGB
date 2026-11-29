@@ -1,0 +1,55 @@
+/* What the page shows while the app downloads, or when it cannot. Plain CSS in its own file because the CSP allows
+   no inline <style>; React replaces the whole element once it mounts, so nothing here outlives the app. The colors
+   follow the saved theme (appearance-boot.js sets the same variables on <html>) and fall back to the PRGB defaults. */
+.boot-fallback {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  text-align: center;
+  background: var(--color-ink-950, #07070b);
+  color: var(--color-ink-100, #eceef5);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.boot-fallback[hidden],
+.boot-fallback [hidden] {
+  display: none;
+}
+.boot-fallback__brand {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.boot-fallback__text {
+  margin: 0;
+  max-width: 28rem;
+  color: var(--color-ink-300, #aeb3c8);
+}
+.boot-fallback__action {
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--color-amp-400, #ff9a4d);
+  color: var(--color-ink-950, #07070b);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.boot-fallback__action:focus-visible {
+  outline: 2px solid var(--color-signal-400, #4de1ff);
+  outline-offset: 2px;
+}
+.boot-noscript {
+  margin: 0;
+  padding: 1.5rem;
+  text-align: center;
+  background: #07070b;
+  color: #eceef5;
+  font-family: system-ui, sans-serif;
+}
