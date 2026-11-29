@@ -866,7 +866,7 @@ describe('AudioEngine lifecycle', () => {
       const lastRound = reads.slice(0, 40);
       expect(lastRound.filter((read) => read === 45).length).toBeGreaterThanOrEqual(30);
       expect(lastRound.filter((read) => read !== null && read !== 45)).toEqual([]);
-    });
+    }, 20000); // 5 s default is too tight for a slow CI runner (took 5.4 s on Node 22)
 
     it('reads the same notes over a 50 Hz hum', async () => {
       const { play } = await listen();
