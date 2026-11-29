@@ -4,6 +4,25 @@ O histórico detalhado, com dono e status de cada item, fica em [AGENTS.md](AGEN
 
 As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/). A **1.0.0** é a primeira versão numerada e corresponde à rodada 20 (as rodadas 1 a 19, abaixo, não têm número nem tag). Daqui para frente, MINOR (1.1.0…) traz recursos novos, PATCH (1.0.1…) traz correções e MAJOR (2.0.0) marca uma mudança que quebra dados salvos ou o uso do jogo.
 
+## [1.1.0] — 2026-11-29
+
+Detecção guiada pela nota esperada, gravador de testes local e leitura da tablatura em um módulo próprio.
+
+### Adicionado
+- **Detecção guiada.** Em vez de descobrir qual nota está soando, o jogo confere se a nota que a música pede está soando: o NSDF olha só em torno do período esperado, o ataque vem do fluxo espectral e pertence à nota esperada mais próxima. Opção "Detecção guiada" em Áudio, ligada por padrão e valendo na hora; desligada, e no afinador e no Play Free, vale o detector de antes. A pontuação e as janelas não mudaram. Em testes com sinais sintéticos (13 condições), tocando certo: notas fracas (−30 e −40 dB) 0% → 100%, nota repetida a 6 por segundo 56% → 100%, hum de 60 Hz 60% → 100%, ligados 85% → 100%, cordas soltas ressoando 77% → 100%, 12 notas por segundo 88% → 100%, 16 por segundo 75% → 89%. Tocando meio tom acima, o falso acerto caiu de 100% para no máximo 10% (0% em graves, ligados e cordas soltas). Custa cerca de 0,2 ms por quadro, contra cerca de 1 ms do detector de antes.
+- **Gravar teste (Áudio).** Grava o som da entrada e o que o jogo julgou (notas, leituras do detector, relógio) num `.zip` que o jogador exporta e envia por conta própria; nada sai do aparelho sozinho, e peças do acervo externo saem sem título, artista e faixa. Serve para medir a detecção com guitarra real. `node scripts/ler-gravacao.mjs arquivo.zip --notas` confere e lê o arquivo.
+- **Leitura da tablatura em um módulo (PrgbScore).** O JSON bruto do provedor é lido primeiro numa partitura (`parseRawTab`) e depois achatado em notas (`deriveNormalizedTab`), com resultado idêntico ao anterior (teste dourado de mais de 3.300 tabs contra uma cópia congelada do parser antigo). Inspetor só de desenvolvimento (`Ctrl+Alt+I`) mostra quais chaves o provedor manda e o parser ignora. É a base para ler repetições, vozes e anotações numa versão futura.
+
+### Alterado
+- O limite do total de JS subiu de 350 para 360 kB (o gravador, carregado só quando usado, e a detecção guiada); a primeira carga continua em 140 kB.
+
+### Conhecido
+- **A detecção guiada só foi medida com sinal sintético.** Os limiares foram ajustados nesse mesmo corpus; falta guitarra e interface reais, o Firefox e telas de 30 Hz. Refaça o teste de latência e compare com a opção desligada. Use "Gravar teste" para mandar casos reais.
+- A janela de 4096 amostras da detecção guiada aumenta o atraso de acordes em cerca de 40 ms na decisão.
+- O atraso do som no monitor (caminho de saída do Firefox) continua em estudo.
+- A leitura da tablatura ainda ignora repetições, vozes extras e anotações.
+- Sobre o gravador: com treino de várias voltas só a última volta entra na lista de notas; os últimos ~85 ms antes de parar podem faltar; não testado em duo nem partida online. Se o projeto passar a receber essas gravações, a Política de Privacidade precisa mudar.
+
 ## [1.0.1] — 2026-11-28
 
 Correções dos achados dos testes: hum de rede, Voltar do navegador, falhas de carregamento, ranking e notas sem sobreposição.
