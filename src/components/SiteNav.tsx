@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, Dumbbell, LayoutGrid, Music, Palette, PlugZap, Route, Search, Sliders, Trophy, type LucideIcon } from 'lucide-react';
+import { Award, CircleHelp, Dumbbell, LayoutGrid, Music, Palette, PlugZap, Route, Search, Sliders, Trophy, type LucideIcon } from 'lucide-react';
 
 export interface SiteNavProps {
   isAudioRunning: boolean;
@@ -9,6 +9,7 @@ export interface SiteNavProps {
   onSearch: (() => void) | null; // null when the external catalog is hidden
   onAudio: () => void;
   onRanking: (() => void) | null; // null when the ranking is not configured
+  onGuide?: () => void; // opens the first-visit guide again; without it the tab bar has no Guia tab
 }
 
 interface NavItem {
@@ -55,6 +56,14 @@ export const AudioChip: React.FC<Pick<SiteNavProps, 'isAudioRunning' | 'onAudio'
   </button>
 );
 
+// Opens the guide of everything the site does. Same size and breakpoint rule as the other header buttons
+export const GuideButton: React.FC<{ onOpen: () => void }> = ({ onOpen }) => (
+  <button type="button" onClick={onOpen} aria-label="Guia" title="Guia: o que dá para fazer aqui"
+    className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 transition hover:bg-ink-800 hover:text-amp-300">
+    <CircleHelp size={18} className="shrink-0 text-amp-400" aria-hidden="true" /><span className="hidden whitespace-nowrap 2xl:inline">Guia</span>
+  </button>
+);
+
 // Opens the progress screen. Same size and breakpoint rule as the appearance button
 export const ProgressButton: React.FC<{ onOpen: () => void }> = ({ onOpen }) => (
   <button type="button" onClick={onOpen} aria-label="Meu progresso" title="Meu progresso"
@@ -76,9 +85,10 @@ export const TabBar: React.FC<SiteNavProps> = (props) => {
   const audio: NavItem = props.isAudioRunning
     ? { label: 'Áudio', ariaLabel: 'Áudio conectado', icon: Sliders, onSelect: props.onAudio }
     : { label: 'Conectar', ariaLabel: 'Conectar áudio', icon: PlugZap, onSelect: props.onAudio };
+  const guide: NavItem[] = props.onGuide ? [{ label: 'Guia', ariaLabel: 'Guia do site', icon: CircleHelp, onSelect: props.onGuide }] : [];
   return (
     <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-ink-700 bg-ink-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
-      {[...items.filter((item) => item.label !== 'Ranking' && item.label !== 'Modos' && item.label !== 'Trilha'), audio, ...items.filter((item) => item.label === 'Ranking')].map((item) => (
+      {[...items.filter((item) => item.label !== 'Ranking' && item.label !== 'Modos' && item.label !== 'Trilha'), audio, ...items.filter((item) => item.label === 'Ranking'), ...guide].map((item) => (
         <NavEntry key={item.label} item={item} iconSize={20}
           className="flex min-h-14 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold text-ink-200 transition hover:text-amp-300" />
       ))}

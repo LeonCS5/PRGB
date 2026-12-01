@@ -15,7 +15,8 @@ export interface Diagnostics {
   blockedRequests: string[];
 }
 
-const STORAGE_NOTICE_KEY = 'prgb:storage-notice:v1';
+// The first-visit notice and the first-visit guide would cover buttons; they are not what these tests are about
+const SEEN_KEYS = ['prgb:storage-notice:v1', 'prgb:tour:v1'];
 
 export const test = base.extend<{ diagnostics: Diagnostics }>({
   diagnostics: [async ({ page, baseURL }, use) => {
@@ -44,15 +45,14 @@ export const test = base.extend<{ diagnostics: Diagnostics }>({
       await route.continue();
     });
 
-    await page.addInitScript((noticeKey) => {
-      // The first-visit notice would cover buttons; it is not what these tests are about
-      try { window.localStorage.setItem(noticeKey, 'seen'); } catch { /* storage blocked */ }
+    await page.addInitScript((seenKeys) => {
+      try { for (const key of seenKeys) window.localStorage.setItem(key, 'seen'); } catch { /* storage blocked */ }
       const found: string[] = [];
       (window as unknown as { __csp: string[] }).__csp = found;
       document.addEventListener('securitypolicyviolation', (event) => {
         found.push(`${event.violatedDirective} ${event.blockedURI}`);
       });
-    }, STORAGE_NOTICE_KEY);
+    }, SEEN_KEYS);
 
     await use(diagnostics);
   }, { auto: true }],

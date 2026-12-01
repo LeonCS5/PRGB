@@ -27,7 +27,8 @@ export interface Diagnostics {
   blockedRequests: string[];
 }
 
-const STORAGE_NOTICE_KEY = 'prgb:storage-notice:v1';
+// The first-visit notice and the first-visit guide would cover buttons; they are not what these tests are about
+const SEEN_KEYS = ['prgb:storage-notice:v1', 'prgb:tour:v1'];
 
 // Installs the request guard, the CSP and the diagnostics on a page; returns what it collects
 export const preparePage = async (page: Page, baseURL: string): Promise<Diagnostics> => {
@@ -59,14 +60,14 @@ export const preparePage = async (page: Page, baseURL: string): Promise<Diagnost
     await route.continue();
   });
 
-  await page.addInitScript((noticeKey) => {
-    try { window.localStorage.setItem(noticeKey, 'seen'); } catch { /* storage blocked */ }
+  await page.addInitScript((seenKeys) => {
+    try { for (const key of seenKeys) window.localStorage.setItem(key, 'seen'); } catch { /* storage blocked */ }
     const found: string[] = [];
     (window as unknown as { __csp: string[] }).__csp = found;
     document.addEventListener('securitypolicyviolation', (event) => {
       found.push(`${event.violatedDirective} ${event.blockedURI}`);
     });
-  }, STORAGE_NOTICE_KEY);
+  }, SEEN_KEYS);
 
   return diagnostics;
 };

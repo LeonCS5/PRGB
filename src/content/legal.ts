@@ -115,7 +115,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         'seus recordes pessoais e o histórico das suas últimas partidas;',
         'seu progresso nos exercícios (estrelas, palhetas e dias de ensaio da semana), que também só existe neste navegador, entra na exportação dos dados locais e é apagado junto com eles;',
         'o apelido local, se você escolher um;',
-        'a marca de que você já viu o aviso da primeira visita;',
+        'as marcas de que você já viu o aviso da primeira visita e o guia de boas-vindas;',
         'se você entrar no ranking, a chave de sessão que mantém sua conta conectada neste navegador.'
       ]
     },
