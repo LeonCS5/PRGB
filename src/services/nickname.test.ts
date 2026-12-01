@@ -28,17 +28,24 @@ describe('nicknameKey', () => {
     expect(nicknameKey('João')).toBe('joao');
     expect(nicknameKey('João')).toBe(nicknameKey('Joao'));
     expect(nicknameKey('JOÃO')).toBe(nicknameKey('joao'));
-    expect(nicknameKey('  João   Silva ')).toBe('joao silva');
-    expect(nicknameKey('Ølsen')).toBe('olsen');
-    expect(nicknameKey('Łukasz')).toBe('lukasz');
+    expect(nicknameKey('  João   Silva ')).toBe('joaosiiva');
+    expect(nicknameKey('Ølsen')).toBe('oisen');
+    expect(nicknameKey('Łukasz')).toBe('iukasz');
     expect(nicknameKey('Straße')).toBe('strasse');
     expect(nicknameKey('Admın')).toBe(nicknameKey('Admin'));
   });
 
-  it('keeps nicknames apart when letters, digits or symbols differ', () => {
-    expect(nicknameKey('Leo')).not.toBe(nicknameKey('Leo1'));
-    expect(nicknameKey('Ana_B')).not.toBe(nicknameKey('Ana B'));
+  it('gives the same key to look-alike digits, "l" and separators (penetration test 2026-12-01)', () => {
+    const key = nicknameKey('Atk10');
+    for (const alike of ['Atk1O', 'Atk-10', 'Atk 10', 'ATK.10', 'AtkIO', 'Atkl0', 'A_t_k_1_0']) expect(nicknameKey(alike)).toBe(key);
+    expect(nicknameKey('Ana_B')).toBe(nicknameKey('Ana B'));
+  });
+
+  it('never returns an empty key and keeps nicknames apart when letters or digits differ', () => {
+    expect(nicknameKey('...')).toBe('...');
+    expect(nicknameKey('Leo')).not.toBe(nicknameKey('Leo2'));
     expect(nicknameKey('Leo')).not.toBe(nicknameKey('Lea'));
+    expect(nicknameKey('Atk10')).not.toBe(nicknameKey('Atk11'));
   });
 });
 

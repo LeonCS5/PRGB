@@ -18,7 +18,7 @@ let counter = 0;
 
 async function player(fields: { lastSeen?: string; isAnonymous?: boolean } = {}): Promise<string> {
   const id = await createUser(db, { isAnonymous: fields.isAnonymous });
-  await callAs(db, 'authenticated', id, "select public.create_profile($1, true, true, 'v1')", [`Retido ${++counter}`]);
+  await callAs(db, 'authenticated', id, "select public.create_profile($1, true, true, '2026-11-16')", [`Retido ${++counter}`]);
   if (fields.lastSeen) {
     await db.query('update public.profiles set last_seen_at = now() - $2::interval where id = $1', [id, fields.lastSeen]);
   }

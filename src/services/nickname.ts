@@ -91,12 +91,20 @@ export function normalizeNickname(raw: string): string {
 const baseLetters = (text: string): string =>
   text.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '').replace(CONFUSABLE, (char) => MODERATION_CONFUSABLES[char]);
 
+// Look-alikes folded in the key: 0→o 1→i 3→e 4→a 5→s 7→t and l→i (an uppercase I and a lowercase l have the same shape)
+const KEY_LOOKALIKES: Readonly<Record<string, string>> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', l: 'i' };
+
 /**
  * Form used to tell nicknames apart: two nicknames with the same key are the same nickname ("João" and
- * "Joao", "LEO" and "leo"). Normalized, lowercase, without accents, confusables mapped, single spaces.
+ * "Joao", "LEO" and "leo"). Normalized, lowercase, without accents, confusables mapped, look-alike digits
+ * and "l" folded and the separators (space . _ -) dropped, so "Atk10", "Atk1O", "Atk-10" and "Atk 10" collide.
+ * A nickname with no letter or digit left keeps the plain form: the key is never empty. The database
+ * (nickname_key) does the same.
  */
 export function nicknameKey(raw: string): string {
-  return baseLetters(normalizeNickname(raw)).trim().replace(/\s+/g, ' ');
+  const base = baseLetters(normalizeNickname(raw));
+  const folded = base.replace(/[013457l]/g, (char) => KEY_LOOKALIKES[char]).replace(/[ ._-]/g, '');
+  return folded || base.trim().replace(/\s+/g, ' ');
 }
 
 /**

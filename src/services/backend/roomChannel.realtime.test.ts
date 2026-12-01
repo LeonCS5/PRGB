@@ -77,9 +77,10 @@ class FakeServer {
       return { data: { code, seat: 1 }, error: null };
     }
     const room = this.rooms.get(args?.p_code ?? '');
-    if (!room) return { data: null, error: { message: 'room_not_found' } };
+    // Like the real join_room: a refused code is returned (not raised) so the server can count the wrong guesses
+    if (!room) return { data: { error: 'room_not_found' }, error: null };
     if (room[0] === userId) return { data: { code: args?.p_code, seat: 1 }, error: null };
-    if (room[1] && room[1] !== userId) return { data: null, error: { message: 'room_full' } };
+    if (room[1] && room[1] !== userId) return { data: { error: 'room_full' }, error: null };
     room[1] = userId;
     return { data: { code: args?.p_code, seat: 2 }, error: null };
   }
