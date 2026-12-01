@@ -11,7 +11,7 @@ const plural = (count: number, one: string, many: string): string => (count === 
 
 const starsText = (progress: RunProgress): string => {
   const { stars, starsGained, rated } = progress.report;
-  if (!rated) return 'Esta jogada não conta estrelas (salto, troca de velocidade ou modo treino), mas o tempo conta.';
+  if (!rated) return 'Esta jogada não conta estrelas (salto, troca de velocidade, modo treino ou trecho), mas o tempo conta.';
   if (stars === 0) return 'Sem estrela desta vez. Peças com 8 notas ou mais e 70% de precisão dão a primeira.';
   const earned = `${stars} de ${MAX_STARS} ${plural(stars, 'estrela', 'estrelas')}`;
   return starsGained > 0

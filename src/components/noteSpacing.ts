@@ -115,8 +115,10 @@ export interface ScaleMetrics {
   minHeightPx?: number;
   /** The fret number is never smaller than this font size, in px. */
   fontFloorPx?: number;
-  /** In training mode the song repeats: its length, so the last note of a lap keeps clear of the first of the next. */
+  /** In training mode the song repeats: the length of a lap, so the last note of a lap keeps clear of the first of the next. */
   loopMs?: number;
+  /** Where the lap starts when only a stretch repeats ("Só o trecho"): only the notes inside it meet across the turn. Undefined: the whole song. */
+  loopStartMs?: number;
 }
 
 /** What the spacing had to do, over every pair of neighbours on a string: for a report and the tests. */
@@ -550,8 +552,13 @@ export const buildScaleMap = (lanes: readonly (readonly NoteEvent[])[], zoom: nu
     }
     // The last note of a lap and the first of the next one meet in training mode
     if (metrics.loopMs && metrics.loopMs > 0) {
-      const lapGap = curve.xOf(metrics.loopMs) - curve.xOf(0);
-      for (const pieces of ends) {
+      const stretch = metrics.loopStartMs !== undefined;
+      const loopStart = metrics.loopStartMs ?? 0;
+      const loopEnd = loopStart + metrics.loopMs;
+      const lapGap = curve.xOf(loopEnd) - curve.xOf(loopStart);
+      for (const all of ends) {
+        // A stretch repeats only the pieces that start inside it; the rest are not drawn in those laps
+        const pieces = stretch ? all.filter((piece) => piece.firstMs >= loopStart && piece.firstMs < loopEnd) : all;
         if (pieces.length < 2) continue;
         const a = pieces[pieces.length - 1];
         const b = pieces[0];

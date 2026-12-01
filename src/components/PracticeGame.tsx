@@ -18,6 +18,10 @@ import {
   SkipForward,
   Palette,
   Hourglass,
+  ArrowRightToLine,
+  ArrowLeftToLine,
+  Eraser,
+  Magnet,
   X
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
@@ -78,6 +82,21 @@ import { useAudioSession } from '../context/AudioSessionContext';
 import { DEFAULT_PLAYER_NAMES, type GamePart, type PersonalBestOutcome, type RankedStart, type RunSummary, type SessionRunProps } from '../context/gameSession';
 import { setBackGuard } from '../context/backGuard';
 import { waitHoldMs } from './waitMode';
+import {
+  NO_LOOP_MARKS,
+  barPlacement,
+  describeLoop,
+  entryPositionMs,
+  inRange,
+  isOutsideLoop,
+  lapLengthMs,
+  rangeOf,
+  setMark,
+  snapMark,
+  wrapPosition,
+  type LoopMarks,
+  type LoopRange
+} from './practiceLoop';
 import { useRanking } from '../context/ranking';
 import type { RankedPhase } from '../context/rankedRun';
 import { useRankedRun } from '../context/useRankedRun';
@@ -308,6 +327,17 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     const lastNoteMs = Math.max(0, ...mainTab.notes.map((note) => note.timeMs));
     return Math.min(durationMs, lastNoteMs + SESSION_TAIL_MS);
   }, [isDuo, isTraining, session, mainTab, durationMs]);
+  // "Só o trecho": inside training, A and B marks make the laps repeat only that stretch. A run that used a stretch never
+  // counts for a record, a challenge, the ranking or the progress (the notes outside it are skipped, not missed).
+  const [loopMarks, setLoopMarks] = useState<LoopMarks>(NO_LOOP_MARKS);
+  const [snapToBars, setSnapToBars] = useState(true);
+  const loopRange: LoopRange | null = useMemo(() => isTraining && !isOnline ? rangeOf(loopMarks, durationMs) : null, [isTraining, isOnline, loopMarks, durationMs]);
+  const loopStartMs = loopRange?.startMs ?? 0;
+  const loopEndMs = loopRange?.endMs ?? durationMs;
+  const loopSectionRef = useRef(false); // a stretch was active in this run
+  const finishAtRef = useRef<number | null>(null); // training was turned off inside a stretch: the run ends just after its end
+  const loopHelpId = useId();
+  const loopNotes = useMemo(() => lanes.flatMap((lane) => lane.part.tab.notes), [lanes]);
   // Wait mode: the song holds on each note until it is played right (solo only; a run that waited never counts for records)
   const [waitForNote, setWaitForNote] = useState(false);
   const [isHeld, setIsHeld] = useState(false);
@@ -475,14 +505,15 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   // Notes never overlap: the spacing needs the readable floors the drawing uses, and in training mode the lap length
   const minHeightPx = appearance.guide.shadow.preserveNote ? NOTE_READABLE_REM * rootPx : 0;
   const fontFloorPx = FRET_FONT_FLOOR_REM * rootPx;
-  const loopMs = isTraining ? durationMs : undefined;
+  const loopMs = isTraining ? lapLengthMs(loopRange, durationMs) : undefined;
+  const loopFrom = loopRange?.startMs;
   const autoMap = useMemo(
-    () => buildScaleMap(laneNotes, ZOOM_AUTO, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs }, isOnline || showTechniques),
-    [laneNotes, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, isOnline, showTechniques]
+    () => buildScaleMap(laneNotes, ZOOM_AUTO, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs, loopStartMs: loopFrom }, isOnline || showTechniques),
+    [laneNotes, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, loopFrom, isOnline, showTechniques]
   );
   const scaleMap = useMemo(
-    () => zoom === ZOOM_AUTO ? autoMap : buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs }, showTechniques),
-    [autoMap, laneNotes, zoom, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, showTechniques]
+    () => zoom === ZOOM_AUTO ? autoMap : buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs, loopStartMs: loopFrom }, showTechniques),
+    [autoMap, laneNotes, zoom, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, loopFrom, showTechniques]
   );
   const refreshClock = useEffectEvent(() => commitClock(positionRef.current));
   useEffect(() => {
@@ -571,6 +602,31 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     }
   });
 
+  // The notes outside the stretch are not part of this practice: skipped, so they are neither missed nor scored
+  const skipOutside = (range: LoopRange | null, statesByLane: Map<string, NoteState>[] = noteStatesRef.current) => {
+    if (!range) return;
+    lanes.forEach((lane, laneIndex) => {
+      const noteStates = statesByLane[laneIndex];
+      for (const note of lane.part.tab.notes) {
+        if (!inRange(range, note.timeMs) && (noteStates.get(note.id) ?? 'pending') === 'pending') noteStates.set(note.id, 'skipped');
+      }
+    });
+  };
+
+  // A wider stretch takes back the notes ahead that the old one had skipped
+  const reopenInside = (range: LoopRange) => forEachNote((note, noteStates) => {
+    if (inRange(range, note.timeMs) && note.timeMs >= positionRef.current && noteStates.get(note.id) === 'skipped') noteStates.delete(note.id);
+  });
+
+  // The stretch is gone: the notes ahead that were skipped for being outside it are part of the song again
+  const releaseOutside = (range: LoopRange | null) => {
+    if (!range) return;
+    forEachNote((note, noteStates) => {
+      if (!inRange(range, note.timeMs) && noteStates.get(note.id) === 'skipped') noteStates.delete(note.id);
+    });
+    skipNotesBefore(positionRef.current);
+  };
+
   // At the end every note still pending is past its window for good: the same rule as a note that
   // scrolled by unplayed (miss, or skip for dead/grace/ghost), so the HUD and the result agree
   const expirePendingNotes = (statesByLane: Map<string, NoteState>[] = noteStatesRef.current) => {
@@ -598,6 +654,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     previousLapStatesRef.current = noteStatesRef.current.map((states) => new Map(states));
     lapOverlapRef.current = true;
     for (const noteStates of noteStatesRef.current) noteStates.clear();
+    skipOutside(loopRange);
     lapRef.current += 1;
     setLap(lapRef.current);
     // The clock jumps back a whole lap: the clicks start over from the beat the new position is on
@@ -626,9 +683,10 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     const { speedChanged } = integrityRef.current;
     const laps = lapRef.current;
     // Several laps add up to more than one run could score, so they go no further than the result
-    const jumped = integrityRef.current.jumped || laps > 1;
+    const section = loopSectionRef.current;
+    const jumped = integrityRef.current.jumped || laps > 1 || section;
     const finalScores = playersRef.current.slice(0, lanes.length).map((run) => run.score);
-    const summary: RunSummary = { scores: finalScores, speed, jumped: integrityRef.current.jumped, speedChanged, laps, personalBest: null };
+    const summary: RunSummary = { scores: finalScores, speed, jumped: integrityRef.current.jumped || section, section, speedChanged, laps, personalBest: null };
     // The test recorder ("Gravar teste"), when armed, takes what was played and judged; otherwise this does nothing
     if (runTapActive() && !devPreset) {
       emitRunFinish(collectRunTap({ tabs: lanes.map((lane) => lane.part.tab), states: noteStatesRef.current, speed, laps, jumped, speedChanged, latencyCompensationMs: audioEngine.getLatencyCompensationMs() }));
@@ -728,7 +786,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     const lookaheadMs = (SYNTH_LOOKAHEAD_MS + SoundFX.outputLatencySec() * 1000) * speed;
     const graceMs = SYNTH_GRACE_MS * speed;
     // Right after a lap turns, the old lap's last notes are still ahead on the old clock: a second pass for them
-    const passes = lap > 1 && position < HIT_LATE_MS ? 2 : 1;
+    const passes = lap > 1 && position < loopStartMs + HIT_LATE_MS ? 2 : 1;
     for (let laneIndex = 0; laneIndex < lanes.length; laneIndex++) {
       // Both players on the same part: play it once
       if (laneIndex > 0 && isSamePart(lanes[laneIndex].part, lanes[0].part)) continue;
@@ -736,13 +794,14 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       const notes = lanes[laneIndex].part.tab.notes;
       for (let pass = 0; pass < passes; pass++) {
         const passLap = pass === 0 ? lap : lap - 1;
-        const at = pass === 0 ? position : position + durationMs;
+        const at = pass === 0 ? position : position + lapLengthMs(loopRange, durationMs);
         // Notes about to cross the line are scheduled on the audio clock, so the sound lands on the line
         // instead of on the next frame; the delay is real time, the note's distance is song time
         const count = dueNotes(synthLane, at, passLap, lookaheadMs, graceMs);
         for (let due = 0; due < count; due++) {
           const noteIndex = synthLane.due[due];
           const note = notes[noteIndex];
+          if (!inRange(loopRange, note.timeMs)) continue; // outside the stretch it is not part of the practice
           const handle = SoundFX.playGuitarNote(note.freqHz, note.durationMs, 0.25, Math.max(0, note.timeMs - at) / speed / 1000);
           if (handle) synthPendingRef.current = [...synthPendingRef.current.slice(-31), { laneIndex, noteIndex, lap: passLap, ...handle }];
         }
@@ -784,7 +843,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       };
       // The old lap first: its notes come earlier, so they get the attack first
       const previous = lapOverlapRef.current ? previousLapStatesRef.current?.[laneIndex] : undefined;
-      if (previous) judgeLap(previous, position + durationMs);
+      if (previous) judgeLap(previous, position + lapLengthMs(loopRange, durationMs));
       judgeLap(noteStatesRef.current[laneIndex], position);
     });
   };
@@ -865,7 +924,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
 
       const graphics = laneGraphics[laneIndex];
       const tech = laneTechniques[laneIndex];
-      const lapShift = isTraining ? scaleMap.xOf(durationMs) - scaleMap.xOf(0) : 0;
+      const lapShift = isTraining ? scaleMap.xOf(loopEndMs) - scaleMap.xOf(loopStartMs) : 0;
       const labelPx = Math.max(0.7 * FRET_FONT_FLOOR_REM * rootPx, 0.3 * noteHeight);
       const previousStates = previousLapStatesRef.current?.[laneIndex];
 
@@ -875,6 +934,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       if (tech && noteHeight) {
         for (const link of tech.alone) {
           const graphic = graphics[link.from];
+          if (!inRange(loopRange, graphic.note.timeMs)) continue;
           const x = lineX + scaleMap.xOf(graphic.note.timeMs) - trackBase;
           if (x < -100 * u || x > width + 100 * u) continue;
           drawAloneSlide(ctx, link, kit, graphic.note.string, x, stringY(layout, graphic.note.string), graphic.height, labelPx, noteStates.get(graphic.note.id) || 'pending');
@@ -883,6 +943,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
 
       // From the far notes to the near ones: where two overlap in a busy stretch, the one about to be played is on top
       for (let graphicIndex = graphics.length - 1; graphicIndex >= 0; graphicIndex--) {
+        // With a stretch marked, only its notes are on the track
+        if (loopRange && !inRange(loopRange, graphics[graphicIndex].note.timeMs)) continue;
         if (tech) {
           const blockNumber = tech.blockAt[graphicIndex];
           if (blockNumber >= 0) {
@@ -917,6 +979,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         for (const run of tech.runs) {
           const first = graphics[run.first];
           const last = graphics[run.last];
+          if (!inRange(loopRange, first.note.timeMs)) continue;
           const x0 = lineX + scaleMap.xOf(first.note.timeMs) - trackBase - noteHeight / 2;
           const x1 = lineX + scaleMap.xOf(last.note.timeMs) - trackBase + Math.max(last.tailPx, noteHeight * 0.7);
           if (x1 < -100 * u || x0 > width + 100 * u) continue;
@@ -999,11 +1062,14 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         setIsHeld(held);
         if (held) cancelPendingSynth();
       }
-      if (isTraining && !online && next >= durationMs - HIT_EARLY_MS) {
-        next -= durationMs;
-        startNextLap(next);
+      if (isTraining && !online) {
+        const wrapped = wrapPosition(next, loopRange, durationMs, HIT_EARLY_MS);
+        if (wrapped !== null) {
+          next = wrapped;
+          startNextLap(next);
+        }
       }
-      if (lapOverlapRef.current && next >= HIT_LATE_MS) expirePreviousLap();
+      if (lapOverlapRef.current && next >= loopStartMs + HIT_LATE_MS) expirePreviousLap();
       if (!runStartedRef.current && next >= 0) {
         runStartedRef.current = true;
         // Starting after a seek forward skips the beginning: not a full run, and the notes left behind
@@ -1022,7 +1088,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         if (metronomeEnabled) metronome.update(next);
       }
       if (next < 0) countIn.update(next);
-      if (next >= endMs) {
+      if (next >= (finishAtRef.current === null ? endMs : Math.min(endMs, finishAtRef.current))) {
         setIsPlaying(false);
         finishRun();
       }
@@ -1084,15 +1150,18 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   // A reset zeroes the score, so the run that follows is a new, clean one
   const resetRun = (play: boolean) => {
     resume.cancel();
-    commitClock(0);
+    commitClock(loopRange ? entryPositionMs(loopRange) : 0);
     playersRef.current = freshPlayers();
     setScores(playersRef.current.map((run) => run.score));
     runStartedRef.current = false;
     integrityRef.current = { jumped: false, speedChanged: false };
+    loopSectionRef.current = loopRange !== null;
+    finishAtRef.current = null;
     runFinishedRef.current = false;
     playedMsRef.current = 0;
     setRunSummary(null);
     for (const noteStates of noteStatesRef.current) noteStates.clear();
+    skipOutside(loopRange);
     for (const synthLane of synthLanes) clearPlayed(synthLane);
     cancelPendingSynth();
     effectsRef.current = { particles: [], texts: [] };
@@ -1183,10 +1252,68 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     } else {
       skipNotesBefore(target);
     }
+    skipOutside(loopRange);
     if (target >= durationMs) {
       setIsPlaying(false);
       finishRun();
     }
+  };
+
+  // Puts the marks in force: the notes outside the stretch are skipped, and a clock that is somewhere the laps never go
+  // returns to the start of the stretch, a little before it
+  const commitMarks = (marks: LoopMarks) => {
+    setLoopMarks(marks);
+    finishAtRef.current = null;
+    const range = rangeOf(marks, durationMs);
+    if (!range) {
+      releaseOutside(loopRange);
+      return;
+    }
+    loopSectionRef.current = true;
+    cancelPendingSynth();
+    reopenInside(range);
+    if (isOutsideLoop(positionRef.current, range, HIT_EARLY_MS)) seekTo(entryPositionMs(range));
+    skipOutside(range);
+  };
+
+  const markLoop = (kind: 'start' | 'end') => {
+    if (isOnline || !isTraining || runSummary) return;
+    const source = { notes: loopNotes, beatGrid: clockTab.beatGrid, durationMs };
+    const at = snapMark(kind, Math.max(0, positionRef.current), source, snapToBars);
+    const result = setMark(loopMarks, kind, at, durationMs);
+    if (result.error) {
+      announceScale('O trecho precisa ter pelo menos 2 s');
+      return;
+    }
+    commitMarks(result.marks);
+    const where = formatClock(at);
+    announceScale(`${kind === 'start' ? 'Início' : 'Fim'} do trecho em ${where}${result.droppedEnd ? '. Marque o fim de novo' : ''}`);
+  };
+
+  const clearLoop = () => {
+    if (loopMarks.startMs === null && loopMarks.endMs === null) return;
+    commitMarks(NO_LOOP_MARKS);
+    announceScale('Trecho limpo: a música inteira repete');
+  };
+
+  // Turning training off inside a stretch ends the run just after the end of that stretch, not at the end of the song
+  const toggleTraining = () => {
+    if (isTraining) {
+      if (loopRange) {
+        setLoopMarks(NO_LOOP_MARKS);
+        if (runStartedRef.current && !runFinishedRef.current) {
+          finishAtRef.current = Math.min(durationMs, loopRange.endMs + HIT_LATE_MS);
+        } else {
+          // Nothing was played yet: the stretch simply goes away
+          releaseOutside(loopRange);
+          loopSectionRef.current = false;
+        }
+      }
+    } else {
+      finishAtRef.current = null;
+      releaseOutside(rangeOf(loopMarks, durationMs));
+    }
+    setIsTraining(!isTraining);
   };
 
   const changeSpeed = (value: number) => {
@@ -1289,6 +1416,14 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     } else if (action === 'appearance') {
       event.preventDefault();
       openAppearance();
+    } else if (action === 'mark-start' || action === 'mark-end') {
+      if (!isTraining || isOnline) return;
+      event.preventDefault();
+      markLoop(action === 'mark-start' ? 'start' : 'end');
+    } else if (action === 'clear-loop') {
+      if (!isTraining || isOnline) return;
+      event.preventDefault();
+      clearLoop();
     } else if (!isOnline && !ranked.isOn) {
       event.preventDefault();
       const next = stepOption(SPEED_OPTIONS, speed, action === 'speed-up' ? 1 : -1);
@@ -1381,8 +1516,14 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
           <button onClick={togglePlay} disabled={isOnline || ranked.isBusy} aria-busy={ranked.isBusy} aria-label={isPlaying ? 'Pausar' : 'Tocar'} aria-keyshortcuts="Space" title={lockedHint ?? (isPlaying ? 'Pausar (Espaço)' : 'Tocar (Espaço)')} className={'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-amp-400 text-ink-950 transition hover:bg-amp-300 ' + (isOnline ? 'disabled:cursor-not-allowed disabled:opacity-50' : 'disabled:cursor-wait disabled:opacity-70')}>{ranked.isBusy ? <Loader2 size={22} className="animate-spin" /> : isPlaying ? <Pause size={22} /> : <Play size={22} />}</button>
           <button onClick={restartRun} disabled={isOnline || ranked.isBusy} aria-label="Reiniciar música" title={lockedHint} className={toolClass}><RotateCcw size={18} /></button>
           <span className="font-mono text-xs text-ink-300">{formatClock(clockView.second * 1000)}</span>
-          <input ref={sliderRef} aria-label="Posição da música" aria-valuetext={positionValueText(clockView.second, durationMs)} type="range" min={0} max={durationMs} defaultValue={0} disabled={isOnline || ranked.isOn} title={lockedHint} aria-describedby={lockedHelp}
-            onChange={(event) => seekTo(Number(event.target.value))} className="h-11 min-w-0 flex-1 cursor-pointer accent-amp-400 disabled:cursor-not-allowed disabled:opacity-50" />
+          <div className="relative h-11 min-w-0 flex-1">
+            <input ref={sliderRef} aria-label="Posição da música" aria-valuetext={positionValueText(clockView.second, durationMs)} type="range" min={0} max={durationMs} defaultValue={0} disabled={isOnline || ranked.isOn} title={lockedHint} aria-describedby={lockedHelp}
+              onChange={(event) => seekTo(Number(event.target.value))} className="absolute inset-0 h-11 w-full cursor-pointer accent-amp-400 disabled:cursor-not-allowed disabled:opacity-50" />
+            {loopRange && (
+              <span aria-hidden="true" className="pointer-events-none absolute top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-signal-400/50 ring-1 ring-signal-300"
+                style={{ left: `${barPlacement(loopRange, durationMs).leftPct}%`, width: `${barPlacement(loopRange, durationMs).widthPct}%` }} />
+            )}
+          </div>
           <span className="font-mono text-xs text-ink-300">{formatClock(durationMs)}</span>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2 pb-1 [@media(max-height:45rem)]:mt-1 [@media(max-height:45rem)]:pb-0 short:mt-0! short:min-w-0 short:flex-1">
@@ -1397,7 +1538,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
             <button onClick={() => { ranked.controller.turnOff(); startPlaying(); }} className={toolClass}>Tocar sem ranking</button>
           )}
           {!isOnline && (
-            <button aria-pressed={isTraining} onClick={() => setIsTraining(!isTraining)} aria-describedby={isTraining ? trainingHelpId : undefined} className={toolClass + (isTraining ? ' border-signal-500! text-signal-300!' : '')}>
+            <button aria-pressed={isTraining} onClick={toggleTraining} aria-describedby={isTraining ? trainingHelpId : undefined} className={toolClass + (isTraining ? ' border-signal-500! text-signal-300!' : '')}>
               <Repeat size={16} aria-hidden="true" /><span>Modo treino</span>{isTraining && <span className="font-mono">· volta {lap}</span>}
             </button>
           )}
@@ -1429,7 +1570,16 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
           </>}</GameMoreSheet>
         </div>
         {waitForNote && !isOnline && <p role="status" className="text-xs leading-5 text-signal-200">{isHeld ? 'Esperando você tocar a nota certa…' : 'Modo esperar: a música para em cada nota até você acertar. Não conta como recorde.'}</p>}
-        {isTraining && <p id={trainingHelpId} className="text-xs leading-5 text-signal-200">A música recomeça sozinha. Desligue o modo treino para terminar no fim desta volta. Não conta como recorde.</p>}
+        {isTraining && <p id={trainingHelpId} className="text-xs leading-5 text-signal-200">{loopRange ? 'Só o trecho marcado repete. Desligue o modo treino para terminar no fim dele.' : 'A música recomeça sozinha. Desligue o modo treino para terminar no fim desta volta.'} Não conta como recorde.</p>}
+        {isTraining && !isOnline && (
+          <div role="group" aria-label="Só o trecho" aria-describedby={loopHelpId} className="flex flex-wrap items-center gap-2">
+            <ToolButton label="Marcar início aqui" icon={<ArrowRightToLine size={16} />} shortcut="mark-start" hideLabelBelow="sm" onClick={() => markLoop('start')} />
+            <ToolButton label="Marcar fim aqui" icon={<ArrowLeftToLine size={16} />} shortcut="mark-end" hideLabelBelow="sm" onClick={() => markLoop('end')} />
+            <ToolButton label="Limpar trecho" icon={<Eraser size={16} />} shortcut="clear-loop" hideLabelBelow="sm" disabled={loopMarks.startMs === null && loopMarks.endMs === null} onClick={clearLoop} />
+            <ToolButton label="Encaixar no compasso" title="Os marcadores vão para a linha de compasso mais próxima; desligado, vão para a nota mais próxima" icon={<Magnet size={16} />} pressed={snapToBars} tone="signal" hideLabelBelow="sm" onClick={() => setSnapToBars(!snapToBars)} />
+            <p id={loopHelpId} className="min-w-0 text-xs leading-5 text-signal-200">{describeLoop(loopMarks, durationMs)}</p>
+          </div>
+        )}
         {!isOnline && ranked.isAvailable && (
           <div id={rankedHelpId} role="status" aria-live="polite" className="text-xs leading-5">
             {ranked.notice && <p className={ranked.notice.tone === 'error' ? 'text-miss' : 'text-near'}>{ranked.notice.text}</p>}

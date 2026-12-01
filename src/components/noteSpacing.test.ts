@@ -643,6 +643,22 @@ describe('the bundled catalog', () => {
     expect(looped.levelOf(lap[4]) < 1 || looped.stats.lifted > plain.stats.lifted).toBe(true);
   });
 
+  it('with a stretch, only the notes inside it meet across the lap turn, and the notes outside do not matter', () => {
+    const metrics = screenMetrics(360, 290);
+    // Wide spacing on the whole song (500 ms), but the stretch 4000 to 5000 ms is packed: its ends meet across the turn
+    const outside = run(500, 8, 2, 0);
+    const stretch = [note(4000, 2), note(4120, 2), note(4240, 2), note(4360, 2), note(4480, 2)];
+    const lanes = [[...outside, ...stretch]];
+    const whole = buildScaleMap(lanes, ZOOM_AUTO, { ...metrics, loopMs: 5000 });
+    const looped = buildScaleMap(lanes, ZOOM_AUTO, { ...metrics, loopMs: 560, loopStartMs: 4000 });
+    // The stretch's last note gives up room for the first of the next lap (80 ms away), the whole-song lap does not ask that
+    expect(looped.levelOf(stretch[4]) < 1 || looped.stats.lifted > 0).toBe(true);
+    expect(whole.levelOf(stretch[4]) >= looped.levelOf(stretch[4])).toBe(true);
+    // Without the start, the pieces of the whole song are paired as before (the pair of the first and last notes of the song)
+    const unchanged = buildScaleMap(lanes, ZOOM_AUTO, { ...metrics, loopMs: 5000 });
+    expect(unchanged.stats).toEqual(whole.stats);
+  });
+
   it('is a ladder where every rung takes no more room than the one above it, so a pair can be solved by bisection', () => {
     for (const lowest of [0.4, 0.55, 0.8]) {
       let last = Infinity;

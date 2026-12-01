@@ -1,7 +1,7 @@
 export const toolClass = 'flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink-700 bg-ink-800 px-3 text-xs font-semibold text-ink-200 transition hover:border-ink-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-400 disabled:cursor-not-allowed disabled:opacity-50';
 
 // Keys that work while playing. Only when nothing that types or picks has the focus, and never with a modifier
-export type GameShortcut = 'play' | 'metronome' | 'notes' | 'appearance' | 'speed-up' | 'speed-down';
+export type GameShortcut = 'play' | 'metronome' | 'notes' | 'appearance' | 'speed-up' | 'speed-down' | 'mark-start' | 'mark-end' | 'clear-loop';
 
 export const SHORTCUT_KEYS: Readonly<Record<GameShortcut, string>> = {
   play: 'Espaço',
@@ -9,7 +9,11 @@ export const SHORTCUT_KEYS: Readonly<Record<GameShortcut, string>> = {
   notes: 'N',
   appearance: 'A',
   'speed-up': '↑',
-  'speed-down': '↓'
+  'speed-down': '↓',
+  // "Só o trecho" do modo treino: [ e ] marcam o início e o fim na posição atual, L limpa
+  'mark-start': '[',
+  'mark-end': ']',
+  'clear-loop': 'L'
 };
 
 export interface ShortcutEvent {
@@ -44,6 +48,9 @@ export const shortcutFor = (event: ShortcutEvent): GameShortcut | null => {
     case 'a': case 'A': return 'appearance';
     case 'ArrowUp': return 'speed-up';
     case 'ArrowDown': return 'speed-down';
+    case '[': return 'mark-start';
+    case ']': return 'mark-end';
+    case 'l': case 'L': return 'clear-loop';
     default: return null;
   }
 };
