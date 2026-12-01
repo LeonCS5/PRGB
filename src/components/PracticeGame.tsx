@@ -229,13 +229,6 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const clockTab = useMemo(() => lanes.reduce((longest, lane) =>
     lane.part.tab.totalDurationMs > longest.part.tab.totalDurationMs ? lane : longest).part.tab, [lanes]);
   const mainTab = lanes[0].part.tab;
-  // In the middle of a session the run ends once the last note could still be judged, not at the end of the bar:
-  // the quiet tail would only be a pause before the next exercise
-  const endMs = useMemo(() => {
-    if (isDuo || !session || session.queue.index >= session.queue.items.length - 1) return durationMs;
-    const lastNoteMs = Math.max(0, ...mainTab.notes.map((note) => note.timeMs));
-    return Math.min(durationMs, lastNoteMs + SESSION_TAIL_MS);
-  }, [isDuo, session, mainTab, durationMs]);
   const isExercise = isExerciseSongId(mainTab.songId);
   const changeLabel = isExercise ? 'Mudar exercício' : 'Mudar música';
   const ranked = useRankedRun({
@@ -305,8 +298,16 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const clearScaleToast = useCallback(() => setScaleToast(null), []);
   const [synthAudioEnabled, setSynthAudioEnabled] = useState(startSettings.synth);
   const [metronomeEnabled, setMetronomeEnabled] = useState(startSettings.metronome);
-  // Training mode loops an exercise for as long as the player wants: each lap starts as the last one ends
+  // Training mode loops the song for as long as the player wants (any content): each lap starts as the last one ends
   const [isTraining, setIsTraining] = useState(startSettings.training);
+  // In the middle of a session the run ends once the last note could still be judged, not at the end of the bar:
+  // the quiet tail would only be a pause before the next exercise. Training laps need the whole bar, since the lap
+  // turns at its end: the session moves on when the player turns training off.
+  const endMs = useMemo(() => {
+    if (isDuo || isTraining || !session || session.queue.index >= session.queue.items.length - 1) return durationMs;
+    const lastNoteMs = Math.max(0, ...mainTab.notes.map((note) => note.timeMs));
+    return Math.min(durationMs, lastNoteMs + SESSION_TAIL_MS);
+  }, [isDuo, isTraining, session, mainTab, durationMs]);
   // Wait mode: the song holds on each note until it is played right (solo only; a run that waited never counts for records)
   const [waitForNote, setWaitForNote] = useState(false);
   const [isHeld, setIsHeld] = useState(false);
@@ -1395,7 +1396,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
           {!isOnline && ranked.isAvailable && ranked.phase === 'ready' && ranked.notice?.tone === 'error' && (
             <button onClick={() => { ranked.controller.turnOff(); startPlaying(); }} className={toolClass}>Tocar sem ranking</button>
           )}
-          {isExercise && !isOnline && (
+          {!isOnline && (
             <button aria-pressed={isTraining} onClick={() => setIsTraining(!isTraining)} aria-describedby={isTraining ? trainingHelpId : undefined} className={toolClass + (isTraining ? ' border-signal-500! text-signal-300!' : '')}>
               <Repeat size={16} aria-hidden="true" /><span>Modo treino</span>{isTraining && <span className="font-mono">· volta {lap}</span>}
             </button>
@@ -1428,7 +1429,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
           </>}</GameMoreSheet>
         </div>
         {waitForNote && !isOnline && <p role="status" className="text-xs leading-5 text-signal-200">{isHeld ? 'Esperando você tocar a nota certa…' : 'Modo esperar: a música para em cada nota até você acertar. Não conta como recorde.'}</p>}
-        {isTraining && <p id={trainingHelpId} className="text-xs leading-5 text-signal-200">O exercício recomeça sozinho. Desligue o modo treino para terminar no fim desta volta. Não conta como recorde.</p>}
+        {isTraining && <p id={trainingHelpId} className="text-xs leading-5 text-signal-200">A música recomeça sozinha. Desligue o modo treino para terminar no fim desta volta. Não conta como recorde.</p>}
         {!isOnline && ranked.isAvailable && (
           <div id={rankedHelpId} role="status" aria-live="polite" className="text-xs leading-5">
             {ranked.notice && <p className={ranked.notice.tone === 'error' ? 'text-miss' : 'text-near'}>{ranked.notice.text}</p>}
