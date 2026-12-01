@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { callAs, createDatabase, createUser, rpc } from './harness.ts';
@@ -286,6 +287,31 @@ describe('penetration test hardening (2026-12-01)', () => {
     }
     const other = await newUser();
     expect(await rpc(db, other, 'public.create_profile($1, true, true, $2)', ['Atk11', '2026-11-16'])).toMatchObject({ nickname: 'Atk11' });
+  });
+
+  it('recomputes existing keys on migration but leaves players that would collide with their old key (production data)', async () => {
+    // The same statement the migration runs over existing profiles, applied to rows that still carry the old key form
+    const migration = readFileSync(new URL('../migrations/20261201120000_pentest_hardening.sql', import.meta.url), 'utf-8');
+    const statement = /with fresh as[\s\S]*?;/.exec(migration)?.[0];
+    expect(statement).toBeTruthy();
+    const old: Array<[string, string]> = [['testerone', 'testerone'], ['tester_one', 'tester_one'], ['Atk.Antigo', 'atk.antigo'], ['Joao 77', 'joao 77']];
+    const ids: string[] = [];
+    for (const [nickname, key] of old) {
+      const id = await newUser();
+      ids.push(id);
+      await db.query(
+        "insert into public.profiles (id, nickname, nickname_key, age_confirmed_at, consent_at, consent_version) values ($1, $2, $3, now(), now(), '2026-11-16')",
+        [id, nickname, key]);
+    }
+    await db.query(statement!);
+    const { rows } = await db.query<{ nickname: string; nickname_key: string }>(
+      'select nickname, nickname_key from public.profiles where id = any($1) order by nickname', [ids]);
+    expect(rows).toEqual([
+      { nickname: 'Atk.Antigo', nickname_key: 'atkantigo' },
+      { nickname: 'Joao 77', nickname_key: 'joaott' },
+      { nickname: 'tester_one', nickname_key: 'tester_one' },
+      { nickname: 'testerone', nickname_key: 'testerone' }
+    ]);
   });
 
   it('never builds an empty nickname key', async () => {
