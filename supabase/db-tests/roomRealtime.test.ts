@@ -24,12 +24,14 @@ let counter = 0;
 
 async function player(): Promise<string> {
   const id = await createUser(db);
-  await rpc(db, id, "public.create_profile($1, true, true, 'v1')", [`Sala ${++counter}`]);
+  await rpc(db, id, "public.create_profile($1, true, true, '2026-11-16')", [`Sala ${++counter}`]);
   return id;
 }
 
 const create = (userId: string) => rpc<Seat>(db, userId, 'public.create_room()');
 const join = (userId: string, code: string | null) => rpc<Seat>(db, userId, 'public.join_room($1)', [code]);
+// join_room returns a refused code instead of raising, so the server can count the wrong guesses
+const expectRefused = (promise: Promise<unknown>, error: string) => expect(promise).resolves.toEqual({ error });
 const leave = (userId: string, code: string) => rpc<void>(db, userId, 'public.leave_room($1)', [code]);
 const member = (userId: string, code: string) => rpc<boolean>(db, userId, 'public.is_room_member($1)', [`room:${code}`]);
 const seats = async (code: string) => (await db.query<StoredSeat>(
@@ -109,10 +111,10 @@ describe('room admission', () => {
     // PGlite serializes transactions on one connection. This tests simultaneous callers and the resulting
     // seat invariant, but lock contention between actual PostgreSQL sessions still needs integration testing.
     const results = await Promise.allSettled(guests.map((id) => join(id, room.code)));
-    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-    expect(results.filter((result) => result.status === 'rejected')).toEqual([
-      expect.objectContaining({ reason: expect.objectContaining({ message: 'room_full' }) })
-    ]);
+    const values = results.map((result) => (result.status === 'fulfilled' ? result.value : null));
+    expect(results.every((result) => result.status === 'fulfilled')).toBe(true);
+    expect(values.filter((value) => (value as { seat?: number }).seat === 2)).toHaveLength(1);
+    expect(values.filter((value) => (value as { error?: string }).error === 'room_full')).toHaveLength(1);
     const occupied = await seats(room.code);
     expect(occupied.map((row) => row.seat)).toEqual([1, 2]);
     expect(occupied[0].user_id).toBe(host);
@@ -139,7 +141,7 @@ describe('room admission', () => {
     for (const code of [null, '', 'abc234', 'ABC23', 'ABC2345', 'ABCO10', 'ABC234 ', 'room:ABC234']) {
       await expectError(join(userId, code), 'invalid_code');
     }
-    await expectError(join(userId, 'ZZZZZZ'), 'room_not_found');
+    await expectRefused(join(userId, 'ZZZZZZ'), 'room_not_found');
   });
 
   it('moves a guest into another room only after admission succeeds', async () => {
@@ -151,8 +153,8 @@ describe('room admission', () => {
     const b = await create(hostB);
     await join(guest, a.code);
     await join(blocker, b.code);
-    await expectError(join(guest, b.code), 'room_full');
-    await expectError(join(guest, 'ZZZZZZ'), 'room_not_found');
+    await expectRefused(join(guest, b.code), 'room_full');
+    await expectRefused(join(guest, 'ZZZZZZ'), 'room_not_found');
     expect(await member(guest, a.code)).toBe(true);
     await leave(blocker, b.code);
     await join(guest, b.code);
@@ -223,7 +225,7 @@ describe('room admission', () => {
     await leave(guest, room.code);
     expect(await seats(room.code)).toEqual([]);
     expect(await member(guest, room.code)).toBe(false);
-    await expectError(join(guest, room.code), 'room_not_found');
+    await expectRefused(join(guest, room.code), 'room_not_found');
   });
 });
 
@@ -250,7 +252,7 @@ describe('room channel policies', () => {
     const observer = await player();
     const room = await create(host);
     await join(guest, room.code);
-    await expectError(join(observer, room.code), 'room_full');
+    await expectRefused(join(observer, room.code), 'room_full');
     const topic = `room:${room.code}`;
     await db.query("insert into realtime.messages (topic, extension) values ($1, 'broadcast'), ($1, 'presence')", [topic]);
     for (const extension of ['broadcast', 'presence']) {

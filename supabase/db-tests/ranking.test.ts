@@ -41,7 +41,7 @@ let nicknameCounter = 0;
 const expectError = (promise: Promise<unknown>, message: string) =>
   expect(promise).rejects.toMatchObject({ message });
 
-const createProfile = (userId: string, nickname: string, age = true, consent = true, version: string | null = 'v1') =>
+const createProfile = (userId: string, nickname: string, age = true, consent = true, version: string | null = '2026-11-16') =>
   rpc<Record<string, unknown>>(db, userId, 'public.create_profile($1, $2, $3, $4)', [nickname, age, consent, version]);
 
 async function newPlayer(nickname = `Jogador ${++nicknameCounter}`): Promise<string> {
@@ -132,7 +132,7 @@ describe('access control', () => {
     expect(rows.filter((r) => r.authenticated).map((r) => r.name).sort())
       .toEqual([...PUBLIC_RPCS, ...PLAYER_RPCS].sort());
     for (const row of rows) expect(row.config, row.name).toContain('search_path=""');
-    await expect(callAs(db, 'anon', null, "select public.create_profile('Anônimo', true, true, 'v1')"))
+    await expect(callAs(db, 'anon', null, "select public.create_profile('Anônimo', true, true, '2026-11-16')"))
       .rejects.toMatchObject({ code: '42501' });
     await expect(callAs(db, 'authenticated', await createUser(db), "select public.is_blocked_nickname('x')"))
       .rejects.toMatchObject({ code: '42501' });
@@ -162,8 +162,8 @@ describe('create_profile', () => {
 
   it('stores consent and returns the profile', async () => {
     const userId = await createUser(db);
-    const profile = await createProfile(userId, '  Zé   Ramalho ', true, true, '2026-10');
-    expect(profile).toMatchObject({ nickname: 'Zé Ramalho', consentVersion: '2026-10' });
+    const profile = await createProfile(userId, '  Zé   Ramalho ', true, true, '2026-11-01');
+    expect(profile).toMatchObject({ nickname: 'Zé Ramalho', consentVersion: '2026-11-01' });
     expect(Object.keys(profile).sort()).toEqual(
       ['ageConfirmedAt', 'consentAt', 'consentVersion', 'createdAt', 'lastSeenAt', 'nickname']);
     expect(await rpc(db, userId, 'public.get_my_profile()')).toEqual(profile);
@@ -214,7 +214,7 @@ describe('create_profile', () => {
     const { rows } = await db.query<{ nickname: string; nickname_key: string }>(
       "select nickname, nickname_key from public.profiles where nickname in ('Joao Pedro', 'Olsen Silva') order by 1");
     expect(rows).toEqual([
-      { nickname: 'Joao Pedro', nickname_key: 'joao pedro' }, { nickname: 'Olsen Silva', nickname_key: 'olsen silva' }
+      { nickname: 'Joao Pedro', nickname_key: 'joaopedro' }, { nickname: 'Olsen Silva', nickname_key: 'oisensiiva' }
     ]);
   });
 });
@@ -345,8 +345,8 @@ describe('reaccept_terms', () => {
     await db.query(
       `update public.profiles set consent_at = now() - interval '200 days', age_confirmed_at = now() - interval '200 days'
        where id = $1`, [userId]);
-    const profile = await reaccept(userId, true, true, '2026-11');
-    expect(profile).toMatchObject({ consentVersion: '2026-11' });
+    const profile = await reaccept(userId, true, true, '2026-11-20');
+    expect(profile).toMatchObject({ consentVersion: '2026-11-20' });
     const { rows } = await db.query<{ recent: boolean }>(
       `select consent_at > now() - interval '1 minute' and age_confirmed_at > now() - interval '1 minute' as recent
        from public.profiles where id = $1`, [userId]);
@@ -355,13 +355,13 @@ describe('reaccept_terms', () => {
 
   it('requires both confirmations, a valid version, a profile and a session', async () => {
     const userId = await newPlayer();
-    await expectError(reaccept(userId, false, true, 'v2'), 'consent_required');
-    await expectError(reaccept(userId, true, false, 'v2'), 'consent_required');
+    await expectError(reaccept(userId, false, true, '2026-11-20'), 'consent_required');
+    await expectError(reaccept(userId, true, false, '2026-11-20'), 'consent_required');
     await expectError(reaccept(userId, true, true, 'v 2'), 'consent_required');
-    await expectError(reaccept(await createUser(db), true, true, 'v2'), 'profile_required');
-    await expectError(reaccept(null, true, true, 'v2'), 'not_authenticated');
+    await expectError(reaccept(await createUser(db), true, true, '2026-11-20'), 'profile_required');
+    await expectError(reaccept(null, true, true, '2026-11-20'), 'not_authenticated');
     const { rows } = await db.query('select consent_version from public.profiles where id = $1', [userId]);
-    expect(rows).toEqual([{ consent_version: 'v1' }]);
+    expect(rows).toEqual([{ consent_version: '2026-11-16' }]);
   });
 });
 
@@ -567,7 +567,7 @@ describe('export_my_data', () => {
       ['account', 'exported_at', 'play_sessions', 'profile', 'register_part_quota', 'registered_parts',
         'room_create_quota', 'room_seats', 'rpc_quota', 'scores_best', 'scores_weekly']);
     expect(data.account).toEqual({ id: userId, created_at: expect.any(String), is_anonymous: true });
-    expect(data.profile).toMatchObject({ nickname: 'Titular Export', consent_version: 'v1' });
+    expect(data.profile).toMatchObject({ nickname: 'Titular Export', consent_version: '2026-11-16' });
     expect(data.scores_best).toEqual([expect.objectContaining({ song_id: mine.songId, score: 4200, title: 'Música' })]);
     expect(data.scores_weekly).toEqual([expect.objectContaining({ song_id: mine.songId, score: 4200, week_start: expect.any(String) })]);
     expect(data.play_sessions).toEqual([

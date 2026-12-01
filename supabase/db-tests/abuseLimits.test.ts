@@ -16,7 +16,7 @@ let counter = 0;
 
 async function player(): Promise<string> {
   const id = await createUser(db);
-  await rpc(db, id, "public.create_profile($1, true, true, 'v1')", [`Limite ${++counter}`]);
+  await rpc(db, id, "public.create_profile($1, true, true, '2026-11-16')", [`Limite ${++counter}`]);
   return id;
 }
 
@@ -45,26 +45,26 @@ describe('create_profile limit', () => {
   it('counts the profile it creates and refuses past 5 an hour, without leaving a profile behind', async () => {
     const id = await createUser(db);
     await spend(id, 'create_profile', 4);
-    await rpc(db, id, "public.create_profile('Quinto limite', true, true, 'v1')");
+    await rpc(db, id, "public.create_profile('Quinto limite', true, true, '2026-11-16')");
     expect(await used(id, 'create_profile')).toBe(5);
 
     const other = await createUser(db);
     await spend(other, 'create_profile', 5);
-    await expectError(rpc(db, other, "public.create_profile('Sexto limite', true, true, 'v1')"), 'rate_limited');
+    await expectError(rpc(db, other, "public.create_profile('Sexto limite', true, true, '2026-11-16')"), 'rate_limited');
     expect((await db.query('select 1 from public.profiles where id = $1', [other])).rows).toEqual([]);
     expect(await used(other, 'create_profile')).toBe(5);
 
     await age(other);
-    await rpc(db, other, "public.create_profile('Sexto limite', true, true, 'v1')");
+    await rpc(db, other, "public.create_profile('Sexto limite', true, true, '2026-11-16')");
   });
 
   it('keeps the existing errors ahead of the limit', async () => {
     const id = await createUser(db);
     await spend(id, 'create_profile', 5);
-    await expectError(rpc(db, id, "public.create_profile('Sem aceite', false, true, 'v1')"), 'consent_required');
+    await expectError(rpc(db, id, "public.create_profile('Sem aceite', false, true, '2026-11-16')"), 'consent_required');
     const withProfile = await player();
     await spend(withProfile, 'create_profile', 5);
-    await expectError(rpc(db, withProfile, "public.create_profile('Outro nome', true, true, 'v1')"), 'profile_exists');
+    await expectError(rpc(db, withProfile, "public.create_profile('Outro nome', true, true, '2026-11-16')"), 'profile_exists');
   });
 });
 
@@ -119,8 +119,8 @@ describe('join_room limit', () => {
     const room = await rpc<{ code: string }>(db, host, 'public.create_room()');
     await spend(b, 'join_room', 30);
     await rpc(db, a, 'public.join_room($1)', [room.code]);
-    await expectError(rpc(db, b, 'public.join_room($1)', [room.code]), 'room_full');
-    await expectError(rpc(db, b, 'public.join_room($1)', ['AAAAAA']), 'room_not_found');
+    await expect(rpc(db, b, 'public.join_room($1)', [room.code])).resolves.toEqual({ error: 'room_full' });
+    await expect(rpc(db, b, 'public.join_room($1)', ['AAAAAA'])).resolves.toEqual({ error: 'room_not_found' });
     await expectError(rpc(db, b, 'public.join_room($1)', ['x']), 'invalid_code');
   });
 });
@@ -233,5 +233,64 @@ describe('submit_feedback repeated text', () => {
       insert into public.feedback (category, screen, message)
       select 'outro', 'inicio', 'Relato anterior numero ' || n from generate_series(1, 60) n`);
     await expectError(send('Texto totalmente novo e longo.'), 'rate_limited');
+  });
+});
+
+describe('penetration test hardening (2026-12-01)', () => {
+  const newUser = () => createUser(db);
+
+  it('records only a plausible ISO date as the accepted legal version', async () => {
+    for (const version of ['1999-01-01', 'v1', '2026-13-45', '2026-11-16 ', '2026-11-16x', '2999-01-01', '2026-10-27', '']) {
+      const id = await newUser();
+      await expectError(rpc(db, id, 'public.create_profile($1, true, true, $2)', [`Versao ${++counter}`, version]), 'consent_required');
+    }
+    const id = await newUser();
+    const profile = await rpc<{ consentVersion: string }>(db, id, 'public.create_profile($1, true, true, $2)', [`Versao ${++counter}`, '2026-11-16']);
+    expect(profile.consentVersion).toBe('2026-11-16');
+    await expectError(rpc(db, id, "public.reaccept_terms(true, true, '1999-01-01')"), 'consent_required');
+    expect(await rpc<{ consentVersion: string }>(db, id, "public.reaccept_terms(true, true, '2026-12-01')")).toMatchObject({ consentVersion: '2026-12-01' });
+  });
+
+  it('counts wrong join_room guesses (returned, so the count commits) and refuses the 21st before looking at any room', async () => {
+    const host = await player();
+    const room = await rpc<{ code: string }>(db, host, 'public.create_room()');
+    const guesser = await player();
+    for (let i = 0; i < 20; i += 1) {
+      const code = `ZZ${(222222 + i).toString().replace(/[01]/g, '2')}`.slice(0, 6);
+      expect(await rpc(db, guesser, 'public.join_room($1)', [code])).toEqual({ error: 'room_not_found' });
+    }
+    expect(await used(guesser, 'join_room_miss')).toBe(20);
+    // At the limit even the right code is refused: a guess can no longer tell a real room from a wrong one
+    await expectError(rpc(db, guesser, 'public.join_room($1)', [room.code]), 'rate_limited');
+    await expectError(rpc(db, guesser, 'public.join_room($1)', ['ZZZZZZ']), 'rate_limited');
+    expect(await used(guesser, 'join_room_miss')).toBe(20);
+    expect(await used(guesser, 'join_room')).toBe(0);
+  });
+
+  it('does not charge a successful join, a reconnection or invalid_code as a miss', async () => {
+    const host = await player();
+    const room = await rpc<{ code: string }>(db, host, 'public.create_room()');
+    const guest = await player();
+    await rpc(db, guest, 'public.join_room($1)', [room.code]);
+    await rpc(db, guest, 'public.join_room($1)', [room.code]);
+    await expectError(rpc(db, guest, 'public.join_room($1)', ['x']), 'invalid_code');
+    expect(await used(guest, 'join_room_miss')).toBe(0);
+  });
+
+  it('treats look-alike nicknames as the same one (0/o, 1/i/l, separators)', async () => {
+    const first = await newUser();
+    await rpc(db, first, 'public.create_profile($1, true, true, $2)', ['Atk10', '2026-11-16']);
+    for (const alike of ['Atk1O', 'Atk-10', 'Atk 10', 'ATK.10', 'AtkIO', 'Atkl0', 'A_t_k_1_0']) {
+      const id = await newUser();
+      await expectError(rpc(db, id, 'public.create_profile($1, true, true, $2)', [alike, '2026-11-16']), 'nickname_taken');
+    }
+    const other = await newUser();
+    expect(await rpc(db, other, 'public.create_profile($1, true, true, $2)', ['Atk11', '2026-11-16'])).toMatchObject({ nickname: 'Atk11' });
+  });
+
+  it('never builds an empty nickname key', async () => {
+    const id = await newUser();
+    const profile = await rpc<{ nickname: string }>(db, id, 'public.create_profile($1, true, true, $2)', ['...', '2026-11-16']);
+    expect(profile.nickname).toBe('...');
   });
 });

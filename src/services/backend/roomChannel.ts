@@ -546,6 +546,10 @@ async function roomRpc(client: SupabaseClient, name: string, params?: { p_code: 
   try {
     const { data, error } = await client.rpc(name, params);
     if (error) throw error;
+    // join_room returns a refused code (instead of raising) so the wrong guesses can be counted by the server
+    if (isRecord(data) && typeof data.error === 'string' && RPC_CODES.has(data.error)) {
+      throw new RoomError(data.error as RoomErrorCode);
+    }
     return data;
   } catch (cause) {
     throw toRoomError(cause);
