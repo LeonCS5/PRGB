@@ -1359,7 +1359,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
             onChange={(event) => seekTo(Number(event.target.value))} className="h-11 min-w-0 flex-1 cursor-pointer accent-amp-400 disabled:cursor-not-allowed disabled:opacity-50" />
           <span className="font-mono text-xs text-ink-300">{formatClock(durationMs)}</span>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 pb-1 [@media(max-height:45rem)]:mt-1 [@media(max-height:45rem)]:pb-0 short:relative short:[scrollbar-width:thin] short:mt-0! short:min-w-0 short:flex-1 short:flex-nowrap short:overflow-x-auto">
+        <div className="mt-2 flex flex-wrap items-center gap-2 pb-1 [@media(max-height:45rem)]:mt-1 [@media(max-height:45rem)]:pb-0 short:mt-0! short:min-w-0 short:flex-1">
           {!isOnline && ranked.isAvailable && (ranked.phase === 'preparing'
             ? <span className={toolClass + ' max-sm:px-2'}><Loader2 size={16} className="animate-spin" aria-hidden="true" /><span>Conferindo<span className="max-2xl:sr-only"> o ranking</span>…</span></span>
             : ranked.isOn

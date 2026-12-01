@@ -1,3 +1,4 @@
+import { GUIDE_SHADOW_RANGES as R } from './ranges';
 import { DEFAULT_APPEARANCE, DEFAULT_EFFECTS, DEFAULT_GUIDE, DEFAULT_GUIDE_SHADOW, DEFAULT_STRINGS } from './defaults';
 import {
   BACKGROUND_STYLES, EFFECT_INTENSITIES, FONT_PACKS, GAMEPLAY_CONTRASTS, GUIDE_CHORD_COVERS, GUIDE_COLORS, GUIDE_EASINGS, GUIDE_SHAPES, GUIDE_STYLES, LINE_STYLES, NOTE_SIZES, NOTE_STYLES, STRING_SCHEMES,
@@ -61,27 +62,27 @@ const validateGuideShadow = (raw: unknown): GuideShadowSettings => {
   const input = isRecord(raw) ? raw : {};
   const d = DEFAULT_GUIDE_SHADOW;
   return {
-    opacity: inSteps(input.opacity, 20, 100, 5, d.opacity),
+    opacity: inSteps(input.opacity, R.opacity.min, R.opacity.max, R.opacity.step, d.opacity),
     color: oneOf(input.color, GUIDE_COLORS, d.color),
-    width: inSteps(input.width, 80, 180, 5, d.width),
-    height: inSteps(input.height, 80, 180, 5, d.height),
-    blur: inSteps(input.blur, 0, 100, 5, d.blur),
-    offsetX: inSteps(input.offsetX, -50, 50, 5, d.offsetX),
-    offsetY: inSteps(input.offsetY, -50, 50, 5, d.offsetY),
+    width: inSteps(input.width, R.width.min, R.width.max, R.width.step, d.width),
+    height: inSteps(input.height, R.height.min, R.height.max, R.height.step, d.height),
+    blur: inSteps(input.blur, R.blur.min, R.blur.max, R.blur.step, d.blur),
+    offsetX: inSteps(input.offsetX, R.offsetX.min, R.offsetX.max, R.offsetX.step, d.offsetX),
+    offsetY: inSteps(input.offsetY, R.offsetY.min, R.offsetY.max, R.offsetY.step, d.offsetY),
     shape: oneOf(input.shape, GUIDE_SHAPES, d.shape),
     outline: bool(input.outline, d.outline),
-    outlineWidth: inSteps(input.outlineWidth, 1, 6, 1, d.outlineWidth),
+    outlineWidth: inSteps(input.outlineWidth, R.outlineWidth.min, R.outlineWidth.max, R.outlineWidth.step, d.outlineWidth),
     outlineColor: oneOf(input.outlineColor, GUIDE_COLORS, d.outlineColor),
     trail: bool(input.trail, d.trail),
-    trailLength: inSteps(input.trailLength, 20, 100, 10, d.trailLength),
-    trailOpacity: inSteps(input.trailOpacity, 10, 100, 10, d.trailOpacity),
+    trailLength: inSteps(input.trailLength, R.trailLength.min, R.trailLength.max, R.trailLength.step, d.trailLength),
+    trailOpacity: inSteps(input.trailOpacity, R.trailOpacity.min, R.trailOpacity.max, R.trailOpacity.step, d.trailOpacity),
     pulse: bool(input.pulse, d.pulse),
-    pulseStrength: inSteps(input.pulseStrength, 10, 100, 10, d.pulseStrength),
-    hopMs: inSteps(input.hopMs, 100, 600, 50, d.hopMs),
+    pulseStrength: inSteps(input.pulseStrength, R.pulseStrength.min, R.pulseStrength.max, R.pulseStrength.step, d.pulseStrength),
+    hopMs: inSteps(input.hopMs, R.hopMs.min, R.hopMs.max, R.hopMs.step, d.hopMs),
     easing: oneOf(input.easing, GUIDE_EASINGS, d.easing),
     chordCover: oneOf(input.chordCover, GUIDE_CHORD_COVERS, d.chordCover),
     showNext: bool(input.showNext, d.showNext),
-    glow: inSteps(input.glow, 0, 100, 10, d.glow),
+    glow: inSteps(input.glow, R.glow.min, R.glow.max, R.glow.step, d.glow),
     preserveNote: bool(input.preserveNote, d.preserveNote)
   };
 };

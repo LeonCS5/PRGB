@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { Check, RotateCcw } from 'lucide-react';
+import React from 'react';
+import { Check } from 'lucide-react';
+import { STRING_RANGES } from '../../appearance/ranges';
 import { ORIGINAL_PREVIEW, THEMES } from '../../appearance/themes';
 import type { AppearanceSettings, StringScheme, ThemeId } from '../../appearance/types';
 import type { AppearancePatch } from '../../appearance/useAppearance';
 import { STRING_SCHEME_COLORS } from '../gameplayPalette';
-import { OptionGroup, RangeField, SwitchField } from './controls';
+import { ConfirmReset, OptionGroup, RangeField, SwitchField } from './controls';
 import { TechniqueLegend } from './TechniqueLegend';
 import {
   BACKGROUND_OPTIONS, CONTRAST_OPTIONS, EFFECT_ITEMS, FONT_OPTIONS, INTENSITY_OPTIONS, LINE_OPTIONS, NOTE_OPTIONS, NOTE_SIZE_OPTIONS,
@@ -30,7 +31,6 @@ export interface ThemesSectionProps extends SectionProps {
 }
 
 export const ThemesSection: React.FC<ThemesSectionProps> = ({ settings, customized, onPreset, onReset }) => {
-  const [confirming, setConfirming] = useState(false);
   const activeName = THEMES.find((theme) => theme.id === settings.presetId)?.name;
   return (
     <div className="space-y-5">
@@ -66,20 +66,7 @@ export const ThemesSection: React.FC<ThemesSectionProps> = ({ settings, customiz
           : <>Tema {activeName} sem alterações.</>}
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        {confirming ? (
-          <>
-            <span className="text-sm text-ink-200">Voltar tudo ao PRGB Original?</span>
-            <button type="button" onClick={() => { onReset(); setConfirming(false); }}
-              className="min-h-11 cursor-pointer rounded-xl bg-amp-400 px-4 text-sm font-bold text-ink-950 hover:bg-amp-300">Sim, restaurar</button>
-            <button type="button" onClick={() => setConfirming(false)}
-              className="min-h-11 cursor-pointer rounded-xl border border-ink-600 px-4 text-sm font-semibold text-ink-100 hover:bg-ink-800">Cancelar</button>
-          </>
-        ) : (
-          <button type="button" onClick={() => setConfirming(true)}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-ink-600 px-4 text-sm font-semibold text-ink-100 hover:bg-ink-800">
-            <RotateCcw size={16} aria-hidden="true" />Restaurar padrões
-          </button>
-        )}
+        <ConfirmReset triggerLabel="Restaurar padrões" question="Voltar tudo ao PRGB Original?" onConfirm={onReset} />
       </div>
       <p className="text-xs leading-5 text-ink-300">Suas escolhas ficam salvas só neste navegador. Nada é enviado a lugar nenhum.</p>
     </div>
@@ -158,11 +145,11 @@ export const NotesSection: React.FC<SectionProps & { originalStrings: readonly s
       <OptionGroup legend="Contraste do fundo da pista" name="appearance-contrast" options={CONTRAST_OPTIONS} value={strings.contrast}
         onChange={(contrast) => onChange({ strings: { contrast } })} columns="grid-cols-3" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <RangeField id="appearance-intensity" label="Intensidade das cores" value={strings.intensity} min={40} max={100}
+        <RangeField id="appearance-intensity" label="Intensidade das cores" value={strings.intensity} {...STRING_RANGES.intensity}
           onChange={(intensity) => onChange({ strings: { intensity } })} />
-        <RangeField id="appearance-lane-opacity" label="Opacidade das pistas" value={strings.laneOpacity} min={30} max={100}
+        <RangeField id="appearance-lane-opacity" label="Opacidade das pistas" value={strings.laneOpacity} {...STRING_RANGES.laneOpacity}
           onChange={(laneOpacity) => onChange({ strings: { laneOpacity } })} />
-        <RangeField id="appearance-glow" label="Brilho das cordas" value={strings.glow} min={0} max={100}
+        <RangeField id="appearance-glow" label="Brilho das cordas" value={strings.glow} {...STRING_RANGES.glow}
           hint="Zero é o visual original, sem brilho." onChange={(glow) => onChange({ strings: { glow } })} />
       </div>
     </div>

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { ChevronDown, RotateCcw } from 'lucide-react';
+import React from 'react';
+import { ChevronDown } from 'lucide-react';
 import { DEFAULT_GUIDE } from '../../appearance/defaults';
 import { GUIDE_PRESETS, getGuidePreset, matchGuidePreset, type GuidePresetId } from '../../appearance/guidePresets';
+import { GUIDE_SHADOW_RANGES } from '../../appearance/ranges';
 import type { GuideColor, GuideShadowSettings } from '../../appearance/types';
-import { OptionGroup, RangeField, SwitchField } from './controls';
+import { ConfirmReset, OptionGroup, RangeField, SwitchField } from './controls';
 import {
   GUIDE_COLOR_OPTIONS, GUIDE_COVER_OPTIONS, GUIDE_EASING_OPTIONS, GUIDE_SHAPE_OPTIONS, GUIDE_STYLE_OPTIONS, INTENSITY_OPTIONS, type Option
 } from './options';
@@ -52,7 +53,6 @@ type ShadowPatch = Partial<GuideShadowSettings>;
 
 export const GuideSection: React.FC<SectionProps> = ({ settings, onChange }) => {
   const { guide } = settings;
-  const [confirming, setConfirming] = useState(false);
   const setShadow = (shadow: ShadowPatch) => onChange({ guide: { shadow } });
   const active = matchGuidePreset(guide);
   const summaries = guideSummaries(guide);
@@ -105,19 +105,19 @@ export const GuideSection: React.FC<SectionProps> = ({ settings, onChange }) => 
               )}
               <ColorField legend="Cor" name="appearance-guide-color" value={shadow.color} onChange={(color) => setShadow({ color })} />
               <div className="grid gap-4 sm:grid-cols-2">
-                <RangeField id="appearance-guide-opacity" label="Opacidade" value={shadow.opacity} min={20} max={100} step={5}
+                <RangeField id="appearance-guide-opacity" label="Opacidade" value={shadow.opacity} {...GUIDE_SHADOW_RANGES.opacity}
                   hint="Quanto mais alta, mais escura e presente." onChange={(opacity) => setShadow({ opacity })} />
                 {!hologram && (
-                  <RangeField id="appearance-guide-blur" label="Suavidade das bordas" value={shadow.blur} min={0} max={100} step={5}
+                  <RangeField id="appearance-guide-blur" label="Suavidade das bordas" value={shadow.blur} {...GUIDE_SHADOW_RANGES.blur}
                     hint="Zero é borda seca." onChange={(blur) => setShadow({ blur })} />
                 )}
-                <RangeField id="appearance-guide-width" label="Largura" value={shadow.width} min={80} max={180} step={5}
+                <RangeField id="appearance-guide-width" label="Largura" value={shadow.width} {...GUIDE_SHADOW_RANGES.width}
                   hint="100% é do tamanho da nota." onChange={(width) => setShadow({ width })} />
-                <RangeField id="appearance-guide-height" label="Altura" value={shadow.height} min={80} max={180} step={5}
+                <RangeField id="appearance-guide-height" label="Altura" value={shadow.height} {...GUIDE_SHADOW_RANGES.height}
                   onChange={(height) => setShadow({ height })} />
-                <RangeField id="appearance-guide-offset-x" label="Deslocamento horizontal" value={shadow.offsetX} min={-50} max={50} step={5}
+                <RangeField id="appearance-guide-offset-x" label="Deslocamento horizontal" value={shadow.offsetX} {...GUIDE_SHADOW_RANGES.offsetX}
                   hint="Positivo empurra para a direita." onChange={(offsetX) => setShadow({ offsetX })} />
-                <RangeField id="appearance-guide-offset-y" label="Deslocamento vertical" value={shadow.offsetY} min={-50} max={50} step={5}
+                <RangeField id="appearance-guide-offset-y" label="Deslocamento vertical" value={shadow.offsetY} {...GUIDE_SHADOW_RANGES.offsetY}
                   hint="Positivo empurra para baixo." onChange={(offsetY) => setShadow({ offsetY })} />
               </div>
             </Group>
@@ -128,7 +128,7 @@ export const GuideSection: React.FC<SectionProps> = ({ settings, onChange }) => 
                   checked={shadow.outline} onChange={(outline) => setShadow({ outline })} />
                 {shadow.outline && (
                   <>
-                    <RangeField id="appearance-guide-outline-width" label="Espessura" value={shadow.outlineWidth} min={1} max={6} step={1} unit=" px"
+                    <RangeField id="appearance-guide-outline-width" label="Espessura" value={shadow.outlineWidth} {...GUIDE_SHADOW_RANGES.outlineWidth} unit=" px"
                       onChange={(outlineWidth) => setShadow({ outlineWidth })} />
                     <ColorField legend="Cor do contorno" name="appearance-guide-outline-color" value={shadow.outlineColor} onChange={(outlineColor) => setShadow({ outlineColor })} />
                   </>
@@ -141,16 +141,16 @@ export const GuideSection: React.FC<SectionProps> = ({ settings, onChange }) => 
                 checked={shadow.trail} onChange={(trail) => setShadow({ trail })} />
               {shadow.trail && (
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <RangeField id="appearance-guide-trail-length" label="Comprimento" value={shadow.trailLength} min={20} max={100} step={10}
+                  <RangeField id="appearance-guide-trail-length" label="Comprimento" value={shadow.trailLength} {...GUIDE_SHADOW_RANGES.trailLength}
                     onChange={(trailLength) => setShadow({ trailLength })} />
-                  <RangeField id="appearance-guide-trail-opacity" label="Opacidade do rastro" value={shadow.trailOpacity} min={10} max={100} step={10}
+                  <RangeField id="appearance-guide-trail-opacity" label="Opacidade do rastro" value={shadow.trailOpacity} {...GUIDE_SHADOW_RANGES.trailOpacity}
                     onChange={(trailOpacity) => setShadow({ trailOpacity })} />
                 </div>
               )}
             </Group>
 
             <Group title="Movimento" summary={summaries.motion}>
-              <RangeField id="appearance-guide-hop" label="Antecedência do salto" value={shadow.hopMs} min={100} max={600} step={50} unit=" ms"
+              <RangeField id="appearance-guide-hop" label="Antecedência do salto" value={shadow.hopMs} {...GUIDE_SHADOW_RANGES.hopMs} unit=" ms"
                 hint="Quanto tempo antes da nota a sombra começa a saltar. Com movimento reduzido ela só troca de lugar."
                 onChange={(hopMs) => setShadow({ hopMs })} />
               <OptionGroup legend="Jeito do salto" name="appearance-guide-easing" options={GUIDE_EASING_OPTIONS} value={shadow.easing}
@@ -158,7 +158,7 @@ export const GuideSection: React.FC<SectionProps> = ({ settings, onChange }) => 
               <SwitchField id="appearance-guide-pulse" label="Pulso ao tocar" hint="A sombra incha por um instante quando chega a hora da nota."
                 checked={shadow.pulse} onChange={(pulse) => setShadow({ pulse })} />
               {shadow.pulse && (
-                <RangeField id="appearance-guide-pulse-strength" label="Força do pulso" value={shadow.pulseStrength} min={10} max={100} step={10}
+                <RangeField id="appearance-guide-pulse-strength" label="Força do pulso" value={shadow.pulseStrength} {...GUIDE_SHADOW_RANGES.pulseStrength}
                   onChange={(pulseStrength) => setShadow({ pulseStrength })} />
               )}
             </Group>
@@ -172,27 +172,15 @@ export const GuideSection: React.FC<SectionProps> = ({ settings, onChange }) => 
 
             {hologram && (
               <Group title="Holograma" summary={`brilho ${summaries.glow}`}>
-                <RangeField id="appearance-guide-glow" label="Brilho" value={shadow.glow} min={0} max={100} step={10}
+                <RangeField id="appearance-guide-glow" label="Brilho" value={shadow.glow} {...GUIDE_SHADOW_RANGES.glow}
                   hint="O quanto o halo se espalha. Só vale para o estilo Holograma." onChange={(glow) => setShadow({ glow })} />
               </Group>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {confirming ? (
-              <>
-                <span className="text-sm text-ink-200">Voltar a sombra ao padrão?</span>
-                <button type="button" onClick={() => { onChange({ guide: { style: DEFAULT_GUIDE.style, intensity: DEFAULT_GUIDE.intensity, shadow: { ...DEFAULT_GUIDE.shadow } } }); setConfirming(false); }}
-                  className="min-h-11 cursor-pointer rounded-xl bg-amp-400 px-4 text-sm font-bold text-ink-950 hover:bg-amp-300">Sim, restaurar</button>
-                <button type="button" onClick={() => setConfirming(false)}
-                  className="min-h-11 cursor-pointer rounded-xl border border-ink-600 px-4 text-sm font-semibold text-ink-100 hover:bg-ink-800">Cancelar</button>
-              </>
-            ) : (
-              <button type="button" onClick={() => setConfirming(true)}
-                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-ink-600 px-4 text-sm font-semibold text-ink-100 hover:bg-ink-800">
-                <RotateCcw size={16} aria-hidden="true" />Restaurar sombra
-              </button>
-            )}
+            <ConfirmReset triggerLabel="Restaurar sombra" question="Voltar a sombra ao padrão?"
+              onConfirm={() => onChange({ guide: { style: DEFAULT_GUIDE.style, intensity: DEFAULT_GUIDE.intensity, shadow: { ...DEFAULT_GUIDE.shadow } } })} />
           </div>
         </>
       )}
