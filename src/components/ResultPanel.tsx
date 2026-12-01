@@ -38,7 +38,7 @@ const PersonalBestBanner: React.FC<{ summary: RunSummary; score: number }> = ({ 
   if (summary.laps > 1 || summary.jumped || summary.speedChanged) {
     return (
       <div className="mt-4 text-xs text-ink-300">
-        <p>{summary.laps > 1 ? `Modo treino, ${summary.laps} voltas: não conta como recorde.` : summary.jumped ? 'Jogada com saltos não conta como recorde.' : 'Trocar a velocidade no meio da música não conta como recorde.'}</p>
+        <p>{summary.laps > 1 ? `Modo treino, ${summary.laps} voltas: não conta como recorde.` : summary.jumped ? 'Jogada com saltos não conta como recorde.' : 'Trocar a velocidade no meio da música ou usar o modo esperar não conta como recorde.'}</p>
         {outcome?.previous && <p className="mt-1">Seu recorde{speedNote}: <span className="font-mono text-ink-100">{formatPoints(outcome.previous.score)}</span></p>}
       </div>
     );

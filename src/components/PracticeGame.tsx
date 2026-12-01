@@ -17,6 +17,7 @@ import {
   Repeat,
   SkipForward,
   Palette,
+  Hourglass,
   X
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
@@ -76,6 +77,7 @@ import type { GuidedDetector } from '../services/detection/guidedDetector';
 import { useAudioSession } from '../context/AudioSessionContext';
 import { DEFAULT_PLAYER_NAMES, type GamePart, type PersonalBestOutcome, type RankedStart, type RunSummary, type SessionRunProps } from '../context/gameSession';
 import { setBackGuard } from '../context/backGuard';
+import { waitHoldMs } from './waitMode';
 import { useRanking } from '../context/ranking';
 import type { RankedPhase } from '../context/rankedRun';
 import { useRankedRun } from '../context/useRankedRun';
@@ -305,6 +307,9 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const [metronomeEnabled, setMetronomeEnabled] = useState(startSettings.metronome);
   // Training mode loops an exercise for as long as the player wants: each lap starts as the last one ends
   const [isTraining, setIsTraining] = useState(startSettings.training);
+  // Wait mode: the song holds on each note until it is played right (solo only; a run that waited never counts for records)
+  const [waitForNote, setWaitForNote] = useState(false);
+  const [isHeld, setIsHeld] = useState(false);
   const queueId = session?.queue.id ?? null;
   useEffect(() => {
     if (queueId !== null) saveSessionSettings(queueId, { speed, metronome: metronomeEnabled, synth: synthAudioEnabled, training: isTraining, zoom });
@@ -330,6 +335,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const runStartedRef = useRef(devPreset !== null);
   const integrityRef = useRef({ jumped: false, speedChanged: false });
   const runFinishedRef = useRef(false);
+  const heldRef = useRef(false);
   const playedMsRef = useRef(0);
   const [runSummary, setRunSummary] = useState<RunSummary | null>(null);
   const [legendSeen, setLegendSeen] = useState(() => isLegendSeen());
@@ -975,6 +981,23 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     // The guard covers frames that run before the pause at the end is committed
     if ((isPlaying || startsNow) && !runFinishedRef.current) {
       let next = Math.min(positionRef.current + delta, durationMs);
+      let held = false;
+      if (waitForNote && !online && next > positionRef.current) {
+        const shiftMs = audioEngine.getLatencyCompensationMs() * speed;
+        const limit = waitHoldMs(positionRef.current, next, shiftMs,
+          lanes.map((lane, laneIndex) => ({ notes: lane.part.tab.notes, states: noteStatesRef.current[laneIndex] })),
+          (note) => judgeNote(note, -Infinity, null) === 'miss');
+        if (limit < next) {
+          next = limit;
+          held = true;
+          integrityRef.current.speedChanged = true;
+        }
+      }
+      if (held !== heldRef.current) {
+        heldRef.current = held;
+        setIsHeld(held);
+        if (held) cancelPendingSynth();
+      }
       if (isTraining && !online && next >= durationMs - HIT_EARLY_MS) {
         next -= durationMs;
         startNextLap(next);
@@ -993,8 +1016,10 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       // Real time actually played: not paused, not the count-in (position still negative), not a hidden tab
       if (positionRef.current >= 0) playedMsRef.current += Math.min(elapsed, MAX_FRAME_GAP_MS);
       commitClock(next);
-      scheduleSynth();
-      if (metronomeEnabled) metronome.update(next);
+      if (!held) {
+        scheduleSynth();
+        if (metronomeEnabled) metronome.update(next);
+      }
       if (next < 0) countIn.update(next);
       if (next >= endMs) {
         setIsPlaying(false);
@@ -1382,6 +1407,10 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
             disabled={!!runSummary} onClick={openAppearance} className="sm:ml-1" />
           <GameMoreSheet>{(close) => <>
             <ToolGroup label="Prática">
+              {!isOnline && (
+                <ToolButton label="Esperar a nota" title="A música para até você tocar a nota certa" icon={<Hourglass size={16} />} pressed={waitForNote}
+                  onClick={() => { setWaitForNote(!waitForNote); if (waitForNote) setIsHeld(false); }} />
+              )}
               <ToolButton label="Metrônomo" icon={<Clock size={16} />} pressed={metronomeEnabled} shortcut="metronome" onClick={() => setMetronomeEnabled(!metronomeEnabled)} />
               <ToolButton label="Som das notas" title={`Ouvir as notas da tab (${SHORTCUT_KEYS.notes})`} icon={synthAudioEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />} pressed={synthAudioEnabled} tone="signal" shortcut="notes"
                 onClick={() => setSynthAudioEnabled(!synthAudioEnabled)} />
@@ -1398,6 +1427,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
             </ToolGroup>
           </>}</GameMoreSheet>
         </div>
+        {waitForNote && !isOnline && <p role="status" className="text-xs leading-5 text-signal-200">{isHeld ? 'Esperando você tocar a nota certa…' : 'Modo esperar: a música para em cada nota até você acertar. Não conta como recorde.'}</p>}
         {isTraining && <p id={trainingHelpId} className="text-xs leading-5 text-signal-200">O exercício recomeça sozinho. Desligue o modo treino para terminar no fim desta volta. Não conta como recorde.</p>}
         {!isOnline && ranked.isAvailable && (
           <div id={rankedHelpId} role="status" aria-live="polite" className="text-xs leading-5">
