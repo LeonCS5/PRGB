@@ -1,5 +1,5 @@
-import React from 'react';
-import { Check } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Check, RotateCcw } from 'lucide-react';
 import type { Option } from './options';
 
 const ring = 'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-signal-400';
@@ -83,3 +83,48 @@ export const SwitchField: React.FC<SwitchFieldProps> = ({ id, label, hint, check
     </span>
   </label>
 );
+
+export interface ConfirmResetProps {
+  triggerLabel: string; // the button that asks, e.g. "Restaurar padrões"
+  question: string; // what the confirmation says, e.g. "Voltar tudo ao PRGB Original?"
+  onConfirm: () => void;
+}
+
+// An inline confirmation, not a modal: the button that asked gives way to a question with "Sim, restaurar" and
+// "Cancelar". Focus goes to the safe answer ("Cancelar") when it opens and back to the asking button when it closes
+// (the button is a new element each time, so without this focus would fall to the page); Esc cancels.
+export const ConfirmReset: React.FC<ConfirmResetProps> = ({ triggerLabel, question, onConfirm }) => {
+  const [confirming, setConfirming] = useState(false);
+  const questionId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const hasAsked = useRef(false);
+
+  useEffect(() => {
+    if (confirming) {
+      hasAsked.current = true;
+      cancelRef.current?.focus();
+    } else if (hasAsked.current) {
+      triggerRef.current?.focus();
+    }
+  }, [confirming]);
+
+  if (!confirming) {
+    return (
+      <button ref={triggerRef} type="button" onClick={() => setConfirming(true)}
+        className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-ink-600 px-4 text-sm font-semibold text-ink-100 hover:bg-ink-800">
+        <RotateCcw size={16} aria-hidden="true" />{triggerLabel}
+      </button>
+    );
+  }
+  return (
+    <div role="alertdialog" aria-labelledby={questionId} onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setConfirming(false); } }}
+      className="flex flex-wrap items-center gap-3">
+      <span id={questionId} className="text-sm text-ink-200">{question}</span>
+      <button type="button" onClick={() => { onConfirm(); setConfirming(false); }}
+        className="min-h-11 cursor-pointer rounded-xl bg-amp-400 px-4 text-sm font-bold text-ink-950 hover:bg-amp-300">Sim, restaurar</button>
+      <button ref={cancelRef} type="button" onClick={() => setConfirming(false)}
+        className="min-h-11 cursor-pointer rounded-xl border border-ink-600 px-4 text-sm font-semibold text-ink-100 hover:bg-ink-800">Cancelar</button>
+    </div>
+  );
+};

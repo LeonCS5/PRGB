@@ -2,7 +2,7 @@
 // JWT; the logic lives in handler.ts. Database access uses a secret key (service role, bypasses RLS). Read-only:
 // it returns a stored part and never contacts an external catalog.
 
-import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.1';
 import {
   DEFAULT_ALLOWED_ORIGINS,
   createRegisterPartHandler,

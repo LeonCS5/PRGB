@@ -4,6 +4,27 @@ O histórico detalhado, com dono e status de cada item, fica em [AGENTS.md](AGEN
 
 As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/). A **1.0.0** é a primeira versão numerada e corresponde à rodada 20 (as rodadas 1 a 19, abaixo, não têm número nem tag). Daqui para frente, MINOR (1.1.0…) traz recursos novos, PATCH (1.0.1…) traz correções e MAJOR (2.0.0) marca uma mudança que quebra dados salvos ou o uso do jogo.
 
+## [1.1.2] — 2026-11-30
+
+Resíduos da revisão, backup ensaiado e dependências.
+
+### Corrigido
+- **Aba escondida congelava o noise gate:** o gate do amp só andava com os quadros de animação, que param em aba escondida, e podia ficar fechado (guitarra muda). Agora ele abre ao esconder a aba e segue o nível por um timer de 100 ms; ao voltar, o laço normal assume. Não testado num navegador de verdade (o navegador pode limitar o timer a 1 s numa aba sem áudio; o pior caso é o gate ficar aberto, não mudo).
+- **Link de desafio de música do acervo** com o acervo desligado mostrava o cartão e "Aceitar" voltava sem avisar; agora o link é ignorado. Um `songId` absurdo (acima de 99.999.999) fazia o app pedir esse id ao provedor com uma mensagem enganosa; agora o link é recusado.
+- **Aparência:** valores padrão fora da grade dos controles (`offsetY` 6 passou a 5, o passo de `hopMs` passou a 10); quem tinha `offsetY` 6 salvo volta ao padrão 5. Faixas dos controles e da validação numa tabela só.
+- **"Sim, restaurar"** é um `alertdialog`, com o foco em "Cancelar" ao abrir e devolvido ao botão de origem ao fechar.
+- **Rodapé do jogo em janelas baixas** (até 600 px de altura): os botões secundários vão para a folha "Mais" e nada fica fora da janela (antes, de 37 a 64 elementos cortados em 1280×480 e 800×480).
+
+### Alterado
+- `backup-db.sh` usa `--remote=` (o `--db-url` sai na v4 do CLI). O backup e a restauração foram ensaiados (veja `docs/operacao.md` seção 5): o procedimento ganhou o passo de esvaziar as tabelas semeadas, e o aviso de que o dump leva `auth.sessions` e `auth.refresh_tokens`.
+- Dependências: grupo minor-and-patch (vite 8.4, oxlint 1.95, vitest 5.1.2, lucide-react 1.81, pglite 0.6…) e **TypeScript 7.0.2**.
+- Workflow **Uptime** carrega o site a cada 30 minutos (rede de segurança básica; não cobre o Supabase).
+
+### Conhecido
+- A legenda da 1ª partida continua sobre a corda 6: tirá-la de cima da pista a fazia mudar a altura dela ao fechar, o que vai contra o começo da música sem saltos.
+- A chave `anon` legada do Supabase continua ativa; revogar depende de testar o site publicado.
+- O histórico de migrations do Supabase continua desalinhado (todos os objetos existem; falta o `migration repair`, que pede o seu OK).
+
 ## [1.1.1] — 2026-11-29
 
 Atraso do som no monitor: o painel de Áudio passa a explicar e a medir.

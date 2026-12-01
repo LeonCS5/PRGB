@@ -6,7 +6,9 @@ export interface GameMoreSheetProps {
   children: (close: () => void) => React.ReactNode;
 }
 
-const DESKTOP_QUERY = '(min-width: 40rem)';
+// The toolbar fits in one line only on a window that is wide enough and not short (the `short` variant of index.css is
+// max-height 37.5rem): below either, the secondary buttons go into the "Mais" sheet instead of scrolling sideways
+const DESKTOP_QUERY = '(min-width: 40rem) and (min-height: 37.51rem)';
 
 export const GameMoreSheet: React.FC<GameMoreSheetProps> = ({ children }) => {
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia(DESKTOP_QUERY).matches);

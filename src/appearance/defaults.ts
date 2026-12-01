@@ -11,7 +11,7 @@ export const DEFAULT_EFFECTS: EffectSettings = {
 
 // "Destaque": a dark body bigger than the note, sitting behind it with a visible rim around
 export const DEFAULT_GUIDE_SHADOW: GuideShadowSettings = {
-  opacity: 80, color: 'auto', width: 140, height: 140, blur: 30, offsetX: 0, offsetY: 6, shape: 'capsule',
+  opacity: 80, color: 'auto', width: 140, height: 140, blur: 30, offsetX: 0, offsetY: 5, shape: 'capsule',
   outline: true, outlineWidth: 2, outlineColor: 'auto', trail: true, trailLength: 60, trailOpacity: 50,
   pulse: true, pulseStrength: 50, hopMs: 280, easing: 'smooth', chordCover: 'between', showNext: false, glow: 60, preserveNote: true
 };

@@ -61,7 +61,7 @@ src/
 │   ├── legal.ts                     # Cópia legal (LGPD): Política de Privacidade, Termos, LEGAL_VERSION
 │   └── songs/                       # Repertório próprio (domínio público): catálogo em index.ts (catalog-classic, catalog-folk, catalog-originals), uma peça por arquivo, carga lazy
 │
-├── appearance/                      # Aparência: tipos, padrões, validação, temas, presets, hook e script de boot (apply, bootScript, defaults, presets, themes, types, useAppearance, useGamePalette, validate; docs/aparencia.md) (também guidePresets: predefinições da sombra-guia)
+├── appearance/                      # Aparência: tipos, padrões, validação, temas, presets, hook e script de boot (apply, bootScript, defaults, presets, ranges, themes, types, useAppearance, useGamePalette, validate; docs/aparencia.md) (também guidePresets: predefinições da sombra-guia)
 │
 ├── context/
 │   ├── AudioSessionContext.tsx      # AudioEngine, PRGB Amp, device/canal, erros; pitch via useLatestPitch

@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CHALLENGE_PARAM,
+  MAX_ACERVO_SONG_ID,
   buildChallengeUrl,
   challengeShareText,
   decodeChallenge,
@@ -75,12 +76,12 @@ describe('encodeChallenge and decodeChallenge', () => {
     // Latin-1 letters take 2 bytes in UTF-8, the most a character of a valid nickname can take
     const longestNickname = 'Ç'.repeat(20);
     const huge = challenge({
-      songId: Number.MAX_SAFE_INTEGER, title: emoji, artist: emoji, trackName: emoji, nickname: longestNickname
+      songId: MAX_ACERVO_SONG_ID, title: emoji, artist: emoji, trackName: emoji, nickname: longestNickname
     });
     const code = encodeChallenge(huge);
     expect(code.length).toBeLessThanOrEqual(2000);
     const decoded = decodeChallenge(code);
-    expect(decoded).toMatchObject({ songId: Number.MAX_SAFE_INTEGER, score: 123456, nickname: longestNickname });
+    expect(decoded).toMatchObject({ songId: MAX_ACERVO_SONG_ID, score: 123456, nickname: longestNickname });
     // Shortened to fit, never emptied
     const titleLength = Array.from(decoded?.title ?? '').length;
     expect(titleLength).toBeGreaterThan(0);
@@ -127,7 +128,7 @@ describe('decodeChallenge strictness', () => {
     }
     // Valid content, but a code longer than 2000 characters is refused before decoding
     const giant = codeFor(JSON.stringify(tuple({
-      1: Number.MAX_SAFE_INTEGER, 3: '🎸'.repeat(120), 4: '🎸'.repeat(120), 5: '🎸'.repeat(120), 8: 'Ç'.repeat(20)
+      1: MAX_ACERVO_SONG_ID, 3: '🎸'.repeat(120), 4: '🎸'.repeat(120), 5: '🎸'.repeat(120), 8: 'Ç'.repeat(20)
     })));
     expect(giant.length).toBeGreaterThan(2000);
     expect(decodeChallenge(giant)).toBeNull();
@@ -261,6 +262,8 @@ describe('decodeChallenge strictness', () => {
 });
 
 describe('links', () => {
+  afterEach(() => { vi.unstubAllEnvs(); });
+
   it('builds a clean link that reads back to the same challenge', () => {
     const url = buildChallengeUrl('https://prgb.vercel.app/jogar?musica=1&x=2#topo', challenge());
     expect(url).toBe(`https://prgb.vercel.app/jogar?${CHALLENGE_PARAM}=${encodeChallenge(challenge())}`);
@@ -272,6 +275,27 @@ describe('links', () => {
     const code = encodeChallenge(challenge());
     expect(readChallengeFromSearch(`desafio=${code}`)).toEqual(challenge());
     expect(readChallengeFromSearch(`?utm=zap&desafio=${code}&x=1`)).toEqual(challenge());
+  });
+
+  it('drops a challenge of a downloaded song when the external catalog is off, and only that one', () => {
+    vi.stubEnv('VITE_ACERVO_ENABLED', 'false');
+    const search = (songId: number) => `?desafio=${encodeChallenge(challenge({ songId, partId: 0 }))}`;
+    expect(readChallengeFromSearch(search(123))).toBeNull();
+    expect(readChallengeFromSearch(search(-1))?.songId).toBe(-1);
+    expect(readChallengeFromSearch(search(-200010))?.songId).toBe(-200010);
+    expect(readChallengeFromSearch(search(-1000))?.songId).toBe(-1000);
+    vi.stubEnv('VITE_ACERVO_ENABLED', 'true');
+    expect(readChallengeFromSearch(search(123))?.songId).toBe(123);
+  });
+
+  it('refuses a song id that is no real id, so a link cannot send the app to the provider with it', () => {
+    for (const songId of [MAX_ACERVO_SONG_ID + 1, 9e15, Number.MAX_SAFE_INTEGER]) {
+      expect(() => encodeChallenge(challenge({ songId })), String(songId)).toThrow(RangeError);
+      const tuple = [1, songId, 0, 't', 'a', 'n', 1, 1, null];
+      const code = btoa(JSON.stringify(tuple)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      expect(readChallengeFromSearch(`?desafio=${code}`), String(songId)).toBeNull();
+    }
+    expect(encodeChallenge(challenge({ songId: MAX_ACERVO_SONG_ID }))).toMatch(/^[A-Za-z0-9_-]+$/);
   });
 
   it('ignores missing, empty, repeated or broken params', () => {
