@@ -13,9 +13,13 @@ export class TabsFormatError extends Error {
   }
 }
 
-/** The meta `image` goes straight into the CDN path: only a plain token, never a path or a query. */
+/**
+ * The meta `image` goes straight into the CDN path: only a plain token, never a path or a query. The source now
+ * sends tokens made of dot-separated parts (`ta.tpdxgo.n0000000000.xxxx`), so a dot is allowed between parts, but
+ * never leading, trailing or doubled: `.`, `..` and `a..b` stay out.
+ */
 export const isSafeImageSegment = (image: unknown): image is string =>
-  typeof image === 'string' && /^[A-Za-z0-9_-]+$/.test(image);
+  typeof image === 'string' && /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.test(image);
 
 export interface SongMeta {
   songId: number;

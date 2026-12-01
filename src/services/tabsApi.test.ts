@@ -307,12 +307,18 @@ describe('TabsApi network hardening', () => {
   });
 
   it('rejects a meta image that could change the CDN path', async () => {
-    for (const image of ['../x', 'a/b', 'a?b=1', 'a#b', '', 'a b', 'a%2Fb']) {
+    for (const image of ['../x', 'a/b', 'a?b=1', 'a#b', '', 'a b', 'a%2Fb', '.', '..', 'a..b', '.a', 'a.', 'a.b/c', 'a.b?c']) {
       vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ...goodMeta, image }))));
       await expect(TabsApi.getSongMeta(7)).rejects.toBeInstanceOf(TabsFormatError);
     }
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ...goodMeta, image: 'Ab-9_z' }))));
     await expect(TabsApi.getSongMeta(7)).resolves.toMatchObject({ image: 'Ab-9_z' });
+  });
+
+  it('accepts the dot-separated image token the source sends now', async () => {
+    const image = 'ta.tpdxgo.n0000000000.69Ne_CXCTvXOUGZnaF6QtO.v0-3-2-jsCyQgz8mjrOjL8m';
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ...goodMeta, image }))));
+    await expect(TabsApi.getSongMeta(7)).resolves.toMatchObject({ image });
   });
 
   it('refuses to build a tab URL from an unsafe image', async () => {
