@@ -10,7 +10,7 @@ Resíduos da revisão, backup ensaiado e dependências.
 
 ### Corrigido
 - **Aba escondida congelava o noise gate:** o gate do amp só andava com os quadros de animação, que param em aba escondida, e podia ficar fechado (guitarra muda). Agora ele abre ao esconder a aba e segue o nível por um timer de 100 ms; ao voltar, o laço normal assume. Não testado num navegador de verdade (o navegador pode limitar o timer a 1 s numa aba sem áudio; o pior caso é o gate ficar aberto, não mudo).
-- **Link de desafio de música do acervo** com o acervo desligado mostrava o cartão e "Aceitar" voltava sem avisar; agora o link é ignorado.
+- **Link de desafio de música do acervo** com o acervo desligado mostrava o cartão e "Aceitar" voltava sem avisar; agora o link é ignorado. Um `songId` absurdo (acima de 99.999.999) fazia o app pedir esse id ao provedor com uma mensagem enganosa; agora o link é recusado.
 - **Aparência:** valores padrão fora da grade dos controles (`offsetY` 6 passou a 5, o passo de `hopMs` passou a 10); quem tinha `offsetY` 6 salvo volta ao padrão 5. Faixas dos controles e da validação numa tabela só.
 - **"Sim, restaurar"** é um `alertdialog`, com o foco em "Cancelar" ao abrir e devolvido ao botão de origem ao fechar.
 - **Rodapé do jogo em janelas baixas** (até 600 px de altura): os botões secundários vão para a folha "Mais" e nada fica fora da janela (antes, de 37 a 64 elementos cortados em 1280×480 e 800×480).
