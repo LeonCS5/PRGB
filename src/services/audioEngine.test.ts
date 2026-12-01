@@ -551,6 +551,68 @@ describe('AudioEngine lifecycle', () => {
     });
   });
 
+  describe('a hidden tab', () => {
+    let visibilityListeners: Set<() => void>;
+    const page = { hidden: false, addEventListener: (_type: string, listener: () => void) => { visibilityListeners.add(listener); },
+      removeEventListener: (_type: string, listener: () => void) => { visibilityListeners.delete(listener); } };
+    const setHidden = (hidden: boolean) => {
+      page.hidden = hidden;
+      visibilityListeners.forEach((listener) => listener());
+    };
+    const feed = (signal: Float32Array | null) => contexts[0].analysers.forEach((node) => { node.signal = signal; });
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      visibilityListeners = new Set();
+      page.hidden = false;
+      vi.stubGlobal('document', page);
+    });
+    afterEach(() => { vi.useRealTimers(); });
+
+    // No animation frame ever runs in these tests (as in a hidden tab): only the timer can move the gate
+    it('opens the gate once, then keeps it following the level', async () => {
+      const engine = new AudioEngine();
+      await engine.start('usb-interface');
+      const gate = vi.spyOn(engine.getAmp() as NonNullable<ReturnType<typeof engine.getAmp>>, 'processGate');
+      setHidden(true);
+      expect(gate).toHaveBeenCalledWith(1);
+      gate.mockClear();
+      feed(sine(196, 0.3));
+      await vi.advanceTimersByTimeAsync(350);
+      expect(gate.mock.calls.length).toBeGreaterThanOrEqual(3);
+      expect(gate.mock.calls.every(([level]) => level > 0.1)).toBe(true);
+      gate.mockClear();
+      feed(null);
+      await vi.advanceTimersByTimeAsync(250);
+      expect(gate).toHaveBeenCalled();
+      expect(gate.mock.calls.every(([level]) => level < 0.001)).toBe(true);
+    });
+
+    it('hands the gate back to the frames when the tab is visible again, and when the engine stops', async () => {
+      const engine = new AudioEngine();
+      await engine.start('usb-interface');
+      const timersWhileVisible = vi.getTimerCount();
+      setHidden(true);
+      expect(vi.getTimerCount()).toBe(timersWhileVisible + 1);
+      setHidden(false);
+      expect(vi.getTimerCount()).toBe(timersWhileVisible);
+      setHidden(true);
+      await engine.stop();
+      expect(vi.getTimerCount()).toBe(0);
+      expect(visibilityListeners.size).toBe(0);
+    });
+
+    it('starts with the timer when the engine is opened in a tab that is already hidden', async () => {
+      page.hidden = true;
+      const engine = new AudioEngine();
+      await engine.start('usb-interface');
+      const gate = vi.spyOn(engine.getAmp() as NonNullable<ReturnType<typeof engine.getAmp>>, 'processGate');
+      feed(sine(196, 0.3));
+      await vi.advanceTimersByTimeAsync(250);
+      expect(gate).toHaveBeenCalled();
+    });
+  });
+
   describe('audio options', () => {
     it('asks for the chosen buffer and rate', async () => {
       const engine = new AudioEngine({ ...DEFAULT_AUDIO_OPTIONS, bufferSamples: 512 });

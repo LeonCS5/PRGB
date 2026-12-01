@@ -195,6 +195,7 @@ export class AudioEngine {
   private impulse: { name: string; bytes: ArrayBuffer } | null = null;
   private namNode: NamNode | null = null;
   private feedbackWatch: ReturnType<typeof setInterval> | null = null;
+  private hiddenGate: ReturnType<typeof setInterval> | null = null; // keeps the noise gate alive while the tab is hidden
   private hotReads = 0;
   private monitorReopenedAt = -Infinity;
   private framesSinceDetection = 0;
@@ -820,6 +821,12 @@ export class AudioEngine {
     this.cadence.reset(); // the first frame of a start is analysed
     this.loopDetection();
     this.feedbackWatch = setInterval(this.watchForFeedback, AudioEngine.FEEDBACK_WATCH_MS);
+    // A hidden tab gets no animation frames, so the loop above (which feeds the amp's gate) stops with it
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisibilityChange);
+      document.addEventListener('visibilitychange', this.onVisibilityChange);
+      this.onVisibilityChange();
+    }
     await this.openMonitor();
   }
 
@@ -877,6 +884,8 @@ export class AudioEngine {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
     }
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    this.stopHiddenGate();
 
     // Fade out before cutting the stream; an abrupt disconnect is heard as a click
     await this.closeMonitor();
@@ -1036,6 +1045,44 @@ export class AudioEngine {
     }
 
     this.animationFrameId = requestAnimationFrame(this.loopDetection);
+  };
+
+  private static readonly HIDDEN_GATE_MS = 100;
+
+  // Animation frames stop in a hidden tab, and with them the noise gate: it would stay shut (the guitar goes silent)
+  // or open for good. While hidden, open it once so the frozen state is the safe one, then keep it following the
+  // level from a timer. This is the same polling the feedback watch does; it schedules no sound.
+  private onVisibilityChange = () => {
+    if (typeof document === 'undefined') return;
+    if (document.hidden) {
+      if (this.hiddenGate !== null || !this.isRunning) return;
+      this.ampEngine?.processGate(1);
+      this.hiddenGate = setInterval(this.followGateWhileHidden, AudioEngine.HIDDEN_GATE_MS);
+    } else {
+      this.stopHiddenGate();
+    }
+  };
+
+  private stopHiddenGate(): void {
+    if (this.hiddenGate === null) return;
+    clearInterval(this.hiddenGate);
+    this.hiddenGate = null;
+  }
+
+  private followGateWhileHidden = () => {
+    if (!this.isRunning || !this.ampEngine) return;
+    let loudest = 0;
+    for (const input of this.playerInputs) {
+      input.analyser.getFloatTimeDomainData(input.buffer);
+      let sum = 0;
+      for (let i = 0; i < input.buffer.length; i++) sum += input.buffer[i];
+      const mean = sum / input.buffer.length;
+      let sumSquares = 0;
+      for (let i = 0; i < input.buffer.length; i++) sumSquares += (input.buffer[i] - mean) ** 2;
+      loudest = Math.max(loudest, Math.sqrt(sumSquares / input.buffer.length));
+    }
+    this.inputRms = loudest;
+    this.ampEngine.processGate(loudest);
   };
 
   // One analysis of the guided detector: the newest 4096 samples, with a known hum taken out like the blind path does
