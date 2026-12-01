@@ -6,6 +6,7 @@ import { clearPreferences, readPreferences } from './preferences';
 import { clearProgress, exportProgress } from '../services/progress';
 import { clearAppearance, exportAppearance } from '../appearance/useAppearance';
 import { clearLegendSeen } from './sessionSettings';
+import { clearTourSeen, hasSeenTour } from '../components/tourSteps';
 import { deleteTestRecordings } from '../services/testRecording/storage';
 
 export const LOCAL_DATA_FILE_NAME = 'prgb-dados-locais.json';
@@ -17,7 +18,8 @@ export const buildLocalDataExport = (): string => {
     description: 'Preferências, apelido local, preferências de aparência (tema, estilo das notas e efeitos), recordes pessoais, histórico de jogadas e progresso (estrelas, palhetas e dias de ensaio) guardados neste navegador.',
     preferences: readPreferences(),
     appearance: exportAppearance(),
-    progress: exportProgress()
+    progress: exportProgress(),
+    guideSeen: hasSeenTour()
   }, null, 2);
 };
 
@@ -30,6 +32,7 @@ export const clearLocalData = (): void => {
   // Also puts the <html> attributes and theme variables back to the default, so it holds even without the reload
   clearAppearance();
   clearLegendSeen();
+  clearTourSeen();
   // The test recording ("Gravar teste") lives in IndexedDB, outside localStorage; it is asked for here and ends on its own
   void deleteTestRecordings();
 };

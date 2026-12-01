@@ -48,6 +48,14 @@ afterEach(() => {
 // buildLocalDataExport
 // ---------------------------------------------------------------------------
 describe('buildLocalDataExport', () => {
+  it('records whether the first-visit guide was seen, and erasing brings it back', () => {
+    expect((JSON.parse(buildLocalDataExport()) as { guideSeen: boolean }).guideSeen).toBe(false);
+    ls.setItem('prgb:tour:v1', 'seen');
+    expect((JSON.parse(buildLocalDataExport()) as { guideSeen: boolean }).guideSeen).toBe(true);
+    clearLocalData();
+    expect(ls.getItem('prgb:tour:v1')).toBeNull();
+  });
+
   it('returns a valid JSON string', () => {
     expect(() => JSON.parse(buildLocalDataExport())).not.toThrow();
   });

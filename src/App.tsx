@@ -30,6 +30,7 @@ import {
   Wifi,
   X,
   MessageSquareWarning,
+  CircleHelp,
   Timer,
   type LucideIcon
 } from 'lucide-react';
@@ -58,7 +59,8 @@ import { lazyWithRetry } from './components/lazyLoad';
 import { StorageNotice } from './components/StorageNotice';
 import { TestRecorderBadge } from './components/TestRecorderBadge';
 import { LEGAL_CONTACT } from './content/legal';
-import { AppearanceButton, AudioChip, HeaderNav, ProgressButton, TabBar } from './components/SiteNav';
+import { AppearanceButton, AudioChip, GuideButton, HeaderNav, ProgressButton, TabBar } from './components/SiteNav';
+import { claimFirstVisitTour, type TourActionId } from './components/tourSteps';
 import { CategoryIcon, ExerciseLibrary, type LibraryView } from './components/ExerciseLibrary';
 import { EXERCISE_CATEGORIES, exercisePart, findExercisePart, type Exercise, type ExerciseCategoryId, type ExercisePattern } from './services/exercises';
 import { isExerciseSongId } from './services/exerciseIds';
@@ -79,6 +81,7 @@ const AmpRack = lazyWithRetry(() => import('./components/AmpRack'), (module) => 
 const LatencyTest = lazyWithRetry(() => import('./components/LatencyTest'), (module) => module.LatencyTest);
 const TestRecorderPanel = lazyWithRetry(() => import('./components/TestRecorderPanel'), (module) => module.TestRecorderPanel);
 const DuoSetupModal = lazyWithRetry(() => import('./components/DuoSetupModal'), (module) => module.DuoSetupModal);
+const WelcomeTour = lazyWithRetry(() => import('./components/WelcomeTour'), (module) => module.WelcomeTour);
 const FeedbackModal = lazyWithRetry(() => import('./components/FeedbackModal'), (module) => module.FeedbackModal);
 const RankingModals = lazyWithRetry(() => import('./components/RankingModals'), (module) => module.RankingModals);
 const AppearanceScreen = lazyWithRetry(() => import('./components/AppearanceScreen'), (module) => module.AppearanceScreen);
@@ -271,6 +274,8 @@ const AppContent: React.FC = () => {
   const [isLoadingChallenge, setIsLoadingChallenge] = useState(false);
   const [showClearedNotice, setShowClearedNotice] = useState(localDataWasCleared);
   const [challengeError, setChallengeError] = useState<string | null>(null);
+  // null: closed. selfOpened: it opened on its own (first visit), with no click behind it
+  const [tour, setTour] = useState<{ selfOpened: boolean } | null>(null);
   const songSelectionVersion = useRef(0);
   const hash = useSyncExternalStore(subscribeToHash, readHash);
   const legalRoute = useMemo(() => resolveLegalRoute(hash), [hash]);
@@ -287,6 +292,14 @@ const AppContent: React.FC = () => {
   const screen = onlineSession ? 'sala' : isFreePlayOpen ? 'play_free' : session ? 'jogo' : 'inicio';
   const isPlayScreen = screen !== 'inicio';
   const isOnScreen = isPlayScreen || isLibraryOpen || isRepertoireOpen || isAppearanceOpen || isProgressOpen || isTrailOpen || isSessionOpen;
+  const hasOtherModal = isSettingsOpen || isAmpRackOpen || isFeedbackOpen || isLatencyTestOpen || isTestRecorderOpen || isSearchOpen || isRoomModalOpen || isDuoSetupOpen
+    || entryMode !== null || isAccountOpen || leaderboardTarget !== null;
+  // Only the first render counts: the guide is for someone who just arrived, not for whoever leaves a game later
+  const tryOpenFirstVisitTour = useEffectEvent(() => {
+    const hasChallengeInUrl = new URLSearchParams(window.location.search).has(CHALLENGE_PARAM);
+    if (claimFirstVisitTour({ isLanding: !isOnScreen && !legalRoute, hasOtherModal, hasChallengeInUrl })) setTour({ selfOpened: true });
+  });
+  useEffect(() => { tryOpenFirstVisitTour(); }, []);
   const isOverLibrary = isPlayScreen && (isLibraryOpen || isRepertoireOpen || isTrailOpen || isSessionOpen);
 
   // Duo is a session mode: leaving it restores the input channel saved in the preferences
@@ -498,6 +511,30 @@ const AppContent: React.FC = () => {
     }
   };
 
+  const handleTourAction = (id: TourActionId) => {
+    setTour(null);
+    switch (id) {
+      case 'audio': void handleStartAudio(); break;
+      case 'trail': handleOpenTrail(); break;
+      case 'exercises': handleOpenLibrary(); break;
+      case 'session': handleOpenSession(); break;
+      case 'repertoire': handleOpenRepertoire(); break;
+      case 'search': handleOpenSearch(); break;
+      case 'freePlay': handleOpenFreePlay(); break;
+      case 'duo': setIsDuoSetupOpen(true); break;
+      case 'online': setIsRoomModalOpen(true); break;
+      case 'amp':
+        if (!isAudioRunning) void handleStartAudio();
+        setIsAmpRackOpen(true);
+        break;
+      case 'latency': setIsLatencyTestOpen(true); break;
+      case 'appearance': handleOpenAppearance(); break;
+      case 'progress': handleOpenProgress(); break;
+      case 'ranking': handleOpenRanking(); break;
+      case 'demo': handleLoadDemo(); break;
+    }
+  };
+
   const handleLoadDemo = () => {
     songSelectionVersion.current += 1;
     setRestoreError(null);
@@ -576,7 +613,8 @@ const AppContent: React.FC = () => {
     onRepertoire: handleOpenRepertoire,
     onSearch: isAcervoEnabled() ? handleOpenSearch : null,
     onAudio: handleOpenAudio,
-    onRanking: isRankingOn ? handleOpenRanking : null
+    onRanking: isRankingOn ? handleOpenRanking : null,
+    onGuide: () => setTour({ selfOpened: false })
   };
 
   const latencyAdjustMs = Math.round(((audioOptions.inputLatencySamples + audioOptions.outputLatencySamples) / (audioEngine.getEngineInfo()?.sampleRate ?? 48000)) * 1000);
@@ -712,6 +750,7 @@ const AppContent: React.FC = () => {
               <div className="flex items-center gap-1 lg:gap-2">
                 <span role="status" className="sr-only">Áudio {isAudioRunning ? 'conectado' : 'desconectado'}</span>
                 <AudioChip isAudioRunning={isAudioRunning} onAudio={handleOpenAudio} />
+                <GuideButton onOpen={navProps.onGuide} />
                 <ProgressButton onOpen={handleOpenProgress} />
                 <AppearanceButton onOpen={handleOpenAppearance} />
                 {isRankingOn && (
@@ -908,6 +947,7 @@ const AppContent: React.FC = () => {
                   <a href="/licencas-terceiros.md" target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">Licenças</a>
                   <a href={`mailto:${LEGAL_CONTACT.email}`} className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">Contato</a>
                 </nav>
+                <button type="button" onClick={navProps.onGuide} className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 hover:text-amp-300"><CircleHelp size={15} aria-hidden="true" /> Guia</button>
                 <button type="button" onClick={() => setIsFeedbackOpen(true)} className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 hover:text-amp-300"><MessageSquareWarning size={15} aria-hidden="true" /> Reportar problema</button>
                 <a href={supportHref} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">{supportLabel} ↗</a>
               </div>
@@ -915,6 +955,11 @@ const AppContent: React.FC = () => {
           </footer>
         </div>
       )}
+
+      <OnDemand open={tour !== null} label="o guia" onClose={() => setTour(null)}>
+        <WelcomeTour isOpen={tour !== null} selfOpened={tour?.selfOpened ?? false} rankingOn={isRankingOn} acervoOn={isAcervoEnabled()}
+          onClose={() => setTour(null)} onAction={handleTourAction} />
+      </OnDemand>
 
       <OnDemand open={isFeedbackOpen} label="o formulário" onClose={() => setIsFeedbackOpen(false)}><FeedbackModal isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} screen={screen} /></OnDemand>
 
