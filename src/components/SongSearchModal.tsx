@@ -24,8 +24,10 @@ interface SongSearchModalProps {
 
 const modeButton = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-4 text-xs font-bold transition';
 
-// Ref of the pair's track step: bring the two lists into view as they appear
+// Ref of the track step: bring the list (the two of them, for a pair) into view as it appears
 const scrollToStart = (node: HTMLElement | null) => node?.scrollIntoView({ block: 'start' });
+// Same for an error: in a short window it may appear above what is on screen
+const scrollToView = (node: HTMLElement | null) => node?.scrollIntoView({ block: 'nearest' });
 
 export const SongSearchModal: React.FC<SongSearchModalProps> = ({
   isOpen,
@@ -157,39 +159,40 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
   };
 
   // Two lists of tracks don't fit in the inner scroll area: while the pair picks, the whole dialog scrolls and
-  // the start button (with any error next to it) stays at the bottom
+  // the start button (with any error next to it) stays at the bottom. A short window (a phone on its side) has no
+  // room for an inner scroll area either: there the whole dialog always scrolls and the header takes less height
   const isDuoPicking = duoNames !== null && selectedSongMeta !== null;
   const errorNotice = error && (
-    <div>
+    <div ref={scrollToView}>
       <ErrorNotice message={error} onDismiss={() => { setError(null); setRetry(null); }}
         actionLabel="Tentar novamente" onAction={retry ?? undefined} actionDisabled={isSearching || isLoadingTab} />
     </div>
   );
 
   return (
-    <ModalFrame titleId="SongSearchModal-title" onClose={close} className={'max-w-2xl flex flex-col' + (isDuoPicking ? ' overflow-y-auto' : '')}>
+    <ModalFrame titleId="SongSearchModal-title" onClose={close} className={'max-w-2xl flex flex-col short:overflow-y-auto' + (isDuoPicking ? ' overflow-y-auto' : '')}>
         <button
           onClick={close}
           aria-label="Fechar modal"
-          className="min-h-10 absolute right-3 top-3 flex size-10 items-center justify-center rounded-xl text-ink-300 transition hover:bg-ink-800 hover:text-ink-100 cursor-pointer"
+          className="absolute right-3 top-3 flex size-11 items-center justify-center rounded-xl text-ink-300 transition hover:bg-ink-800 hover:text-ink-100 cursor-pointer"
         >
           <X size={20} />
         </button>
 
-        <div className="flex items-center gap-3 pr-10 mb-5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-tr from-amp-500 to-amp-500 shadow-lg shadow-amp-500/20">
+        <div className="flex items-center gap-3 pr-10 mb-5 short:mb-2">
+          <div className="flex h-11 w-11 short:hidden items-center justify-center rounded-xl bg-gradient-to-tr from-amp-500 to-amp-500 shadow-lg shadow-amp-500/20">
             <Music className="text-ink-100" size={24} />
           </div>
           <div>
-            <h2 id="SongSearchModal-title" className="font-display text-xl font-bold">Acervo externo (experimental)</h2>
-            <p className="text-xs text-ink-300">
+            <h2 id="SongSearchModal-title" className="font-display text-xl font-bold short:text-base">Acervo externo (experimental)</h2>
+            <p className="text-xs text-ink-300 short:hidden">
               Busque uma música e escolha a faixa para tocar
             </p>
           </div>
         </div>
 
         {onChooseMode && (
-          <div className="mb-4">
+          <div className="mb-4 short:mb-2">
             <div role="group" aria-label="Modo de jogo" className="inline-flex rounded-xl border border-ink-700 bg-ink-850 p-1">
               <button type="button" aria-pressed={!duoNames} onClick={() => onChooseMode('solo')}
                 className={modeButton + (duoNames ? ' text-ink-300 hover:text-ink-100' : ' bg-amp-400 text-ink-950')}>
@@ -209,8 +212,8 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
         )}
 
         {/* Search Bar */}
-        <form onSubmit={handleSearch} className="mb-4 shrink-0">
-          <label htmlFor={searchId} className="mb-2 block text-xs font-semibold text-ink-200">Nome da música ou banda</label>
+        <form onSubmit={handleSearch} className="mb-4 shrink-0 short:mb-2">
+          <label htmlFor={searchId} className="mb-2 block text-xs font-semibold text-ink-200 short:mb-1">Nome da música ou banda</label>
           <div className="relative">
             <input
               id={searchId}
@@ -224,25 +227,26 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
             <button
               type="submit"
               disabled={isSearching || isLoadingTab}
-              className="min-h-10 absolute right-2 top-1 rounded-lg bg-gradient-to-r from-amp-500 to-amp-500 px-4 py-1.5 text-xs font-bold text-ink-950 shadow-md hover:from-amp-400 hover:to-amp-400 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="min-h-11 absolute right-2 top-px rounded-lg bg-gradient-to-r from-amp-500 to-amp-500 px-4 py-1.5 text-xs font-bold text-ink-950 shadow-md hover:from-amp-400 hover:to-amp-400 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               {isSearching ? <Loader2 size={14} className="animate-spin" /> : 'Buscar'}
             </button>
           </div>
         </form>
 
-        <div className="mb-4 flex shrink-0 gap-2 rounded-xl border border-near/40 bg-ink-950 p-3 text-sm leading-5 text-ink-100">
+        <div className="mb-4 flex shrink-0 gap-2 rounded-xl border border-near/40 bg-ink-950 p-3 text-sm leading-5 text-ink-100 short:mb-2 short:p-2 short:text-xs short:leading-4">
           <TriangleAlert size={18} className="mt-0.5 shrink-0 text-near" aria-hidden="true" />
           <p><strong className="text-near">Acervo experimental:</strong> tablaturas de terceiros, sem licença do PRGB. Podem ficar indisponíveis a qualquer momento. O ranking vale só para os exercícios e músicas do PRGB.</p>
         </div>
 
-        {!isDuoPicking && errorNotice && <div className="mb-4">{errorNotice}</div>}
+        {!isDuoPicking && errorNotice && <div className="mb-4 shrink-0">{errorNotice}</div>}
 
-        {/* Scrollable Content Area */}
-        <div className={isDuoPicking ? 'shrink-0' : 'min-h-0 flex-1 overflow-y-auto space-y-4 pr-1'}>
+        {/* Scrollable Content Area. relative: keeps the absolute sr-only texts inside it, or they give the dialog itself
+            room to scroll and the track step would push the header out */}
+        <div className={isDuoPicking ? 'relative shrink-0' : 'relative min-h-0 flex-1 overflow-y-auto space-y-4 pr-1 short:flex-none short:overflow-visible'}>
           {/* Track Selection Step */}
           {selectedSongMeta ? (
-            <div ref={isDuoPicking ? scrollToStart : undefined} className="rounded-xl border border-ink-700 bg-ink-950 p-4 space-y-3">
+            <div ref={scrollToStart} className="rounded-xl border border-ink-700 bg-ink-950 p-4 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-ink-800">
                 <div>
                   <h3 className="font-bold text-ink-100 text-base">{selectedSongMeta.title}</h3>
