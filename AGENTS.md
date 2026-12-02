@@ -59,6 +59,7 @@ PRGB/
 │   │
 │   ├── content/
 │   │   ├── legal.ts                 # Cópia legal (LGPD): Política de Privacidade, Termos de Uso, LEGAL_VERSION, ConsentCopy
+│   │   ├── contact.ts               # E-mail de contato, que nunca é escrito em texto: códigos de caractere com deslocamento, montados só no clique (`contactEmail`, `openContactMail`)
 │   │   └── songs/                   # Repertório próprio (domínio público): catálogo em index.ts (catalog-classic, catalog-folk, catalog-originals) e uma peça por arquivo (ode-a-alegria, greensleeves, minueto-em-sol, estrelinha, riffs e progressões originais), em chunk lazy
 │   │
 │   ├── appearance/                  # Aparência: tipos e padrões (types, defaults), validação e persistência (validate, useAppearance), temas e presets, aplicação no <html> (apply) e script de boot (bootScript); também `ranges` (min, max e passo dos controles numéricos, usados pelos controles e pela validação do que foi salvo), `useGamePalette` (paleta do canvas a partir da aparência) e `testHelpers` (armazenamento em memória para os testes) Também `guidePresets` (predefinições da sombra-guia) e `persistence.test` (grava e recarrega todos os campos).
@@ -119,6 +120,7 @@ PRGB/
 │   │   ├── TestRecorderBadge.tsx    # Faixa pequena sempre montada (entrada): "Gravando 0:23 · Parar" e "Gravação pronta · Exportar"; lê só o `runTap`
 │   │   ├── LeaderboardModal.tsx     # Modal do placar online (semanal + all-time)
 │   │   ├── LegalPage.tsx            # Renderizador das páginas legais (Privacidade / Termos)
+│   │   ├── ContactEmail.tsx         # Botão "Mostrar e-mail de contato" (o endereço só entra na página depois do clique) e `ContactText`, que troca a marca `CONTACT_MARK` dos textos legais por ele
 │   │   ├── LocalDataControls.tsx    # Controles de exportar/apagar dados locais e sessão de ranking
 │   │   ├── LocalRecords.tsx         # Histórico de recordes locais do jogador
 │   │   ├── ModalFrame.tsx           # Wrapper genérico de modal (foco, fechar com Esc ou Voltar, overlay)
@@ -247,12 +249,13 @@ PRGB/
 │   ├── check-bundle-size.mjs        # Orçamento do JS: primeira carga (entrada + React), entrada, chunk do Supabase e total
 │   ├── check-precache.mjs           # Confere no dist que todo chunk (exceto nam-* e supabase-*) está no precache do sw.js
 │   ├── e2e-supabase.mjs            # `npm run e2e:supabase`: confere o Docker, sobe `supabase start` e `functions serve` se preciso, roda os testes e deixa o Docker como está (`--stop`, `--reset`); recusa comandos que tocariam o projeto hospedado
-│   └── sw.test.ts                   # Testes do service worker (vm, com cache e rede falsos)
+│   ├── sw.test.ts                   # Testes do service worker (vm, com cache e rede falsos)
+│   └── contact-leak.test.ts         # Falha se o e-mail de contato (ou o usuário, ou o reverso) aparecer em texto puro no repositório
 ├── .github/                         # CI (lint, build, testes, npm audit), Uptime (carrega o site a cada 30 min) e Dependabot
 ├── CHANGELOG.md                     # Resumo das rodadas
 │
 └── public/
-    ├── .well-known/security.txt     # Contato de segurança (renovar o Expires antes de 2027-11-10)
+    ├── .well-known/security.txt     # Contato de segurança (relato privado de vulnerabilidades no GitHub, sem e-mail) (renovar o Expires antes de 2027-11-10)
     ├── robots.txt, sitemap.xml      # Descoberta
     ├── favicon.svg                  # Logo (palheta laranja com onda de sinal)
     ├── fonts/                       # Fontes locais (Inter, Space Grotesk, JetBrains Mono — woff2)
@@ -628,6 +631,9 @@ Formato: `- [ ] **Item** — descrição` + `(@agente, rodada, branch, status)`.
 ### Rodada 29 — redesenho da identidade existente (branch `claude/design-prgb`, sem push: o dono vê antes de publicar)
 - [ ] **Redesenho visual** — pedido do dono: "o mesmo carinho" dado ao Riffhero; a primeira passada ficou discreta ("algo mais ousado") e a segunda, "sala de ensaio" com amp, braço de guitarra e pedaleira, foi **recusada** ("não gostei desse braço de guitarra na tela inicial, esses conceitos de usar amp não ficaram bonitos"). **Regra a manter: desenho limpo e moderno, sem metáfora de equipamento** (nada de moldura de amp, knobs, pedais, LEDs, textura de gabinete, braço ou cordas decorativas). O que ficou: mesma identidade e mesmos tokens; **Landing** (`Landing.tsx`) com herói assimétrico, um só botão cheio (Continuar, se houver última música, senão Tocar agora) e a pista do jogo num cartão simples; Aprender como caminho de etapas; Praticar com um destaque; setlist e modos; "Prepare a guitarra" como quatro cartões numerados; "Menos ajustes. Mais música." fundida em "Como funciona". **Cabeçalhos:** `ScreenHeader.tsx`. **Jogo:** placar maior, multiplicador em selo, barra de precisão, controles agrupados, contagem em anel; **alturas da pista, do cabeçalho e do rodapé idênticas** em 9 janelas, com e sem treino. **Resultado:** estrelas, placar grande, anel de precisão, barra Perfeito/Bom/Errou, "Para a próxima" (só das contagens da partida) e "Tocar de novo" fixo. **Bibliotecas:** trilha com linha entre as etapas, repertório como capas. Nada de lógica, áudio, pontuação, parser, canvas ou dados mudou. Orçamento: primeira carga JS 138,8 para 138,7 kB, CSS 16,3 para 18,0 KiB gzip; `TOTAL_MAX` 378 para 380 kB e o chunk do jogo 31 para 31,8 kB. Capturas em `docs/design-antes-depois/` (@claude; tsc, oxlint, vitest, build, e2e no Edge sem alterar nenhum teste; **não testado**: Firefox, Safari, celular físico, leitor de tela, guitarra real, dupla online)
 - [ ] **Resíduos do redesenho** — painel de Áudio e rack do amp seguem densos (só cabeçalho e botões mudaram); Play Free e dupla online quase não mudaram; o cabeçalho de Exercícios, Play Free e jogo mantém "← PRGB"; a barra de abas do celular continua sem Trilha e Modos
+
+### E-mail de contato escondido de robôs (branch `claude/esconder-email`)
+- [x] **O endereço não aparece em texto puro** — o dono não pode criar outro e-mail e escolheu escondê-lo de coletores. Nenhum arquivo do repositório nem do `dist` o traz (nem invertido): `src/content/contact.ts` guarda códigos de caractere deslocados e `scripts/contact-leak.test.ts` barra a volta. Os textos legais usam a marca `CONTACT_MARK`; a Política, os Termos e o "Reportar problema" mostram "Mostrar e-mail de contato" e o endereço (link `mailto:`, com foco) só depois do clique; o "Contato" do rodapé é um botão que monta o `mailto:` no clique; a mensagem de pontuação recusada manda para a Política; o `security.txt` aponta para o relato privado de vulnerabilidades do GitHub. `LEGAL_VERSION` não mudou (o canal é o mesmo). **Nunca escreva o endereço** em código, texto, teste, doc ou commit. `check:bundle`: a primeira carga contada foi de 138,8 para 151,7 kB (limites 140 → 152, entrada 75 → 86, total 378 → 379) porque o empacotador passou o texto legal, antes num chunk compartilhado que o `index.html` já pré-carregava e a conta ignorava, para a entrada; o download real (entrada + todos os `modulepreload`) foi de 177,0 para 177,7 kB. (@claude; testes, build e e2e no Edge do Windows; **limites**: esconde de robôs que leem arquivos ou o HTML, não de quem executa JavaScript e clica, nem de uma pessoa; o endereço continua no histórico do git e no que já foi copiado ou indexado; **não testado**: abrir o programa de e-mail de verdade, Firefox, Safari, celular, leitor de tela)
 
 ### Pendências conhecidas (sem dono)
 - [ ] **Permissão do provedor de tablaturas** — os termos dele proíbem transmitir, reutilizar e baixar o conteúdo sem autorização escrita. É o maior risco legal do projeto; depende de decisão do humano.

@@ -1,4 +1,3 @@
-import { LEGAL_CONTACT } from '../content/legal';
 import { toRankingError, type RankingErrorCode } from '../services/backend/rankingApi';
 import { RoomError, type RoomErrorCode } from '../services/backend/roomChannel';
 import { NICKNAME_ERROR_MESSAGES } from '../services/nickname';
@@ -24,7 +23,7 @@ const RANKING_ERROR_MESSAGES: Record<RankingErrorCode, string> = {
   session_too_short: 'A partida durou menos que a música, por isso não entrou no ranking.',
   session_expired: 'A partida ficou aberta por mais de 2 horas e expirou. Toque de novo para valer.',
   already_submitted: 'Esta jogada já foi enviada ao ranking.',
-  score_implausible: `O servidor recusou esta pontuação porque ela não combina com a música. Se foi engano, peça a revisão pelo e-mail ${LEGAL_CONTACT.email}.`,
+  score_implausible: 'O servidor recusou esta pontuação porque ela não combina com a música. Se foi engano, peça a revisão pelo e-mail de contato, que está na Política de Privacidade.',
   empty_run: 'Nenhuma nota foi acertada nesta jogada, por isso ela não entrou no ranking.',
   song_not_found: 'Esta música não foi encontrada no acervo.',
   part_not_found: 'Esta faixa não foi encontrada no acervo.',
