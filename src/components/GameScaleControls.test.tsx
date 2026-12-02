@@ -19,7 +19,19 @@ describe('GameScaleControls', () => {
 
   it('fills the level bar up to the chosen option', () => {
     const html = render({ speed: SPEED_OPTIONS[0] });
-    expect(html.match(/bg-amp-400/g)).toHaveLength(1 + 5); // 1 speed segment + zoom 1.25 is the 5th of 9 (Auto is the first)
+    expect(html.match(/bg-amp-400/g)).toHaveLength(1 + 9); // 1 speed segment + zoom 1.25 is the 9th of 12 (Auto is the first)
+  });
+
+  it('offers the 0,1x to 3x spacing options', () => {
+    const html = render({ zoom: 0 });
+    for (const value of ['0.1', '0.15', '0.25', '0.35', '0.5', '3']) expect(html).toContain(`value="${value}"`);
+  });
+
+  it('offers the Auto mode only while the spacing is on Auto and the mode can change', () => {
+    expect(render({ zoom: 0, autoMode: 'calm', onAutoModeChange: noop })).toContain('<option value="calm"');
+    expect(render({ zoom: 0, autoMode: 'larger', onAutoModeChange: noop })).toContain('value="larger" selected');
+    expect(render({ zoom: 1, autoMode: 'calm', onAutoModeChange: noop })).not.toContain('<option value="calm"');
+    expect(render({ zoom: 0, autoMode: 'calm' })).not.toContain('<option value="calm"'); // the online duo
   });
 
   it('locks the speed with the reason, leaving the zoom free', () => {
