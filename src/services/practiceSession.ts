@@ -194,6 +194,13 @@ export interface SessionResult {
   stars: number; // of this run, 0 to 3; 0 too when the run could not be rated
   accuracy: number;
   score: number;
+  laps?: number; // endless runs: laps played of this item (the whole ones and the one cut short)
+  playedMs?: number; // endless runs: real time played, count-in and pauses left out
+}
+
+// "Frases infinitas": every item loops in training and wait mode, and counts for no record, star or ranking
+export interface EndlessRun {
+  lapsPerItem: number | null; // laps before the queue goes on to the next item; null: this item loops until the player leaves
 }
 
 export interface PracticeQueue {
@@ -202,11 +209,18 @@ export interface PracticeQueue {
   index: number;
   results: SessionResult[];
   startedAt: number;
+  endless?: EndlessRun;
 }
 
 let lastQueueId = 0;
 
-export const startQueue = (items: SessionItem[], now: number): PracticeQueue => ({ id: ++lastQueueId, items, index: 0, results: [], startedAt: now });
+export const startQueue = (items: SessionItem[], now: number, endless?: EndlessRun): PracticeQueue =>
+  ({ id: ++lastQueueId, items, index: 0, results: [], startedAt: now, ...(endless ? { endless } : {}) });
+
+/** Laps and time already played in the items of an endless run that are behind the current one. */
+export function endlessTotals(queue: PracticeQueue): { laps: number; playedMs: number } {
+  return queue.results.reduce((total, result) => ({ laps: total.laps + (result.laps ?? 0), playedMs: total.playedMs + (result.playedMs ?? 0) }), { laps: 0, playedMs: 0 });
+}
 
 export const isLastItem = (queue: PracticeQueue): boolean => queue.index >= queue.items.length - 1;
 
