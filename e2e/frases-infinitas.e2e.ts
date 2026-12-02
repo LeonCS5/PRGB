@@ -1,10 +1,11 @@
+import type { Page } from '@playwright/test';
 import { expect, readCspViolations, test } from './fixtures';
 import { GAME_LANE } from './helpers';
 
 // "Frases infinitas": a phrase of the library loops until the player leaves. The fake microphone cannot play the right
 // note, so the tests turn "Esperar a nota" off to let the song run; what they check is the loop, the switch and the exit.
 
-const openPhrase = async (page: import('@playwright/test').Page, title: string): Promise<void> => {
+const openPhrase = async (page: Page, title: string): Promise<void> => {
   await page.goto('/');
   await page.getByRole('button', { name: /^Frases infinitas/ }).first().click();
   await expect(page.getByRole('heading', { level: 2, name: 'Frases infinitas' })).toBeVisible();
@@ -14,7 +15,7 @@ const openPhrase = async (page: import('@playwright/test').Page, title: string):
   if (await legend.isVisible()) await legend.click();
 };
 
-const startPlaying = async (page: import('@playwright/test').Page): Promise<void> => {
+const startPlaying = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Tocar', exact: true }).click();
   await page.getByRole('button', { name: 'Pular contagem' }).click();
 };
