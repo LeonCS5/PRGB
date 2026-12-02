@@ -137,6 +137,7 @@ src/
 │   ├── musicTheory.ts               # Escalas, posições no braço e formas de acorde
 │   ├── trail.ts                     # Trilha de evolução: etapas e passos (exercício + tom + jeito de tocar)
 │   ├── practiceSession.ts           # Sessão de prática (lógica pura): fila, expansão por tons e jeitos, resumo
+│   ├── phraseLicks.ts / endlessPhrases.ts  # Frases infinitas: frases de blues e rock em notação compacta e a lógica do modo infinito (fila de tons ou frases); docs/frases-infinitas.md
 │   ├── progress.ts / achievements.ts  # Progresso local (estrelas, palhetas, ensaio da semana) e as palhetas
 │   ├── songs.ts / songIds.ts / rankable.ts  # Motor do repertório, ids das peças e o que vale para o ranking
 │   ├── acervoFlag.ts                # VITE_ACERVO_ENABLED=false esconde todo caminho para o acervo externo

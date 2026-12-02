@@ -47,8 +47,8 @@ const everyVariant: Variant[] = EXERCISE_CATEGORIES.flatMap((category) => catego
 })));
 
 describe('the catalog', () => {
-  it('has the nine categories, in the order they are shown', () => {
-    expect(EXERCISE_CATEGORIES.map((category) => category.title)).toEqual(['Aquecimento', 'Técnicas', 'Pentatônicas', 'Escalas', 'Arpejos', 'Acordes', 'Progressões', 'Ritmo', 'Braço']);
+  it('has the ten categories, in the order they are shown', () => {
+    expect(EXERCISE_CATEGORIES.map((category) => category.title)).toEqual(['Aquecimento', 'Técnicas', 'Pentatônicas', 'Escalas', 'Arpejos', 'Acordes', 'Progressões', 'Ritmo', 'Braço', 'Frases infinitas']);
   });
 
   it('never repeats a code: records and challenge links point at them', () => {

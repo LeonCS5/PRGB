@@ -25,6 +25,7 @@ import {
   type Spelling,
   type Voicing
 } from './musicTheory';
+import { LICKS, LICK_GROUPS, fretDelta, lickRootFret, parseLick, type LickDef, type LickGroupId } from './phraseLicks';
 import { TabsApi, type ChordTarget, type NormalizedSongTab, type NoteEvent, type SongMeta } from './tabsApi';
 
 export type ExercisePattern = 'updown' | 'threes' | 'fours' | 'thirds' | 'perString' | 'strum' | 'picked';
@@ -71,7 +72,7 @@ export interface ExerciseGroup {
   exercises: Exercise[];
 }
 
-export type ExerciseCategoryId = 'aquecimento' | 'tecnicas' | 'pentatonicas' | 'escalas' | 'arpejos' | 'acordes' | 'progressoes' | 'ritmo' | 'braco';
+export type ExerciseCategoryId = 'aquecimento' | 'tecnicas' | 'pentatonicas' | 'escalas' | 'arpejos' | 'acordes' | 'progressoes' | 'ritmo' | 'braco' | 'frases';
 
 export interface ExerciseCategory {
   id: ExerciseCategoryId;
@@ -293,6 +294,30 @@ const keyedExercise = (code: number, title: string, description: string, level: 
   exercise(code, title, description, level, bpm, build, { keyed: true, ...extra });
 
 const fixed = (beats: RawBeat[]): BuildBeats => () => beats;
+
+// A lick of "Frases infinitas" (phraseLicks.ts), placed on the neck for the key
+const lick = (def: LickDef): BuildBeats => {
+  const events = parseLick(def.spec);
+  return (key, _pattern, { lastFret }) => {
+    const root = lickRootFret(events, key, lastFret);
+    return events.map((event): RawBeat => {
+      if (event.rest || event.string === undefined || event.offset === undefined) return rest(event.duration);
+      return single(fretNote(event.string - 1, root + fretDelta(event.string, event.offset)), event.duration, {
+        ...(event.legato ? { hp: true } : {}),
+        ...(event.slide ? { slide: 'shift' } : {}),
+        ...(event.bend ? { bend: { tone: event.bend } } : {}),
+        ...(event.vibrato ? { vibrato: true } : {}),
+        ...(event.mute ? { palmMute: true } : {})
+      });
+    });
+  };
+};
+
+const lickGroup = (id: LickGroupId): ExerciseGroup => ({
+  title: LICK_GROUPS[id],
+  exercises: LICKS.filter((def) => def.group === id)
+    .map((def) => keyedExercise(def.code, def.title, def.description, def.level, def.bpm, lick(def), def.minor ? { minorKey: true } : {}))
+});
 
 // Degrees of the major key, in semitones
 const I = 0;
@@ -647,6 +672,14 @@ export const EXERCISE_CATEGORIES: ExerciseCategory[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'frases',
+    title: 'Frases infinitas',
+    summary: 'Frases curtas de blues e rock que repetem sem parar, esperando você tocar cada nota.',
+    note: 'A frase aparece inteira na pista e recomeça sozinha, e a música só anda quando você toca a nota certa. Pode variar o tom ou a frase a cada algumas voltas. Não vale recorde, estrelas nem ranking. A "blue note" é a nota a mais do blues.',
+    patterns: [],
+    groups: [lickGroup('blues'), lickGroup('rock'), lickGroup('maior')]
   }
 ];
 

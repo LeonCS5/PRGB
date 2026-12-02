@@ -4,6 +4,8 @@ import {
   advance, FIRST_LEAD_IN_MS, isLastItem, itemPart, NEXT_LEAD_IN_MS, startQueue, withResult,
   type PracticeQueue, type SessionItem, type SessionResult
 } from './services/practiceSession';
+import { lapsPerItem, endlessItems, type EndlessOptions } from './services/endlessPhrases';
+import { DEFAULT_SESSION_SETTINGS, saveSessionSettings } from './context/sessionSettings';
 import type { SessionMode } from './components/SessionScreen';
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
@@ -32,6 +34,7 @@ import {
   MessageSquareWarning,
   CircleHelp,
   Timer,
+  Infinity as InfinityIcon,
   type LucideIcon
 } from 'lucide-react';
 import { getDemoSong, DEMO_SONG_ID } from './services/demoSong';
@@ -414,6 +417,20 @@ const AppContent: React.FC = () => {
     setSession(soloSession(first));
   };
 
+  // "Frases infinitas": one phrase looping in training and wait mode; with a variation the queue chains the next key or phrase
+  const handleStartEndless = (start: SessionItem, options: EndlessOptions) => {
+    const items = endlessItems(start, options);
+    const first = itemPart(items[0]);
+    if (!first) return;
+    songSelectionVersion.current += 1;
+    setRestoreError(null);
+    ensureSoloAudio();
+    const endlessQueue = startQueue(items, Date.now(), { lapsPerItem: lapsPerItem(options) });
+    saveSessionSettings(endlessQueue.id, { ...DEFAULT_SESSION_SETTINGS, training: true, wait: true });
+    setQueue(endlessQueue);
+    setSession(soloSession(first));
+  };
+
   const handleSessionNext = () => {
     if (!queue || isLastItem(queue)) return;
     const advanced = advance(queue);
@@ -518,6 +535,7 @@ const AppContent: React.FC = () => {
       case 'trail': handleOpenTrail(); break;
       case 'exercises': handleOpenLibrary(); break;
       case 'session': handleOpenSession(); break;
+      case 'endless': handleOpenLibrary('frases'); break;
       case 'repertoire': handleOpenRepertoire(); break;
       case 'search': handleOpenSearch(); break;
       case 'freePlay': handleOpenFreePlay(); break;
@@ -735,7 +753,7 @@ const AppContent: React.FC = () => {
           <RepertoireLibrary onPlay={handlePlayRepertoire} onSearch={handleOpenSearch} onExit={() => setIsRepertoireOpen(false)} />
         </LazyScreen>
       ) : isLibraryOpen ? (
-        <ExerciseLibrary view={libraryView} onViewChange={setLibraryView} onPlay={handlePlayExercise} onPlayAll={handleStartSession} onExit={() => setIsLibraryOpen(false)} onSession={() => handleOpenSession({ mode: 'minha' })} />
+        <ExerciseLibrary view={libraryView} onViewChange={setLibraryView} onPlay={handlePlayExercise} onPlayAll={handleStartSession} onPlayEndless={handleStartEndless} onExit={() => setIsLibraryOpen(false)} onSession={() => handleOpenSession({ mode: 'minha' })} />
       ) : legalRoute ? (
         <LegalPage document={legalRoute.document} sectionId={legalRoute.sectionId} />
       ) : (
@@ -832,6 +850,7 @@ const AppContent: React.FC = () => {
                 </div>
                 <div className="grid content-start gap-3">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-ink-300">Praticar</h3>
+                  <ActionRow icon={InfinityIcon} tone={SIGNAL_TONE} title="Frases infinitas" description="Frases de blues e rock que repetem sem parar, esperando você tocar cada nota." onClick={() => handleOpenLibrary('frases')} />
                   <ActionRow icon={ListChecks} tone={SIGNAL_TONE} title="Sessão de prática" description="Vários exercícios em sequência, por etapa, por tempo ou montada por você." onClick={() => handleOpenSession()} />
                 </div>
                 <div className="grid content-start gap-3">
@@ -849,7 +868,7 @@ const AppContent: React.FC = () => {
                 <h2 id="exercises-title" className="font-display text-2xl font-bold tracking-tight">Exercícios por categoria</h2>
                 <button type="button" onClick={() => handleOpenLibrary()} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-semibold text-amp-300 transition hover:text-amp-200">Ver todos <ArrowRight size={16} aria-hidden="true" /></button>
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-10">
                 {EXERCISE_CATEGORIES.map((category) => (
                   <button key={category.id} type="button" onClick={() => handleOpenLibrary(category.id)}
                     className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-ink-700 bg-ink-900 px-1 py-2 text-xs font-semibold text-ink-100 transition hover:border-amp-500/60 hover:bg-ink-800">
