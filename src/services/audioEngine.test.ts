@@ -1267,6 +1267,34 @@ describe('AudioEngine lifecycle', () => {
       expect(engine.getGuidedDetector()).toBeNull();
     });
 
+    it('makes the analyser again for a longer window (the chord trainer) and goes back to 4096 for a game', async () => {
+      const engine = new AudioEngine();
+      await engine.start('a', 'ch1', () => {});
+      engine.setGuidedActive(true);
+      const [, first] = contexts[0].analysers;
+      expect(first.fftSize).toBe(4096);
+      expect(engine.getGuidedDetector()!.window).toHaveLength(4096);
+
+      engine.setGuidedActive(true, 8192);
+      expect(first.disconnect).toHaveBeenCalled();
+      const longer = contexts[0].analysers.at(-1)!;
+      expect(longer).not.toBe(first);
+      expect(longer.fftSize).toBe(8192);
+      const detector = engine.getGuidedDetector()!;
+      expect(detector.window).toHaveLength(8192);
+      longer.signal = Float32Array.from({ length: 8192 }, (_, i) => 0.4 * Math.sin((2 * Math.PI * 110 * i) / 48000));
+      for (let frame = 0; frame < 10; frame++) runFrame(1 / 60);
+      expect(detector.tickId).toBeGreaterThan(5);
+      expect(detector.rms).toBeGreaterThan(0.1);
+
+      // Leaving the trainer restores the game's window, even if the next one forgets to say so
+      engine.setGuidedActive(false);
+      expect(engine.getGuidedDetector()).toBeNull();
+      engine.setGuidedActive(true);
+      expect(contexts[0].analysers.at(-1)!.fftSize).toBe(4096);
+      expect(engine.getGuidedDetector()!.window).toHaveLength(4096);
+    });
+
     it('follows the option, with no restart of the audio', async () => {
       const engine = new AudioEngine();
       await engine.start('a', 'ch1', () => {});

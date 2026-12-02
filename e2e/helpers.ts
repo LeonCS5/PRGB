@@ -28,6 +28,11 @@ export const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.getByRole('button', { name: /^Tocar agora/ })).toBeVisible();
   },
   jogo: openGame,
+  acordes: async (page) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /^Treino de acordes/ }).click();
+    await hasTitle(page);
+  },
   exercicios: async (page) => { await openFromMenu(/^Exercícios/)(page); await hasTitle(page); },
   trilha: async (page) => { await openFromMenu(/^Trilha/)(page); await hasTitle(page); },
   repertorio: async (page) => { await openFromMenu(/^Repertório/)(page); await hasTitle(page); },
