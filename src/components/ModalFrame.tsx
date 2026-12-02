@@ -18,6 +18,7 @@ export const ModalFrame: React.FC<ModalFrameProps> = ({ titleId, onClose, classN
     const dialog = dialogRef.current;
     dialog?.showModal();
     dialog?.focus();
+    if (selfOpened && dialog) dialog.scrollTop = 0;
     const dropLayer = selfOpened ? null : openModalLayer(() => requestClose());
     return () => {
       dropLayer?.();
