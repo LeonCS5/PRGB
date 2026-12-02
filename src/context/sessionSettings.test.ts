@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  AUTO_MODE_KEY, clearAutoMode, DEFAULT_AUTO_MODE, getAutoMode, setAutoMode,
   DEFAULT_SESSION_SETTINGS, getSessionSettings, isLegendSeen, LEGEND_KEY, markLegendSeen, saveSessionSettings, ZOOM_AUTO, ZOOM_OPTIONS
 } from './sessionSettings';
 
@@ -70,5 +71,41 @@ describe('first-run legend flag', () => {
     vi.stubGlobal('window', { get localStorage(): never { throw new Error('blocked'); } });
     expect(isLegendSeen()).toBe(false);
     expect(() => markLegendSeen()).not.toThrow();
+  });
+});
+
+describe('the Auto spacing mode', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const memory = () => {
+    const data = new Map<string, string>();
+    vi.stubGlobal('window', { localStorage: { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value), removeItem: (key: string) => void data.delete(key) } });
+    return data;
+  };
+
+  it('is calm until the player chooses another, and remembers the choice', () => {
+    memory();
+    expect(DEFAULT_AUTO_MODE).toBe('calm');
+    expect(getAutoMode()).toBe('calm');
+    setAutoMode('larger');
+    expect(getAutoMode()).toBe('larger');
+    clearAutoMode();
+    expect(getAutoMode()).toBe('calm');
+  });
+
+  it('ignores a saved value it does not know', () => {
+    const data = memory();
+    data.set(AUTO_MODE_KEY, 'turbo');
+    expect(getAutoMode()).toBe('calm');
+  });
+
+  it('survives storage that throws', () => {
+    vi.stubGlobal('window', { localStorage: { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); } } });
+    expect(getAutoMode()).toBe('calm');
+    expect(() => setAutoMode('balanced')).not.toThrow();
+    expect(() => clearAutoMode()).not.toThrow();
+  });
+
+  it('offers 0,1x to 3x as manual options, in order, after Auto', () => {
+    expect(ZOOM_OPTIONS).toEqual([ZOOM_AUTO, 0.1, 0.15, 0.25, 0.35, 0.5, 0.75, 1, 1.25, 1.5, 2, 3]);
   });
 });
