@@ -73,8 +73,8 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
         </button>
 
         <div className="flex items-center gap-3 pr-10 mb-6">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-amp-600 to-amp-500 shadow-lg shadow-amp-500/20">
-            <Mic className="text-ink-100" size={24} />
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-amp-500/30 bg-amp-500/10 text-amp-300">
+            <Mic size={22} aria-hidden="true" />
           </div>
           <div>
             <h2 id="AudioSettingsModal-title" className="font-display text-xl font-bold">Áudio</h2>
@@ -95,7 +95,7 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
               } finally {
                 setIsConnecting(false);
               }
-            }} className="min-h-11 rounded-xl bg-amp-500 px-4 py-2 text-sm font-bold text-ink-950 hover:bg-amp-400 disabled:opacity-50 cursor-pointer">
+            }} className="min-h-11 rounded-xl bg-amp-400 px-4 py-2 text-sm font-bold text-ink-950 hover:bg-amp-300 disabled:opacity-50 cursor-pointer">
               {isConnecting ? 'Conectando…' : audioError ? 'Tentar novamente' : 'Conectar guitarra'}
             </button>
           )}
@@ -278,7 +278,7 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 rounded-xl bg-amp-500 px-6 py-2.5 text-sm font-bold text-ink-950 shadow-lg shadow-amp-500/25 hover:bg-amp-400 transition cursor-pointer"
+            className="min-h-11 rounded-xl bg-amp-400 px-6 py-2.5 text-sm font-bold text-ink-950 hover:bg-amp-300 transition cursor-pointer"
           >
             Pronto para tocar
           </button>

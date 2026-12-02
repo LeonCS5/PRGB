@@ -114,7 +114,10 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ target }) =>
             <button type="button" onClick={() => setAttempt(attempt + 1)} className={secondaryButton + ' mx-auto mt-3'}>Tentar novamente</button>
           </div>
         ) : current.rows.length === 0 ? (
-          <p className="py-12 text-center text-sm text-ink-300">Ninguém pontuou nesta faixa ainda. Seja o primeiro!</p>
+          <div className="my-3 rounded-xl border border-dashed border-ink-700 px-4 py-8 text-center">
+            <Trophy size={28} className="mx-auto text-amp-300" aria-hidden="true" />
+            <p className="mt-3 text-sm text-ink-200">Ninguém pontuou nesta faixa ainda. Seja o primeiro!</p>
+          </div>
         ) : (
           <table className="w-full table-fixed text-sm">
             <caption className="sr-only">{period === 'all' ? 'Ranking geral' : 'Ranking da semana'} de {target.title}, {target.trackName}</caption>

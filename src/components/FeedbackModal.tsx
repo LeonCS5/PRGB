@@ -44,7 +44,7 @@ const FeedbackForm: React.FC<Omit<FeedbackModalProps, 'isOpen'>> = ({ onClose, s
       {result === 'sent' ? (
         <div role="status" className="mt-4">
           <p className="flex items-center gap-2 font-semibold text-hit"><CheckCircle2 size={18} /> Recebemos seu relato. Obrigado!</p>
-          <button type="button" onClick={onClose} className="mt-5 min-h-11 w-full cursor-pointer rounded-xl bg-amp-500 px-4 text-sm font-bold text-ink-950 hover:bg-amp-400">Fechar</button>
+          <button type="button" onClick={onClose} className="mt-5 min-h-11 w-full cursor-pointer rounded-xl bg-amp-400 px-4 text-sm font-bold text-ink-950 hover:bg-amp-300">Fechar</button>
         </div>
       ) : (
         <form onSubmit={(event) => void handleSubmit(event)} className="mt-4 flex flex-col gap-4">
@@ -79,7 +79,7 @@ const FeedbackForm: React.FC<Omit<FeedbackModalProps, 'isOpen'>> = ({ onClose, s
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-xl border border-ink-700 px-4 text-sm font-semibold text-ink-200 hover:border-ink-500">Cancelar</button>
             <button type="submit" disabled={isSending || category === '' || !isFeedbackSendable(message)} aria-busy={isSending}
-              className="min-h-11 cursor-pointer rounded-xl bg-amp-500 px-4 text-sm font-bold text-ink-950 hover:bg-amp-400 disabled:cursor-not-allowed disabled:opacity-50">
+              className="min-h-11 cursor-pointer rounded-xl bg-amp-400 px-4 text-sm font-bold text-ink-950 hover:bg-amp-300 disabled:cursor-not-allowed disabled:opacity-50">
               {isSending ? 'Enviando…' : 'Enviar relato'}
             </button>
           </div>

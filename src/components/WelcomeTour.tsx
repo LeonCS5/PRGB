@@ -11,7 +11,7 @@ export interface WelcomeTourProps extends TourOptions {
 }
 
 const secondary = 'min-h-11 min-w-11 cursor-pointer rounded-xl border border-ink-700 px-4 text-sm font-semibold text-ink-200 hover:border-ink-500 disabled:cursor-not-allowed disabled:opacity-50';
-const primary = 'min-h-11 cursor-pointer rounded-xl bg-amp-500 px-4 text-sm font-bold text-ink-950 hover:bg-amp-400';
+const primary = 'min-h-11 cursor-pointer rounded-xl bg-amp-400 px-4 text-sm font-bold text-ink-950 transition hover:bg-amp-300';
 
 const Tour: React.FC<Omit<WelcomeTourProps, 'isOpen'>> = ({ rankingOn, acervoOn, selfOpened, onClose, onAction }) => {
   const steps = useMemo(() => tourSteps({ rankingOn, acervoOn }), [rankingOn, acervoOn]);

@@ -81,12 +81,12 @@ export const AmpRack: React.FC<AmpRackProps> = ({
         {/* Header with PRGB Amp Branding and Master Monitor Toggle */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-8 border-b border-ink-800 pb-5">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-amp-600 to-amp-600 shadow-lg shadow-amp-500/25 border border-amp-400/30">
-              <Zap className="text-ink-100 fill-ink-100" size={24} />
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-amp-500/30 bg-amp-500/10 text-amp-300">
+              <Zap size={22} aria-hidden="true" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 id="AmpRack-title" className="font-display text-2xl font-black tracking-tight text-ink-100">
+                <h2 id="AmpRack-title" className="font-display text-xl font-bold text-ink-100">
                   PRGB Amp
                 </h2>
                 <span className="rounded-full bg-amp-500/10 border border-amp-500/30 px-2 py-0.5 text-[0.625rem] font-bold tracking-wider uppercase text-amp-300">
@@ -393,7 +393,7 @@ export const AmpRack: React.FC<AmpRackProps> = ({
           <div className="flex items-center justify-end gap-3">
             <button
               onClick={onClose}
-              className="min-h-10 rounded-xl bg-gradient-to-r from-amp-500 to-amp-600 px-6 py-2.5 text-sm font-bold text-ink-950 shadow-lg shadow-amp-500/25 hover:from-amp-400 hover:to-amp-500 transition cursor-pointer"
+              className="min-h-11 rounded-xl bg-amp-400 px-6 py-2.5 text-sm font-bold text-ink-950 hover:bg-amp-300 transition cursor-pointer"
             >
               Aplicar e tocar
             </button>
