@@ -1,7 +1,8 @@
 import { isAcervoEnabled } from '../services/acervoFlag';
 import { ModalFrame } from './ModalFrame';
 import React, { useId, useMemo, useRef, useState } from 'react';
-import { TriangleAlert, Search, Music, Disc, ListOrdered, Loader2, X, ChevronRight, Trophy, User, Users } from 'lucide-react';
+import { TriangleAlert, Search, Music, Disc, ListOrdered, Loader2, X, ChevronRight, User, Users } from 'lucide-react';
+import { TrackSelector } from './TrackSelector';
 import { TabsApi, type TabSearchResult, type SongMeta, type NormalizedSongTab } from '../services/tabsApi';
 import type { SavedSong } from '../context/preferences';
 import { ErrorNotice } from './ErrorNotice';
@@ -21,7 +22,10 @@ interface SongSearchModalProps {
   onSelectDuo?: (parts: [GamePart, GamePart]) => void;
 }
 
-const modeButton = 'flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-4 text-xs font-bold transition';
+const modeButton = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-4 text-xs font-bold transition';
+
+// Ref of the pair's track step: bring the two lists into view as they appear
+const scrollToStart = (node: HTMLElement | null) => node?.scrollIntoView({ block: 'start' });
 
 export const SongSearchModal: React.FC<SongSearchModalProps> = ({
   isOpen,
@@ -33,6 +37,7 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
 }) => {
   const { isConfigured: isRankingOn, openLeaderboard } = useRanking();
   const searchId = useId();
+  const tracksId = useId();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<TabSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -41,6 +46,7 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState<(() => void) | null>(null);
   const [duoTracks, setDuoTracks] = useState<[number, number]>([0, 0]);
+  const [loadingTrack, setLoadingTrack] = useState<number | null>(null);
   // Bumped on close and on each tab load: a load that finishes after it was superseded or the modal
   // was closed (Esc while loading) is dropped instead of starting a game nobody is waiting for
   const loadTokenRef = useRef(0);
@@ -102,6 +108,7 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
     const token = ++loadTokenRef.current;
 
     setIsLoadingTab(true);
+    setLoadingTrack(trackIndex);
     setError(null);
     setRetry(null);
 
@@ -117,6 +124,7 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
       setRetry(() => () => void handleSelectTrack(trackIndex));
     } finally {
       setIsLoadingTab(false);
+      setLoadingTrack(null);
     }
   };
 
@@ -148,8 +156,18 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
     }
   };
 
+  // Two lists of tracks don't fit in the inner scroll area: while the pair picks, the whole dialog scrolls and
+  // the start button (with any error next to it) stays at the bottom
+  const isDuoPicking = duoNames !== null && selectedSongMeta !== null;
+  const errorNotice = error && (
+    <div>
+      <ErrorNotice message={error} onDismiss={() => { setError(null); setRetry(null); }}
+        actionLabel="Tentar novamente" onAction={retry ?? undefined} actionDisabled={isSearching || isLoadingTab} />
+    </div>
+  );
+
   return (
-    <ModalFrame titleId="SongSearchModal-title" onClose={close} className="max-w-2xl flex flex-col">
+    <ModalFrame titleId="SongSearchModal-title" onClose={close} className={'max-w-2xl flex flex-col' + (isDuoPicking ? ' overflow-y-auto' : '')}>
         <button
           onClick={close}
           aria-label="Fechar modal"
@@ -218,18 +236,13 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
           <p><strong className="text-near">Acervo experimental:</strong> tablaturas de terceiros, sem licença do PRGB. Podem ficar indisponíveis a qualquer momento. O ranking vale só para os exercícios e músicas do PRGB.</p>
         </div>
 
-        {error && (
-          <div className="mb-4">
-            <ErrorNotice message={error} onDismiss={() => { setError(null); setRetry(null); }}
-              actionLabel="Tentar novamente" onAction={retry ?? undefined} actionDisabled={isSearching || isLoadingTab} />
-          </div>
-        )}
+        {!isDuoPicking && errorNotice && <div className="mb-4">{errorNotice}</div>}
 
         {/* Scrollable Content Area */}
-        <div className="min-h-0 flex-1 overflow-y-auto space-y-4 pr-1">
+        <div className={isDuoPicking ? 'shrink-0' : 'min-h-0 flex-1 overflow-y-auto space-y-4 pr-1'}>
           {/* Track Selection Step */}
           {selectedSongMeta ? (
-            <div className="rounded-xl border border-ink-700 bg-ink-950 p-4 space-y-3">
+            <div ref={isDuoPicking ? scrollToStart : undefined} className="rounded-xl border border-ink-700 bg-ink-950 p-4 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-ink-800">
                 <div>
                   <h3 className="font-bold text-ink-100 text-base">{selectedSongMeta.title}</h3>
@@ -238,7 +251,7 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
                 <button
                   onClick={() => { setSelectedSongMeta(null); setError(null); setRetry(null); }}
                   disabled={isLoadingTab}
-                  className="text-xs text-amp-400 hover:underline cursor-pointer"
+                  className="min-h-11 shrink-0 text-xs text-amp-400 hover:underline cursor-pointer"
                 >
                   Voltar à lista
                 </button>
@@ -246,86 +259,54 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
 
               {duoNames ? (
                 <div className="space-y-4">
-                  {([0, 1] as const).map((player) => (
-                    <label key={player} className="block">
-                      <span className={'text-xs font-semibold ' + (player === 0 ? 'text-player-1' : 'text-player-2')}>
-                        Parte de {duoNames[player]} (canal {player + 1})
-                      </span>
-                      <select value={duoTracks[player]} disabled={isLoadingTab}
-                        onChange={(event) => {
-                          const index = Number(event.target.value);
-                          setDuoTracks(player === 0 ? [index, duoTracks[1]] : [duoTracks[0], index]);
-                        }}
-                        className="mt-1.5 min-h-11 w-full rounded-xl border border-ink-700 bg-ink-800 px-3 text-sm text-ink-100 focus:border-amp-500 focus:outline-none">
-                        {selectedSongMeta.tracks.map((track, idx) => (
-                          <option key={idx} value={idx}>{track.name || track.instrument} · {track.instrument} · {track.tuning.length} cordas</option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
-                  <p className="text-xs text-ink-300">
-                    {duoTracks[0] === duoTracks[1]
-                      ? 'Mesma parte: vocês competem nas mesmas notas.'
-                      : 'Partes diferentes: cada um toca a sua, e o placar da equipe soma as duas.'}
-                  </p>
-                  <button type="button" onClick={() => void handleStartDuo()} disabled={isLoadingTab}
-                    className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amp-400 px-4 font-bold text-ink-950 transition hover:bg-amp-300 disabled:cursor-wait disabled:opacity-70">
-                    {isLoadingTab ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Users size={16} aria-hidden="true" />}
-                    Começar dupla
-                  </button>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {([0, 1] as const).map((player) => (
+                      <div key={player} className="min-w-0">
+                        <p id={tracksId + player} className={'mb-2 text-xs font-semibold ' + (player === 0 ? 'text-player-1' : 'text-player-2')}>
+                          Parte de {duoNames[player]} (canal {player + 1})
+                        </p>
+                        <TrackSelector tracks={selectedSongMeta.tracks} labelledBy={tracksId + player} disabled={isLoadingTab}
+                          accent={player === 0 ? 'player-1' : 'player-2'} selectedIndex={duoTracks[player]}
+                          onSelect={(index) => setDuoTracks(player === 0 ? [index, duoTracks[1]] : [duoTracks[0], index])} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="sticky -bottom-5 z-10 -mx-4 -mb-4 space-y-2 rounded-b-xl border-t border-ink-800 bg-ink-950 p-4 sm:-bottom-6">
+                    {errorNotice}
+                    <p role="status" className="text-xs text-ink-300">
+                      {duoTracks[0] === duoTracks[1]
+                        ? 'Mesma parte: vocês competem nas mesmas notas.'
+                        : 'Partes diferentes: cada um toca a sua, e o placar da equipe soma as duas.'}
+                    </p>
+                    <button type="button" onClick={() => void handleStartDuo()} disabled={isLoadingTab}
+                      className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amp-400 px-4 font-bold text-ink-950 transition hover:bg-amp-300 disabled:cursor-wait disabled:opacity-70">
+                      {isLoadingTab ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Users size={16} aria-hidden="true" />}
+                      Começar dupla
+                    </button>
+                  </div>
                 </div>
               ) : (
-              <>
-              <div className="text-xs font-semibold uppercase tracking-wider text-ink-300">
-                Escolha o Instrumento / Pista para Tocar:
-              </div>
-
-              <div className="space-y-2">
-                {selectedSongMeta.tracks.map((track, idx) => (
-                  <div key={idx} className="flex items-stretch gap-2">
-                  <button
-                    onClick={() => handleSelectTrack(idx)}
-                    disabled={isLoadingTab}
-                    className="min-w-0 flex-1 flex items-center justify-between p-3 rounded-xl border border-ink-800 bg-ink-900/80 hover:border-amp-500/60 hover:bg-ink-800 transition text-left group cursor-pointer"
-                  >
-                    <div>
-                      <div className="text-sm font-semibold text-ink-100 group-hover:text-amp-300 transition">
-                        {track.name || track.instrument}
-                      </div>
-                      <div className="text-xs text-ink-400">
-                        {track.instrument} • {track.tuning.length} cordas
-                        {track.difficulty ? ` • Nível ${track.difficulty}/5` : ''}
-                      </div>
-                      {trackBests[idx] && (
-                        <div className="mt-1 flex items-center gap-1 font-mono text-xs text-amp-300">
-                          <Trophy size={12} aria-hidden="true" /> Seu recorde: {trackBests[idx].score.toLocaleString('pt-BR')}
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 text-amp-400 font-semibold text-xs">
-                      {isLoadingTab ? (
-                        <Loader2 size={16} className="animate-spin" />
-                      ) : (
-                        <>
-                          Carregar <ChevronRight size={16} />
-                        </>
-                      )}
-                    </div>
-                  </button>
-                  {isRankingOn && (
-                    <button
-                      type="button"
-                      onClick={() => openLeaderboard({ songId: selectedSongMeta.songId, partId: track.partId, title: selectedSongMeta.title, trackName: track.name || track.instrument })}
-                      aria-label={`Ver ranking de ${track.name || track.instrument}`}
-                      className="flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-ink-800 bg-ink-900/80 px-3 text-xs font-semibold text-ink-200 transition hover:border-ink-500"
-                    >
-                      <ListOrdered size={16} aria-hidden="true" /><span className="hidden sm:inline">Ver ranking</span>
-                    </button>
-                  )}
-                  </div>
-                ))}
-              </div>
-              </>
+                <>
+                  <p id={tracksId} className="text-xs font-semibold uppercase tracking-wider text-ink-300">
+                    Escolha o Instrumento / Pista para Tocar:
+                  </p>
+                  <TrackSelector tracks={selectedSongMeta.tracks} labelledBy={tracksId} disabled={isLoadingTab}
+                    busyIndex={loadingTrack} onSelect={(index) => void handleSelectTrack(index)}
+                    bestScores={trackBests.map((best) => best?.score)}
+                    renderAside={isRankingOn ? (index) => {
+                      const track = selectedSongMeta.tracks[index];
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => openLeaderboard({ songId: selectedSongMeta.songId, partId: track.partId, title: selectedSongMeta.title, trackName: track.name || track.instrument })}
+                          aria-label={`Ver ranking de ${track.name || track.instrument}`}
+                          className="flex min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-ink-800 bg-ink-900/80 px-3 text-xs font-semibold text-ink-200 transition hover:border-ink-500"
+                        >
+                          <ListOrdered size={16} aria-hidden="true" /><span className="hidden sm:inline">Ver ranking</span>
+                        </button>
+                      );
+                    } : undefined} />
+                </>
               )}
             </div>
           ) : results.length > 0 ? (

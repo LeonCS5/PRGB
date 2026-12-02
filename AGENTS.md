@@ -133,6 +133,7 @@ PRGB/
 │   │   ├── ResultPanel.tsx          # Painel de resultado após o fim de uma música
 │   │   ├── SiteNav.tsx              # Menu superior, estado do áudio e barra de abas do celular
 │   │   ├── SongSearchModal.tsx      # Modal: busca no acervo + seleção de faixa
+│   │   ├── TrackSelector.tsx / trackLabels.ts # Cartões de faixa (número, instrumento, cordas, afinação, nível, recorde): os mesmos na busca solo, na dupla local e para o convidado da sala online
 │   │   ├── AmpRack.tsx      # Modal: rack completo do amp modeler
 │   │   ├── OnDemand.tsx             # LazyScreen (mensagem de carregamento e "Tentar de novo" numa tela lazy) e OnDemand (monta um modal só depois da primeira abertura)
 │   │   ├── lazyLoad.ts              # lazyWithRetry e o reload único em vite:preloadError (protegido por sessionStorage)
