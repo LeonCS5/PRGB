@@ -101,7 +101,7 @@ import { useRanking } from '../context/ranking';
 import type { RankedPhase } from '../context/rankedRun';
 import { useRankedRun } from '../context/useRankedRun';
 import { getSessionSettings, isLegendSeen, markLegendSeen, saveSessionSettings, SPEED_OPTIONS } from '../context/sessionSettings';
-import { countInOpacity, countInRemainingMs, countInStartPositionMs, COUNT_IN_MS } from './countIn';
+import { countInEntryOffsetPx, countInOpacity, countInRemainingMs, countInShare, countInStartPositionMs, COUNT_IN_MS } from './countIn';
 import { clockViewOf, formatClock, positionValueText, sameClockView, type ClockView } from './clockView';
 import { buildCountIn, MetronomeScheduler, SoundFX } from '../services/synthAudio';
 import { isExerciseSongId } from '../services/exerciseIds';
@@ -532,6 +532,10 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     announceScale(`Espaçamento ${formatZoomLabel(value, clockView.autoFactor)}`);
   };
 
+  // The first note the lanes draw (of the stretch, when only one repeats): the count brings it in from the right edge
+  const firstNoteMs = useMemo(() => laneNotes.reduce((first, notes) => notes.reduce(
+    (earliest, note) => (inRange(loopRange, note.timeMs) ? Math.min(earliest, note.timeMs) : earliest), first), Infinity), [laneNotes, loopRange]);
+
   const laneGraphics = useMemo(
     () => lanes.map((lane, index) => buildNoteGraphics(lane.part.tab.notes, noteHeights[index], look.noteStyle, scaleMap.noteScale, 1, minHeightPx, fontFloorPx, showTechniques)),
     [lanes, noteHeights, look.noteStyle, scaleMap, minHeightPx, fontFloorPx, showTechniques]
@@ -889,8 +893,17 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     // Before a run from the very start the clock rests at 0, but the lane shows the state the count begins with: empty
     // at the line, the first note a whole count away. Every frame of the count then scrolls it in from far away.
     const atRest = !online && !isPlaying && !runStartedRef.current && position === 0;
-    const shownPosition = atRest ? countInStartPositionMs(session?.leadInMs ?? COUNT_IN_MS, speed) : position;
-    const trackBase = scaleMap.xOf(shownPosition);
+    const leadMs = session?.leadInMs ?? COUNT_IN_MS;
+    // An online duo has no negative clock: until the shared start the lane follows the count the room is showing
+    const waitingMs = online && !runStartedRef.current && position === 0 ? Math.min(leadMs, Math.max(0, online.startAtMs - Date.now())) : 0;
+    const shownPosition = atRest ? countInStartPositionMs(leadMs, speed) : waitingMs > 0 ? -waitingMs : position;
+    // Everything that scrolls (beat lines, notes, numbers, blocks, brackets, the guide) is measured from trackBase, so
+    // the extra distance of the count moves all of it together
+    const trackBase = scaleMap.xOf(shownPosition) - (lap === 1 && shownPosition < 0 ? countInEntryOffsetPx({
+      share: countInShare(shownPosition, speed, leadMs),
+      firstAheadPx: scaleMap.xOf(firstNoteMs) - scaleMap.xOf(countInStartPositionMs(leadMs, speed)),
+      width, lineX, noteWidthPx
+    }) : 0);
     beginLaneFrame(laneEnv, { ctx, width, lineX, u, depthRange, kit, trail, signal: palette.signal });
 
     // 2.5 Bar and beat lines scroll with the notes and fade out into the distance
@@ -908,18 +921,6 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         ctx.lineTo(beatX, boardBottom);
         ctx.stroke();
       }
-    }
-
-    // The count before a run starts with an empty lane. More music than the count lasts fits across the track, so the
-    // notes are uncovered from the right edge to the hit line while the count runs
-    const leadMs = session?.leadInMs ?? COUNT_IN_MS;
-    const covered = !online && lap === 1 && shownPosition < 0 ? Math.min(1, -shownPosition / speed / leadMs) : 0;
-    ctx.save();
-    if (covered > 0) {
-      const edge = lineX - noteWidthPx + (width - lineX + noteWidthPx) * covered;
-      ctx.beginPath();
-      ctx.rect(edge, 0, Math.max(0, width - edge), scene.height);
-      ctx.clip();
     }
 
     // 3. Draw the notes, lane by lane (judgeNotes has already decided their state this frame)
@@ -1083,7 +1084,6 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         }
       }
     }
-    ctx.restore();
   });
 
   const renderFrame = useEffectEvent((now: number) => {
