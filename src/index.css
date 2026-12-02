@@ -469,20 +469,26 @@ html[data-effects="off"][data-ui="arcade"] button:enabled:active {
   .path-node {
     position: relative;
     display: flex;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2rem;
+    height: 2rem;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
     border-radius: 9999px;
     border: 2px solid var(--color-amp-500);
+    font-size: 0.875rem;
     font-family: var(--font-mono);
     font-weight: 700;
   }
+  /* On a phone the stops sit two by two, with no line between them */
+  @media (max-width: 63.99rem) {
+    .path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .path::before { display: none; }
+  }
   @media (min-width: 64rem) {
     .path { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; }
-    .path::before { left: 1rem; right: 8%; top: calc(1.25rem - 1px); bottom: auto; width: auto; height: 2px; }
-    .path-step { flex-direction: column; align-items: flex-start; gap: 0.625rem; }
+    .path::before { left: 1rem; right: 8%; top: calc(1rem - 1px); bottom: auto; width: auto; height: 2px; }
+    .path-step { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
   }
 
   /* Setlist: marked on top like a sheet */

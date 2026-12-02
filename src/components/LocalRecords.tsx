@@ -21,16 +21,16 @@ export const LocalRecords: React.FC = () => {
   if (runs.length === 0) return null;
 
   return (
-    <section aria-labelledby="records-title" className="mx-auto max-w-7xl px-5 pb-14 sm:px-8 lg:px-12">
-      <div className="rounded-2xl border border-ink-700 bg-ink-900 p-5 shadow-panel sm:p-7">
+    <section id="recordes" aria-labelledby="records-title" className="mx-auto max-w-7xl scroll-mt-20 px-5 sm:px-8 lg:px-12">
+      <div className="rounded-2xl border border-ink-700 bg-ink-900 p-4 shadow-panel sm:p-5">
         <div className="flex items-center gap-3">
           <History size={20} className="text-amp-400" aria-hidden="true" />
-          <h2 id="records-title" className="font-display text-2xl font-bold tracking-tight">Seus recordes</h2>
+          <h2 id="records-title" className="font-display text-xl font-bold tracking-tight">Seus recordes</h2>
         </div>
-        <p className="mt-2 text-sm text-ink-300">Suas últimas jogadas neste navegador.</p>
-        <ol className="mt-5 divide-y divide-ink-700 border-y border-ink-700">
+        <p className="mt-1 text-sm text-ink-300">Suas últimas jogadas neste navegador.</p>
+        <ol className="mt-3 grid gap-x-8 border-y border-ink-700 lg:grid-cols-2 [&>li]:border-b [&>li]:border-ink-700 lg:[&>li:nth-last-child(-n+2)]:border-b-0 [&>li:last-child]:border-b-0">
           {runs.map(({ run, isBest }) => (
-            <li key={run.playedAt + run.songId + run.partId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+            <li key={run.playedAt + run.songId + run.partId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-ink-100">{run.title}</p>
                 <p className="truncate text-xs text-ink-300">{run.trackName}{run.speed !== 1 ? ` · ${run.speed.toLocaleString('pt-BR')}×` : ''}</p>
@@ -43,7 +43,7 @@ export const LocalRecords: React.FC = () => {
             </li>
           ))}
         </ol>
-        <div className="mt-5">
+        <div className="mt-3">
           <LocalDataControls />
         </div>
       </div>

@@ -724,6 +724,7 @@ const AppContent: React.FC = () => {
             onPlayDemo={handleLoadDemo} onSearch={isAcervoEnabled() ? handleOpenSearch : null} onRepertoire={handleOpenRepertoire}
             onTrail={handleOpenTrail} onLibrary={handleOpenLibrary} onSession={() => handleOpenSession()} onChords={handleOpenChords}
             onFreePlay={handleOpenFreePlay} onDuo={() => setIsDuoSetupOpen(true)} onOnline={isRankingOn ? () => setIsRoomModalOpen(true) : null}
+            onRanking={isRankingOn ? handleOpenRanking : null} onAccount={isRankingOn ? openAccount : null} hasAccount={hasAccount}
             isAudioRunning={isAudioRunning} onConnect={() => void handleStartAudio()} onAudio={() => setIsSettingsOpen(true)}
             onAmp={() => {
               if (!isAudioRunning) void handleStartAudio();
