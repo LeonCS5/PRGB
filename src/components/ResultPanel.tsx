@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ListOrdered, Loader2, Swords, Trophy } from 'lucide-react';
+import { ListOrdered, Loader2, Star, Swords, Trophy } from 'lucide-react';
 import { accuracyPercent, type ScoreState } from '../services/scoring';
+import { MAX_STARS } from '../services/progress';
 import type { Challenge } from '../services/challenge';
 import type { GamePart, RankedSubmission, RunSummary } from '../context/gameSession';
 import { useAudioSession } from '../context/AudioSessionContext';
@@ -41,6 +42,14 @@ const JudgementCounts: React.FC<{ score: ScoreState }> = ({ score }) => {
   );
 };
 
+// One line on what to work on next, from the counts of this run only
+const nextStep = ({ miss, good, perfect }: ScoreState): string => {
+  if (miss > perfect + good) return 'Muitas notas passaram: toque a 0,75× ou repita só um trecho no modo treino.';
+  if (miss > 0) return `${miss === 1 ? 'Ficou 1 nota' : `Ficaram ${miss} notas`} para acertar: o modo treino repete só o trecho difícil.`;
+  if (good > perfect) return 'Nenhuma nota errada. Agora toque mais em cima da linha para virar Perfeito.';
+  return 'Nenhuma nota errada. Experimente um pouco mais de velocidade ou o próximo passo da Trilha.';
+};
+
 const PersonalBestBanner: React.FC<{ summary: RunSummary; score: number }> = ({ summary, score }) => {
   const outcome = summary.personalBest;
   const speedNote = summary.speed !== 1 ? ` em ${formatSpeed(summary.speed)}` : '';
@@ -54,7 +63,7 @@ const PersonalBestBanner: React.FC<{ summary: RunSummary; score: number }> = ({ 
   }
   if (outcome?.isNew) {
     return (
-      <div className="mt-4 border-y border-amp-400/40 bg-amp-500/10 px-4 py-2">
+      <div className="mt-3 rounded-full border border-amp-400/60 bg-amp-500/15 px-4 py-1.5">
         <p className="flex items-center justify-center gap-2 font-display text-xl font-bold text-amp-300"><Trophy size={20} aria-hidden="true" /> Novo recorde!</p>
         {outcome.previous && <p className="mt-1 text-xs text-ink-200">{formatPoints(score - outcome.previous.score)} pontos acima do anterior ({formatPoints(outcome.previous.score)}){speedNote}</p>}
         {!outcome.previous && summary.speed !== 1 && <p className="mt-1 text-xs text-ink-200">Recorde separado para a velocidade {formatSpeed(summary.speed)}</p>}
@@ -174,16 +183,31 @@ const SoloResult: React.FC<ResultPanelProps> = ({ titleId, summary, parts, chall
 
   return (
     <>
-      <p className="font-mono text-xs tracking-widest text-amp-300 short:hidden">MAIS UM RIFF NO CAMINHO</p>
-      <h2 id={titleId} className="mt-2 font-display text-3xl font-bold short:mt-0 short:text-xl">Prática concluída</h2>
-      <p className="mt-2 text-sm text-ink-300">{tab.title} · {tab.trackName}{summary.speed !== 1 ? ` · ${formatSpeed(summary.speed)}` : ''}</p>
-      {tab.songId > 0 && <p className="mt-2 text-sm text-near">Música do acervo experimental: não vale para o ranking.</p>}
-      <div aria-live="polite"><PersonalBestBanner summary={summary} score={score.score} /></div>
-      <p className="mt-5 font-mono text-6xl font-bold leading-none text-amp-300 short:mt-2 short:text-4xl">{formatPoints(score.score)}</p><p className="mt-2 text-xs tracking-widest text-ink-300 short:mt-1">PONTOS</p>
-      <div className="my-5 rounded-2xl border border-ink-700 bg-ink-850 p-4 short:my-3 short:p-3">
-        <div className="mb-3 grid grid-cols-2 gap-3 border-b border-ink-700 pb-3 font-mono"><div><p className="text-2xl font-bold text-hit">{accuracy}%</p><p className="text-xs text-ink-300">Precisão</p></div><div><p className="text-2xl font-bold text-signal-300">{score.maxCombo}</p><p className="text-xs text-ink-300">Max combo</p></div></div>
-        <JudgementCounts score={score} />
+      <div className="result-stage">
+        <p className="font-mono text-xs font-bold tracking-[0.2em] text-amp-300 short:hidden">MAIS UM RIFF NO CAMINHO</p>
+        <h2 id={titleId} className="mt-2 font-display text-3xl font-bold short:mt-0 short:text-xl">Prática concluída</h2>
+        <p className="mt-1 text-sm text-ink-300">{tab.title} · {tab.trackName}{summary.speed !== 1 ? ` · ${formatSpeed(summary.speed)}` : ''}</p>
+        {tab.songId > 0 && <p className="mt-2 text-sm text-near">Música do acervo experimental: não vale para o ranking.</p>}
+        {/* The same stars "Seu progresso" spells out below */}
+        {summary.progress?.report.rated && summary.progress.report.ownContent && (
+          <p aria-hidden="true" className="mt-2 flex items-end justify-center gap-2 short:mt-1">
+            {Array.from({ length: MAX_STARS }, (_, index) => (
+              <Star key={index} size={index === 1 ? 48 : 36} className={index < summary.progress!.report.stars ? 'star-won fill-amp-300 text-amp-300' : 'text-ink-500'} />
+            ))}
+          </p>
+        )}
+        <p className="result-score mt-2 short:mt-1">{formatPoints(score.score)}</p>
+        <p className="mt-1 text-xs tracking-[0.3em] text-ink-300">PONTOS</p>
+        <div aria-live="polite"><PersonalBestBanner summary={summary} score={score.score} /></div>
       </div>
+      <div className="my-3 rounded-2xl border border-ink-700 bg-ink-850 p-3 short:p-3">
+        <div className="flex items-center gap-4 border-b border-ink-700 pb-3 font-mono">
+          <div className="meter" style={{ '--meter': accuracy } as React.CSSProperties}><div><p className="text-2xl font-bold text-hit">{accuracy}%</p><p className="text-[0.6875rem] text-ink-300">Precisão</p></div></div>
+          <div className="flex-1"><p className="text-4xl font-bold text-signal-300">{score.maxCombo}</p><p className="text-xs text-ink-300">Max combo</p></div>
+        </div>
+        <div className="pt-3"><JudgementCounts score={score} /></div>
+      </div>
+      {!suggestsLatencyTest && <p className="rounded-xl border-l-4 border-signal-400 bg-signal-500/10 px-4 py-2 text-left text-sm leading-6 text-ink-100"><strong className="block text-xs uppercase tracking-wider text-signal-300">Para a próxima</strong>{nextStep(score)}</p>}
       {summary.progress && <ProgressSummary progress={summary.progress} />}
       {challenge && <ChallengeVerdict challenge={challenge} score={score.score} counts={canChallenge} />}
       {suggestsLatencyTest && (
