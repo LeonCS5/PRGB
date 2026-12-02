@@ -16,6 +16,8 @@ export interface RepertoireLibraryProps {
   onExit: () => void;
 }
 
+const SLEEVES = ['sleeve-6', 'sleeve-4', 'sleeve-2', 'sleeve-1', 'sleeve-5', 'sleeve-3'];
+
 export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, onSearch, onExit }) => {
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,9 +56,10 @@ export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, on
         {error && <p role="alert" className="mt-4 rounded-xl border border-miss/40 bg-miss/10 px-4 py-3 text-sm text-ink-100">{error}</p>}
         <p role="status" className="mt-3 min-h-5 text-sm text-ink-300">{loadingId !== null ? 'Carregando peça…' : ''}</p>
         <div className="mt-2 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {SONG_CATALOG.map(({ info }) => (
-            <article key={info.code} className="lift flex min-w-0 flex-col rounded-2xl border border-ink-700 bg-ink-900 p-5">
-              <h2 className="font-display text-xl font-bold">{info.title}</h2>
+          {SONG_CATALOG.map(({ info }, index) => (
+            <article key={info.code} className="lift flex min-w-0 flex-col overflow-hidden rounded-3xl border border-ink-700 bg-ink-900 p-5">
+              <p aria-hidden="true" className={`sleeve ${SLEEVES[index % SLEEVES.length]} -mx-5 -mt-5 mb-4`}><span>{String(index + 1).padStart(2, '0')}</span></p>
+              <h2 className="font-display text-2xl font-bold leading-tight tracking-tight">{info.title}</h2>
               <p className="mt-1 text-sm text-ink-200">{info.composer}</p>
               <p className="mt-1 text-xs text-ink-300">{info.composerDeathYear === null ? (info.composer === ORIGINAL_COMPOSER ? 'Obra original do PRGB' : 'Melodia tradicional, domínio público') : `Domínio público (autor faleceu em ${info.composerDeathYear})`}</p>
               <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">

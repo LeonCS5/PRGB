@@ -83,7 +83,7 @@ const ChipGroup: React.FC<ChipGroupProps> = ({ legend, hint, name, value, option
 const LevelMark: React.FC<{ level: ExerciseLevel }> = ({ level }) => (
   <span className="flex items-center gap-1.5">
     <span aria-hidden="true" className="flex gap-0.5">
-      {[1, 2, 3].map((step) => <span key={step} className={`size-1.5 rounded-full ${step <= level ? 'bg-amp-400' : 'bg-ink-600'}`} />)}
+      {[1, 2, 3].map((step) => <span key={step} className={`h-3 w-1.5 rounded-sm ${step <= level ? 'bg-amp-400' : 'bg-ink-600'}`} />)}
     </span>
     {LEVEL_NAMES[level]}
   </span>
@@ -121,10 +121,10 @@ const ExerciseCard: React.FC<ExerciseCardProps> = ({ exercise, keyIndex, pattern
 
   return (
     <button type="button" onClick={sequence && playAll ? () => playAll.start(variations) : onPlay}
-      className={'lift group flex min-h-32 w-full cursor-pointer flex-col rounded-2xl border bg-ink-900 p-4 text-left transition hover:bg-ink-800 ' + (sequence ? 'border-signal-500/50 hover:border-signal-400' : 'border-ink-700 hover:border-amp-500/60')}>
+      className={'strung lift group flex min-h-32 w-full cursor-pointer flex-col rounded-2xl border bg-ink-900 p-4 pt-8 text-left transition hover:bg-ink-800 ' + (sequence ? 'border-signal-500/50 hover:border-signal-400' : 'border-ink-700 hover:border-amp-500/60')}>
       <span className="flex items-start justify-between gap-3">
-        <span className="font-display text-base font-bold leading-snug text-ink-100">{exercise.title}</span>
-        <span className={'flex size-8 shrink-0 items-center justify-center rounded-lg bg-ink-800 transition ' + (sequence ? 'text-signal-300 group-hover:bg-signal-400 group-hover:text-ink-950' : 'text-amp-300 group-hover:bg-amp-400 group-hover:text-ink-950')}>
+        <span className="font-display text-lg font-bold leading-snug text-ink-100">{exercise.title}</span>
+        <span className={'switch flex size-10 shrink-0 items-center justify-center rounded-full bg-ink-950 transition ' + (sequence ? 'text-signal-300 group-hover:bg-signal-400 group-hover:text-ink-950' : 'text-amp-300 group-hover:bg-amp-400 group-hover:text-ink-950')}>
           {sequence ? <ListChecks size={15} aria-hidden="true" /> : endless ? <InfinityIcon size={16} aria-hidden="true" /> : <Play size={15} className="fill-current" aria-hidden="true" />}
         </span>
       </span>
@@ -256,8 +256,8 @@ export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewCh
         </nav>
 
         <main className="min-w-0">
-          <h2 className="flex items-center gap-4 font-display text-3xl font-bold tracking-tight">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-amp-500/30 bg-amp-500/10 text-amp-300"><CategoryIcon id={category.id} size={24} /></span> {category.title}
+          <h2 className="flex items-center gap-4 font-display text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
+            <span className="metal flex size-14 shrink-0 items-center justify-center rounded-2xl border border-ink-600 text-amp-300"><CategoryIcon id={category.id} size={28} /></span> {category.title}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300 sm:text-base">{category.summary}</p>
           {category.note && (
@@ -267,7 +267,7 @@ export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewCh
           {isEndless && <EndlessControls options={endlessOptions} onChange={setEndlessOptions} />}
           {category.groups.map((group) => (
             <section key={group.title} aria-label={group.title} className="mt-8">
-              <h3 className="font-display text-lg font-bold">{group.title}</h3>
+              <h3 className="flex items-center gap-3 font-display text-xl font-bold after:h-px after:flex-1 after:bg-ink-700">{group.title}</h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {group.exercises.map((exercise) => (
                   <ExerciseCard key={exercise.code} exercise={exercise} keyIndex={view.key} pattern={pattern} showsKey={hasKeys}

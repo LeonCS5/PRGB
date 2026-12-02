@@ -75,7 +75,7 @@ export const TrailView: React.FC<TrailViewProps> = ({ summary, onPlay, onExit, o
       </ScreenHeader>
       <div className="mx-auto max-w-4xl px-5 pb-10 sm:px-8">
 
-        <section aria-labelledby="trail-summary" className={`${card} mt-5 p-4 sm:p-5`}>
+        <section aria-labelledby="trail-summary" className={`${card} setlist mt-4 p-4 sm:p-6`}>
           <h2 id="trail-summary" className="font-display text-lg font-bold text-ink-100">Seu caminho</h2>
           <p className="mt-2 text-sm text-ink-100">
             <span className="font-mono">{withStars}</span> de <span className="font-mono">{TRAIL_STEP_COUNT}</span> exercícios com estrela · <span className="font-mono">{totalStars}</span> de <span className="font-mono">{maxStars}</span> estrelas
@@ -99,13 +99,13 @@ export const TrailView: React.FC<TrailViewProps> = ({ summary, onPlay, onExit, o
           )}
         </section>
 
-        <div className="mt-5 grid gap-3">
+        <div className="trail-rail mt-6 grid gap-4">
           {summary.stages.map((item, stageIndex) => (
             <details key={item.stage.stage.id} open={item.stage.stage.id === summary.nextStageId} className={`${card} group`}>
               <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
-                <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full border border-amp-500/40 font-mono text-sm font-bold text-amp-300">{stageIndex + 1}</span>
+                <span aria-hidden="true" className={'flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-amp-500 font-mono text-lg font-bold ' + (item.withStars === item.steps.length || item.stage.stage.id === summary.nextStageId ? 'bg-amp-400 text-ink-950' : 'bg-ink-950 text-amp-300')}>{stageIndex + 1}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-display text-lg font-bold text-ink-100">Etapa {stageIndex + 1}: {item.stage.stage.title}</span>
+                  <span className="block font-display text-xl font-bold text-ink-100">Etapa {stageIndex + 1}: {item.stage.stage.title}</span>
                   <span className="block text-xs text-ink-300">{item.withStars} de {item.steps.length} com estrela</span>
                 </span>
               </summary>

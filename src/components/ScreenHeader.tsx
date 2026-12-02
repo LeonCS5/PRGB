@@ -28,12 +28,15 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
         <BrandMark size={24} className="pr-2 [&>span]:text-lg" />
       </div>
     </header>
-    <div className={'mx-auto flex items-start gap-4 px-5 pt-6 sm:px-8 sm:pt-8 ' + width}>
-      <span className="hidden size-12 shrink-0 items-center justify-center rounded-2xl border border-amp-500/30 bg-amp-500/10 text-amp-300 sm:flex"><Icon size={24} aria-hidden="true" /></span>
-      <div className="min-w-0 flex-1">
-        <h1 id={titleId} ref={titleRef} tabIndex={-1} className={'font-display text-3xl font-bold tracking-tight' + (badge ? ' flex flex-wrap items-center gap-3' : '')}>{title}{badge}</h1>
-        {children}
+    <div className="screen-band mb-2">
+      <div className={'mx-auto flex items-start gap-5 px-5 pb-6 pt-7 sm:px-8 sm:pt-10 ' + width}>
+        <span className="metal hidden size-16 shrink-0 items-center justify-center rounded-2xl border border-ink-600 text-amp-300 sm:flex"><Icon size={30} aria-hidden="true" /></span>
+        <div className="min-w-0 flex-1">
+          <h1 id={titleId} ref={titleRef} tabIndex={-1} className={'font-display text-4xl font-bold tracking-[-0.03em] sm:text-5xl' + (badge ? ' flex flex-wrap items-center gap-3' : '')}>{title}{badge}</h1>
+          {children}
+        </div>
       </div>
+      <span aria-hidden="true" className="strings-rule" />
     </div>
   </>
 );
