@@ -1,6 +1,6 @@
 import React, { useEffect, useId } from 'react';
 import { Gauge, MoveHorizontal } from 'lucide-react';
-import { AUTO_MODES, AUTO_MODE_LABELS, SPEED_OPTIONS, ZOOM_AUTO, ZOOM_OPTIONS, type AutoMode } from '../context/sessionSettings';
+import { SPEED_OPTIONS, ZOOM_AUTO, ZOOM_OPTIONS } from '../context/sessionSettings';
 import { formatZoomLabel } from './noteSpacing';
 import { formatScale } from './gameScaleKit';
 
@@ -56,28 +56,10 @@ const ScaleControl: React.FC<ScaleControlProps> = ({ label, hint, icon, options,
   );
 };
 
-// How Auto trades a calm scroll against big notes; only while the spacing is on Auto
-const AutoModeControl: React.FC<{ value: AutoMode; onChange: (value: AutoMode) => void }> = ({ value, onChange }) => {
-  const id = useId();
-  return (
-    <div title="Como o espaçamento automático equilibra rolagem calma e notas grandes" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-ink-700 bg-ink-800 px-2.5 text-ink-200 transition focus-within:border-amp-400 hover:border-ink-500">
-      <div className="flex flex-col justify-center gap-0.5">
-        <label htmlFor={id} className="text-[0.625rem] font-semibold uppercase leading-none tracking-wider text-ink-400">Auto</label>
-        <select id={id} value={value} onChange={(event) => onChange(event.target.value as AutoMode)}
-          className="-ml-1 cursor-pointer bg-ink-800 text-xs font-bold leading-none text-ink-100 focus:outline-none">
-          {AUTO_MODES.map((mode) => <option key={mode} value={mode}>{AUTO_MODE_LABELS[mode]}</option>)}
-        </select>
-      </div>
-    </div>
-  );
-};
-
 export interface GameScaleControlsProps {
   speed: number;
   zoom: number;
-  autoZoom?: number; // what Auto measured for this song, shown on its option
-  autoMode?: AutoMode;
-  onAutoModeChange?: (value: AutoMode) => void; // absent in the online duo, where Auto is always the calm one
+  autoZoom?: number; // the Auto scale under the line
   speedLocked: boolean;
   lockedHint?: string;
   lockedHelpId?: string;
@@ -85,13 +67,12 @@ export interface GameScaleControlsProps {
   onZoomChange: (value: number) => void;
 }
 
-export const GameScaleControls: React.FC<GameScaleControlsProps> = ({ speed, zoom, autoZoom = 1, autoMode = 'calm', onAutoModeChange, speedLocked, lockedHint, lockedHelpId, onSpeedChange, onZoomChange }) => (
+export const GameScaleControls: React.FC<GameScaleControlsProps> = ({ speed, zoom, autoZoom, speedLocked, lockedHint, lockedHelpId, onSpeedChange, onZoomChange }) => (
   <>
     <ScaleControl label="Velocidade" hint={lockedHint ?? 'Velocidade da música'} icon={<Gauge size={16} />} options={SPEED_OPTIONS} value={speed}
       disabled={speedLocked} describedBy={lockedHelpId} onChange={onSpeedChange} />
-    <ScaleControl label="Espaçamento" hint="Espaçamento entre as notas na pista, de 0,1× a 1× (o tamanho das notas fica na Aparência). Menos que 1× mostra mais música de uma vez e a pista corre mais devagar; abaixo de 0,5× as notas podem se encostar. Auto escolhe por trecho: Rolagem calma (padrão) mantém a pista devagar, Equilibrado dá mais espaço às notas rápidas e Notas maiores protege ao máximo o tamanho das notas, sempre sem passar de ×1,25." icon={<MoveHorizontal size={16} />} options={ZOOM_OPTIONS} value={zoom}
+    <ScaleControl label="Espaçamento" hint="Espaçamento entre as notas na pista, de 0,1× a 1× (o tamanho das notas fica na Aparência). Quanto menor, mais música aparece de uma vez e a pista corre mais devagar. Auto nunca passa de 0,5×, desacelera nos trechos rápidos e volta bem devagar; em tela estreita pode ir um pouco além para os números caberem. Onde as notas não cabem, elas viram só o número, que nunca fica coberto no Auto." icon={<MoveHorizontal size={16} />} options={ZOOM_OPTIONS} value={zoom}
       format={(option) => (option === ZOOM_AUTO ? formatZoomLabel(ZOOM_AUTO, autoZoom) : formatScale(option))} onChange={onZoomChange} />
-    {zoom === ZOOM_AUTO && onAutoModeChange && <AutoModeControl value={autoMode} onChange={onAutoModeChange} />}
   </>
 );
 

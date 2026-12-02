@@ -116,7 +116,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         'seu progresso nos exercícios (estrelas, palhetas e dias de ensaio da semana), que também só existe neste navegador, entra na exportação dos dados locais e é apagado junto com eles;',
         'suas melhores marcas do desafio do Treino de acordes (quantos acordes, em quanto tempo), que só existem neste navegador, entram na exportação dos dados locais e são apagadas junto com eles;',
         'o apelido local, se você escolher um;',
-        'as marcas de que você já viu o aviso da primeira visita e o guia de boas-vindas, e a sua escolha de como o espaçamento automático das notas funciona;',
+        'as marcas de que você já viu o aviso da primeira visita e o guia de boas-vindas, e uma escolha antiga de espaçamento das notas, se houver;',
         'se você entrar no ranking, a chave de sessão que mantém sua conta conectada neste navegador.'
       ]
     },

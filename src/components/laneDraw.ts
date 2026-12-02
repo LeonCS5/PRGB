@@ -3,8 +3,9 @@
 // objects per lane per frame; nothing here allocates.
 
 import type { ScaleMap } from './noteSpacing';
+import { levelStepOf, numberBoxHeight, numberBoxWidth, type NumberPlace, type NumberStyle } from './numberLayout';
 import { depthScaleAt, stringY, type LaneLayout, type NoteGraphic } from './practiceLanes';
-import { drawNoteGraphic, drawTechniqueBlock, type BlockDraw, type NoteKit, type NoteState, type TrailSpec } from './noteStyles';
+import { drawNoteGraphic, drawTechniqueBlock, noteColors, type BlockDraw, type NoteKit, type NoteState, type TrailSpec } from './noteStyles';
 import type { PalmMuteRun, TechniqueLink } from './techniques';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -81,7 +82,7 @@ export const beginLane = (env: LaneDrawEnv, noteHeight: number, chordFont: strin
 };
 
 /** One note pill, culled off screen, smaller with distance around its own point (so it never leaves its string). */
-export const drawNoteInLane = (env: LaneDrawEnv, graphic: NoteGraphic, noteX: number, noteY: number, state: NoteState): void => {
+export const drawNoteInLane = (env: LaneDrawEnv, graphic: NoteGraphic, noteX: number, noteY: number, state: NoteState, place?: NumberPlace): void => {
   const { ctx, kit, noteHeight } = env;
   if (!ctx || !kit || noteX < -100 * env.u || noteX > env.width + 100 * env.u || !noteHeight) return;
   const { note } = graphic;
@@ -97,7 +98,14 @@ export const drawNoteInLane = (env: LaneDrawEnv, graphic: NoteGraphic, noteX: nu
   ctx.translate(noteX, noteY);
   ctx.scale(scale, scale);
   ctx.translate(-noteX, -noteY);
-  drawNoteGraphic(ctx, graphic, kit, noteX, noteY, state, noteHeight, env.trail);
+  if (place?.chip) {
+    // A crowded note is only its number (drawn in the number layer): here a dot marks its time on the string
+    ctx.fillStyle = noteColors(kit, note.string, state).fill;
+    ctx.globalAlpha = state === 'miss' ? 0.35 : state === 'skipped' ? 0.55 : 1;
+    ctx.beginPath();
+    ctx.arc(noteX, noteY, Math.max(2, noteHeight * 0.09), 0, Math.PI * 2);
+    ctx.fill();
+  } else drawNoteGraphic(ctx, graphic, kit, noteX, noteY, state, noteHeight, env.trail, !!place);
   ctx.restore();
 };
 
@@ -139,6 +147,66 @@ export const drawBlockInLane = (
   ctx.translate(middle, y);
   ctx.scale(scale, scale);
   ctx.translate(-middle, -y);
-  drawTechniqueBlock(ctx, kit, draw, y, env.labelPx);
+  drawTechniqueBlock(ctx, kit, draw, y, env.labelPx, scaleMap.numberStyle !== null);
+  ctx.restore();
+};
+
+/**
+ * One fret number of the number layer, drawn after everything else on the lane. `stem` draws only the line that ties a
+ * number above or below its string to the note's time: every stem is drawn before any number, so a stem never crosses one.
+ */
+export const drawNumberInLane = (
+  env: LaneDrawEnv,
+  graphic: NoteGraphic,
+  place: NumberPlace,
+  style: NumberStyle,
+  noteX: number,
+  stringAtY: number,
+  state: NoteState,
+  stem: boolean
+): void => {
+  const { ctx, kit } = env;
+  if (!ctx || !kit || noteX < -100 * env.u || noteX > env.width + 100 * env.u) return;
+  if (stem && place.level === 0) return;
+  const colors = noteColors(kit, graphic.note.string, state);
+  const y = stringAtY + place.level * levelStepOf(style);
+  const alpha = state === 'miss' ? 0.35 : state === 'skipped' || graphic.note.ghost ? 0.55 : 1;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (stem) {
+    ctx.strokeStyle = colors.fill;
+    ctx.lineWidth = Math.max(1, place.font * 0.12);
+    ctx.beginPath();
+    ctx.moveTo(noteX, stringAtY);
+    ctx.lineTo(noteX, y);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  // Smaller with distance, around its own centre: it never leaves the box it was given
+  const scale = depthScaleAt(noteX, env.lineX, env.depthRange);
+  ctx.translate(noteX, y);
+  ctx.scale(scale, scale);
+  const label = graphic.fret;
+  ctx.font = `900 ${place.font}px Inter, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (place.chip) {
+    const width = numberBoxWidth(place.font, label.length);
+    const height = numberBoxHeight(place.font);
+    ctx.fillStyle = colors.fill;
+    ctx.fillRect(-width / 2, -height / 2, width, height);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = kit.ink;
+    ctx.strokeRect(-width / 2, -height / 2, width, height);
+  } else {
+    // A halo of the note's own color: invisible on its note, and what keeps the number readable over a neighbour
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(2, place.font * 0.16);
+    ctx.strokeStyle = colors.fill;
+    ctx.strokeText(label, 0, 0);
+  }
+  ctx.fillStyle = colors.text;
+  ctx.fillText(label, 0, 0);
   ctx.restore();
 };
