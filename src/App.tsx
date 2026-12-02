@@ -9,6 +9,7 @@ import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExt
 import {
   Music,
   ListChecks,
+  Grid3x3,
   Play,
   Route,
   Search,
@@ -88,6 +89,7 @@ const AppearanceScreen = lazyWithRetry(() => import('./components/AppearanceScre
 const ProgressScreen = lazyWithRetry(() => import('./components/ProgressScreen'), (module) => module.ProgressScreen);
 const SessionScreen = lazyWithRetry(() => import('./components/SessionScreen'), (module) => module.SessionScreen);
 const TrailScreen = lazyWithRetry(() => import('./components/TrailScreen'), (module) => module.TrailScreen);
+const ChordTrainer = lazyWithRetry(() => import('./components/ChordTrainer'), (module) => module.ChordTrainer);
 const RepertoireLibrary = lazyWithRetry(() => import('./components/RepertoireLibrary'), (module) => module.RepertoireLibrary);
 
 const supportUrl = import.meta.env.VITE_SUPPORT_URL?.trim();
@@ -256,6 +258,7 @@ const AppContent: React.FC = () => {
   const [isProgressOpen, setIsProgressOpen] = useState(false);
   const [isTrailOpen, setIsTrailOpen] = useState(false);
   const [isSessionOpen, setIsSessionOpen] = useState(false);
+  const [isChordsOpen, setIsChordsOpen] = useState(false);
   const [sessionPreset, setSessionPreset] = useState<{ mode?: SessionMode; stageId?: string }>({});
   const [queue, setQueue] = useState<PracticeQueue | null>(null);
   const [libraryView, setLibraryView] = useState<LibraryView>({ categoryId: EXERCISE_CATEGORIES[0].id, key: 9, patterns: {} });
@@ -291,7 +294,7 @@ const AppContent: React.FC = () => {
 
   const screen = onlineSession ? 'sala' : isFreePlayOpen ? 'play_free' : session ? 'jogo' : 'inicio';
   const isPlayScreen = screen !== 'inicio';
-  const isOnScreen = isPlayScreen || isLibraryOpen || isRepertoireOpen || isAppearanceOpen || isProgressOpen || isTrailOpen || isSessionOpen;
+  const isOnScreen = isPlayScreen || isLibraryOpen || isRepertoireOpen || isAppearanceOpen || isProgressOpen || isTrailOpen || isSessionOpen || isChordsOpen;
   const hasOtherModal = isSettingsOpen || isAmpRackOpen || isFeedbackOpen || isLatencyTestOpen || isTestRecorderOpen || isSearchOpen || isRoomModalOpen || isDuoSetupOpen
     || entryMode !== null || isAccountOpen || leaderboardTarget !== null;
   // Only the first render counts: the guide is for someone who just arrived, not for whoever leaves a game later
@@ -346,7 +349,8 @@ const AppContent: React.FC = () => {
 
   // Each layer closes only its own screen: a jump back in the browser's list can close both in one go
   const closeBottomScreen = useEffectEvent(() => {
-    if (isProgressOpen) setIsProgressOpen(false);
+    if (isChordsOpen) setIsChordsOpen(false);
+    else if (isProgressOpen) setIsProgressOpen(false);
     else if (isSessionOpen) setIsSessionOpen(false);
     else if (isTrailOpen) setIsTrailOpen(false);
     else if (isAppearanceOpen) setIsAppearanceOpen(false);
@@ -357,7 +361,7 @@ const AppContent: React.FC = () => {
 
   // The bottom screen is the game only when no other screen is open under it: then a run in progress may refuse
   const bottomScreenKeepsRun = useEffectEvent(() =>
-    !(isProgressOpen || isSessionOpen || isTrailOpen || isAppearanceOpen || isRepertoireOpen || isLibraryOpen) && backGuardBlocks());
+    !(isChordsOpen || isProgressOpen || isSessionOpen || isTrailOpen || isAppearanceOpen || isRepertoireOpen || isLibraryOpen) && backGuardBlocks());
 
   useEffect(() => {
     if (!isOnScreen) return;
@@ -446,6 +450,12 @@ const AppContent: React.FC = () => {
     setIsTrailOpen(true);
   };
 
+  const handleOpenChords = () => {
+    songSelectionVersion.current += 1;
+    setRestoreError(null);
+    setIsChordsOpen(true);
+  };
+
   const handleOpenRepertoire = () => {
     songSelectionVersion.current += 1;
     setRestoreError(null);
@@ -518,6 +528,7 @@ const AppContent: React.FC = () => {
       case 'trail': handleOpenTrail(); break;
       case 'exercises': handleOpenLibrary(); break;
       case 'session': handleOpenSession(); break;
+      case 'chords': handleOpenChords(); break;
       case 'repertoire': handleOpenRepertoire(); break;
       case 'search': handleOpenSearch(); break;
       case 'freePlay': handleOpenFreePlay(); break;
@@ -618,7 +629,7 @@ const AppContent: React.FC = () => {
   };
 
   const latencyAdjustMs = Math.round(((audioOptions.inputLatencySamples + audioOptions.outputLatencySamples) / (audioEngine.getEngineInfo()?.sampleRate ?? 48000)) * 1000);
-  const pageName = onlineSession ? 'Dupla online' : isFreePlayOpen ? 'Play Free' : session ? sessionParts[0].tab.title : isProgressOpen ? 'Meu progresso' : isSessionOpen ? 'Sessão de prática' : isTrailOpen ? 'Trilha' : isAppearanceOpen ? 'Aparência' : isRepertoireOpen ? 'Repertório' : isLibraryOpen ? 'Exercícios' : legalRoute?.document.title;
+  const pageName = onlineSession ? 'Dupla online' : isFreePlayOpen ? 'Play Free' : session ? sessionParts[0].tab.title : isProgressOpen ? 'Meu progresso' : isChordsOpen ? 'Treino de acordes' : isSessionOpen ? 'Sessão de prática' : isTrailOpen ? 'Trilha' : isAppearanceOpen ? 'Aparência' : isRepertoireOpen ? 'Repertório' : isLibraryOpen ? 'Exercícios' : legalRoute?.document.title;
 
   return (
     <div className="h-dvh w-full overflow-hidden bg-ink-950 font-sans text-ink-100">
@@ -716,6 +727,10 @@ const AppContent: React.FC = () => {
       ) : isProgressOpen ? (
         <LazyScreen label="progresso" onClose={() => setIsProgressOpen(false)}>
           <ProgressScreen onExit={() => setIsProgressOpen(false)} onOpenExercises={() => { setIsProgressOpen(false); handleOpenLibrary(); }} />
+        </LazyScreen>
+      ) : isChordsOpen ? (
+        <LazyScreen label="o treino de acordes" onClose={() => setIsChordsOpen(false)}>
+          <ChordTrainer onExit={() => setIsChordsOpen(false)} onOpenAudioSettings={() => setIsSettingsOpen(true)} />
         </LazyScreen>
       ) : isSessionOpen ? (
         <LazyScreen label="as sessões" onClose={() => setIsSessionOpen(false)}>
@@ -833,6 +848,7 @@ const AppContent: React.FC = () => {
                 <div className="grid content-start gap-3">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-ink-300">Praticar</h3>
                   <ActionRow icon={ListChecks} tone={SIGNAL_TONE} title="Sessão de prática" description="Vários exercícios em sequência, por etapa, por tempo ou montada por você." onClick={() => handleOpenSession()} />
+                  <ActionRow icon={Grid3x3} tone={SIGNAL_TONE} title="Treino de acordes" description="Um acorde aparece, você toca e troca para o próximo; no desafio há cronômetro. Experimental." onClick={handleOpenChords} />
                 </div>
                 <div className="grid content-start gap-3">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-ink-300">Tocar músicas</h3>
