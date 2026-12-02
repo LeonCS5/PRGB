@@ -4,6 +4,7 @@ import { AUTH_STORAGE_KEY } from '../services/backend/supabaseClient';
 import { clearRecords, exportLocalData } from '../services/records';
 import { clearPreferences, readPreferences } from './preferences';
 import { clearProgress, exportProgress } from '../services/progress';
+import { clearChordRecords, exportChordRecords } from '../services/chordRecords';
 import { clearAppearance, exportAppearance } from '../appearance/useAppearance';
 import { clearLegendSeen } from './sessionSettings';
 import { clearTourSeen, hasSeenTour } from '../components/tourSteps';
@@ -15,10 +16,11 @@ export const buildLocalDataExport = (): string => {
   const records: unknown = JSON.parse(exportLocalData());
   return JSON.stringify({
     ...(typeof records === 'object' && records !== null ? records : {}),
-    description: 'Preferências, apelido local, preferências de aparência (tema, estilo das notas e efeitos), recordes pessoais, histórico de jogadas e progresso (estrelas, palhetas e dias de ensaio) guardados neste navegador.',
+    description: 'Preferências, apelido local, preferências de aparência (tema, estilo das notas e efeitos), recordes pessoais, histórico de jogadas e progresso (estrelas, palhetas e dias de ensaio) e marcas do Treino de acordes guardados neste navegador.',
     preferences: readPreferences(),
     appearance: exportAppearance(),
     progress: exportProgress(),
+    chordTrainer: exportChordRecords(),
     guideSeen: hasSeenTour()
   }, null, 2);
 };
@@ -28,6 +30,7 @@ export const buildLocalDataExport = (): string => {
 export const clearLocalData = (): void => {
   clearRecords();
   clearProgress();
+  clearChordRecords();
   clearPreferences();
   // Also puts the <html> attributes and theme variables back to the default, so it holds even without the reload
   clearAppearance();

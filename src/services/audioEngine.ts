@@ -200,6 +200,7 @@ export class AudioEngine {
   private monitorReopenedAt = -Infinity;
   private framesSinceDetection = 0;
   private guidedWanted = false;
+  private guidedWindow = GUIDED_WINDOW;
 
   // Guitar frequency bounds (E1 ~ 41 Hz for 4-string bass up to E6 ~ 1319 Hz, fret 24 of the high E)
   private readonly MIN_FREQ = 40;
@@ -771,8 +772,19 @@ export class AudioEngine {
    * then, and only with the option on. The blind detector keeps running either way, for the tuner, Play Free and as the
    * fallback.
    */
-  setGuidedActive(active: boolean): void {
+  setGuidedActive(active: boolean, windowSize: number = GUIDED_WINDOW): void {
     this.guidedWanted = active;
+    // A longer window (the chord trainer asks for one: it tells notes apart better and has no timing to keep) needs the
+    // analyser made again; a game asks for the default one
+    const size = active ? windowSize : GUIDED_WINDOW;
+    if (size !== this.guidedWindow) {
+      this.guidedWindow = size;
+      for (const input of this.playerInputs) {
+        input.wide?.disconnect();
+        input.wide = null;
+        input.guided = null;
+      }
+    }
     this.syncGuided();
   }
 
@@ -789,12 +801,12 @@ export class AudioEngine {
     for (const input of this.playerInputs) {
       if (on && ctx && !input.wide) {
         const wide = ctx.createAnalyser();
-        wide.fftSize = GUIDED_WINDOW;
+        wide.fftSize = this.guidedWindow;
         wide.smoothingTimeConstant = 0;
         if (this.channelMode === 'duo') this.splitterNode?.connect(wide, input.slot);
         else this.mergerNode?.connect(wide);
         input.wide = wide;
-        input.guided = new GuidedDetector(ctx.sampleRate);
+        input.guided = new GuidedDetector(ctx.sampleRate, this.guidedWindow);
       } else if (!on && input.wide) {
         input.wide.disconnect();
         input.wide = null;

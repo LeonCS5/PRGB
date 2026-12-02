@@ -5,7 +5,7 @@ export const TOUR_STORAGE_KEY = 'prgb:tour:v1';
 
 // Which landing action a step's "Abrir isto agora" button runs. App.tsx maps each one to the handler the landing already uses.
 export type TourActionId =
-  | 'audio' | 'trail' | 'exercises' | 'session' | 'repertoire' | 'search' | 'freePlay' | 'duo' | 'online'
+  | 'audio' | 'trail' | 'exercises' | 'session' | 'chords' | 'repertoire' | 'search' | 'freePlay' | 'duo' | 'online'
   | 'endless' | 'amp' | 'latency' | 'appearance' | 'progress' | 'ranking' | 'demo';
 
 export interface TourStep {
@@ -51,6 +51,12 @@ const STEPS: readonly StepDef[] = [
     title: 'Sessão de prática',
     text: 'Uma fila de exercícios tocados em sequência, sem voltar ao menu. Monte por etapa da trilha, por tempo (10, 15 ou 20 minutos) ou escolhendo você mesmo. No fim aparece um resumo.',
     action: { id: 'session', label: 'Montar uma sessão' }
+  },
+  {
+    id: 'chords',
+    title: 'Treino de acordes (experimental)',
+    text: 'Um acorde aparece na tela com o desenho no braço; você toca e, quando o PRGB o reconhece, vem o próximo. O Treino não tem cronômetro; o Desafio tem (30, 60 ou 90 segundos) e guarda a sua melhor marca só neste navegador. O reconhecimento de acordes foi medido só com cordas sintetizadas, não com guitarra de verdade, e pode aceitar um acorde que tenha as notas pedidas mais uma nota grave: se errar, use "Pular" e conte pelo Gravar teste.',
+    action: { id: 'chords', label: 'Abrir o Treino de acordes' }
   },
   {
     id: 'endless',
