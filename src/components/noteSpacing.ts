@@ -8,9 +8,9 @@
 //  - what does not depend on the screen: a scale factor over the song's time (the Auto zoom). The player picks how Auto
 //    trades a calm scroll against big notes (AutoMode, default "calm"): in "calm" the factor is 1 as the ceiling and
 //    falls, down to MIN_AUTO_ZOOM, where the notes come fast, so the track never rushes; its notes may shrink to the
-//    readable floor and turn into compact glyphs, and the factor only rises (to CALM_LIFT_CAP at most) where nothing
+//    readable floor and turn into compact glyphs, and the factor only rises (to AUTO_LIFT_CAP at most) where nothing
 //    else keeps them apart. "balanced" raises it back, up to 1, to keep fast notes at COMFORT_SHRINK of their size.
-//    "larger" is the old behavior: fast stretches rise to MAX_AUTO_ZOOM so the notes stay big, slow ones fall.
+//    "larger" is the old behavior: fast stretches rise to AUTO_LIFT_CAP so the notes stay big, slow ones fall.
 //    The factor depends on the song alone (and on the mode, which the online duo fixes to "calm"), never on the screen;
 //  - what does: the conversion to pixels, from the base scale (a fixed window of music across the track, so the
 //    scroll feels the same on a laptop and on a QHD screen) and from the size of a note. Where the notes come closer
@@ -83,18 +83,18 @@ export const MIN_NOTE_GAP_RATIO = 0.1;
 export const MIN_GAP_FRACTION = MIN_NOTE_GAP_RATIO;
 /** The wedge of a slide in or out, beside its note, in diameters. */
 export const SLIDE_WEDGE_RATIO = 1.1;
-/** Ceiling of the comfort lift of the "larger" mode: a track that scrolls faster than this cannot be followed by the eye. */
-export const MAX_AUTO_ZOOM = 2.5;
 /** Floor of the automatic scale where the song is busy (calm and balanced) and very slow (larger): more music on screen, a slower track. */
 export const MIN_AUTO_ZOOM = 0.4;
-/** The most the scale rises in "calm" and "balanced" to keep two notes apart: past it the notes touch rather than rush. */
-export const CALM_LIFT_CAP = 1.5;
+/**
+ * The most the scale ever rises, in any Auto mode and with a manual zoom: above 1x the track is hard to follow, so 1x is
+ * the normal ceiling and this is the exception, for the stretches where even the smallest readable notes would touch.
+ * What still does not fit under it is a documented exception (docs/aparencia.md), never a faster track.
+ */
+export const AUTO_LIFT_CAP = 1.25;
 /** The scale rises until the smallest note of a stretch keeps this share of its size ("balanced" and "larger"). */
 export const COMFORT_SHRINK = 0.85;
 /** A manual zoom from here up still lifts the scale where the notes would touch; below it the zoom is honored and they may touch. */
 export const MANUAL_SAFE_ZOOM = 0.5;
-/** The most the scale may be lifted to keep two notes apart (a trill of a few milliseconds would ask for more than a screen can show). */
-export const MAX_LIFT_FACTOR = 8;
 const LEVEL_STEPS = 14; // bisection steps of a pair: the level is found to 1/16384
 const DEFAULT_FONT_FLOOR_PX = 14; // 0.875 rem at the default root, for callers that do not pass the floor
 /** Gaps shorter than this are flams and ornaments, not a rhythm someone plays note by note. */
@@ -134,6 +134,8 @@ export interface ScaleMetrics {
   loopStartMs?: number;
   /** How Auto trades a calm scroll against big notes; "calm" when not given. Ignored with a manual zoom. */
   autoMode?: AutoMode;
+  /** The most the scale may be lifted to keep notes apart; AUTO_LIFT_CAP when not given. Only a test of what the cap leaves out passes another. */
+  liftCap?: number;
 }
 
 /** What the spacing had to do, over every pair of neighbours on a string: for a report and the tests. */
@@ -149,7 +151,7 @@ export interface FitStats {
   compact: number;
   /** Pairs that needed the scale lifted over their stretch (c). */
   lifted: number;
-  /** The highest scale on the track (above MAX_AUTO_ZOOM only where nothing smaller could keep two notes apart). */
+  /** The highest scale on the track (above AUTO_LIFT_CAP only where nothing smaller could keep two notes apart). */
   maxFactor: number;
 }
 
@@ -194,9 +196,9 @@ export interface AutoModeParams {
 }
 
 export const AUTO_MODE_PARAMS: Readonly<Record<AutoMode, AutoModeParams>> = {
-  calm: { denseMin: MIN_AUTO_ZOOM, slowMin: 1, comfortCap: 0, hardCap: CALM_LIFT_CAP },
-  balanced: { denseMin: MIN_AUTO_ZOOM, slowMin: 1, comfortCap: 1, hardCap: CALM_LIFT_CAP },
-  larger: { denseMin: 1, slowMin: 0.5, comfortCap: MAX_AUTO_ZOOM, hardCap: MAX_LIFT_FACTOR }
+  calm: { denseMin: MIN_AUTO_ZOOM, slowMin: 1, comfortCap: 0, hardCap: AUTO_LIFT_CAP },
+  balanced: { denseMin: MIN_AUTO_ZOOM, slowMin: 1, comfortCap: 1, hardCap: AUTO_LIFT_CAP },
+  larger: { denseMin: 1, slowMin: 0.5, comfortCap: AUTO_LIFT_CAP, hardCap: AUTO_LIFT_CAP }
 };
 
 /** The scale a typical gap asks for in an Auto mode: 1 in the dead zone, eased down below it (busy) and above it (slow) where the mode says so. */
@@ -210,9 +212,9 @@ export const scaleForGap = (gapMs: number, mode: AutoMode = 'calm'): number => {
 
 /** The steepest the scale may change, per grid step: the whole range of the mode over RAMP_MS. */
 const rampSlope = (mode: AutoMode | null): number => {
-  if (!mode) return ((MAX_AUTO_ZOOM - MIN_AUTO_ZOOM) / RAMP_MS) * GRID_MS;
+  if (!mode) return ((AUTO_LIFT_CAP - MIN_AUTO_ZOOM) / RAMP_MS) * GRID_MS;
   const p = AUTO_MODE_PARAMS[mode];
-  const top = Math.max(1, p.comfortCap, Math.min(p.hardCap, MAX_AUTO_ZOOM));
+  const top = Math.max(1, p.comfortCap, p.hardCap);
   return ((top - Math.min(p.denseMin, p.slowMin)) / RAMP_MS) * GRID_MS;
 };
 
@@ -484,9 +486,9 @@ const EPSILON_PX = 1e-6;
  *  (a) it shrinks, down to MIN_NOTE_SHRINK of its height (and never below the readable floor, `minHeightPx`);
  *  (b) it becomes a compact glyph, as narrow as its fret number;
  *  (c) only if it still does not fit, the scale of that stretch rises (with ramps, so the scroll never steps). It is
- *      the scale the compact glyphs need and no more, it is what keeps the notes apart; it can pass MAX_AUTO_ZOOM when
- *      nothing smaller exists (`stats.maxFactor`). In Auto the scale rises earlier, before the notes shrink below
- *      COMFORT_SHRINK, but never past MAX_AUTO_ZOOM for that.
+ *      the scale the compact glyphs need and no more, it is what keeps the notes apart; it never passes AUTO_LIFT_CAP: what
+ *      still does not fit then is a documented exception. In Auto the scale rises earlier, before the notes shrink below
+ *      COMFORT_SHRINK, but never past AUTO_LIFT_CAP for that.
  * The clock, the judging, the synth, the metronome and the ranking never see any of this: they run in real time.
  * The song alone decides the scale of the sections; what the screen adds (the conversion to pixels, and the lift
  * where the notes would touch) is only visual, so two players on different screens still play the same music at the
@@ -534,11 +536,12 @@ export const buildScaleMap = (lanes: readonly (readonly NoteEvent[])[], zoom: nu
     //  - comfort (Auto, modes balanced and larger): the pair at the level where its notes keep COMFORT_SHRINK of their
     //    size, up to the comfort cap of the mode;
     //  - hard (Auto, and a manual zoom from MANUAL_SAFE_ZOOM up): the pair as compact glyphs, so notes never overlap, up
-    //    to the hard cap of the mode (CALM_LIFT_CAP in calm and balanced; MAX_LIFT_FACTOR otherwise).
+    //    to the hard cap of the mode (AUTO_LIFT_CAP).
     // A manual zoom under MANUAL_SAFE_ZOOM lifts nothing: the player asked for it, and the notes may touch.
     const modeParams = AUTO_MODE_PARAMS[metrics.autoMode ?? 'calm'];
-    const hardCap = auto ? modeParams.hardCap : zoom >= MANUAL_SAFE_ZOOM ? MAX_LIFT_FACTOR : 0;
-    const comfortCap = auto ? modeParams.comfortCap : 0;
+    const liftCap = metrics.liftCap ?? AUTO_LIFT_CAP;
+    const hardCap = auto ? liftCap : zoom >= MANUAL_SAFE_ZOOM ? liftCap : 0;
+    const comfortCap = auto ? Math.min(modeParams.comfortCap, liftCap) : 0;
     const comfort = comfortCap > 0 ? comfortLevelOf(lowest) : -1;
     const count = curve.times.length > 1 ? curve.times.length : Math.ceil(latest / GRID_MS) + 3;
     const wantedHard = new Float64Array(count);
@@ -573,7 +576,7 @@ export const buildScaleMap = (lanes: readonly (readonly NoteEvent[])[], zoom: nu
       const constant = curve.factors[0];
       for (let index = 0; index < count; index++) {
         const wanted = Math.max(Math.min(hardCap, wantedHard[index]), Math.min(comfortCap, wantedSoft[index]));
-        lifted[index] = Math.min(MAX_LIFT_FACTOR, Math.max(base ? base[index] : constant, wanted));
+        lifted[index] = Math.max(base ? base[index] : constant, Math.min(liftCap, wanted));
       }
       // The lift rises and falls with the same slope the scale always has, so the scroll never has a step
       const slope = rampSlope(auto ? metrics.autoMode ?? 'calm' : null);
