@@ -56,11 +56,9 @@ describe('buildLocalDataExport', () => {
     expect(ls.getItem('prgb:tour:v1')).toBeNull();
   });
 
-  it('records the Auto spacing mode, and erasing brings the default back', () => {
+  it('erases the spacing mode key published before', () => {
     vi.stubGlobal('window', { localStorage: ls });
-    expect((JSON.parse(buildLocalDataExport()) as { spacingMode: string }).spacingMode).toBe('calm');
     ls.setItem('prgb:spacing-mode:v1', 'larger');
-    expect((JSON.parse(buildLocalDataExport()) as { spacingMode: string }).spacingMode).toBe('larger');
     clearLocalData();
     expect(ls.getItem('prgb:spacing-mode:v1')).toBeNull();
   });

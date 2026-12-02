@@ -28,11 +28,11 @@ describe('GameScaleControls', () => {
     expect(html).not.toContain('>3×<'); // the speed has 1,25x to 2x, the spacing has nothing above 1x
   });
 
-  it('offers the Auto mode only while the spacing is on Auto and the mode can change', () => {
-    expect(render({ zoom: 0, autoMode: 'calm', onAutoModeChange: noop })).toContain('<option value="calm"');
-    expect(render({ zoom: 0, autoMode: 'larger', onAutoModeChange: noop })).toContain('value="larger" selected');
-    expect(render({ zoom: 1, autoMode: 'calm', onAutoModeChange: noop })).not.toContain('<option value="calm"');
-    expect(render({ zoom: 0, autoMode: 'calm' })).not.toContain('<option value="calm"'); // the online duo
+  it('says the real value of Auto and has no mode to pick', () => {
+    const html = render({ zoom: 0 });
+    expect(html).toContain('Auto ×0,5');
+    expect(html).not.toContain('Rolagem calma');
+    expect(html).not.toContain('Notas maiores');
   });
 
   it('locks the speed with the reason, leaving the zoom free', () => {

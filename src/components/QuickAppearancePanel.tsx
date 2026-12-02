@@ -4,7 +4,7 @@ import { GUIDE_PRESETS, getGuidePreset, matchGuidePreset, type GuidePresetId } f
 import { THEMES } from '../appearance/themes';
 import { applyPreset, isPresetCustomized, setAppearance, useAppearance } from '../appearance/useAppearance';
 import type { ThemeId } from '../appearance/types';
-import { AUTO_MODES, AUTO_MODE_LABELS, ZOOM_AUTO, ZOOM_OPTIONS, type AutoMode } from '../context/sessionSettings';
+import { ZOOM_AUTO, ZOOM_OPTIONS } from '../context/sessionSettings';
 import { OptionGroup, SwitchField } from './appearance/controls';
 import { EFFECT_ITEMS, GUIDE_STYLE_OPTIONS, INTENSITY_OPTIONS, NOTE_OPTIONS, NOTE_SIZE_OPTIONS, SCHEME_OPTIONS } from './appearance/options';
 import { formatScale } from './gameScaleKit';
@@ -16,9 +16,6 @@ export interface QuickAppearancePanelProps {
   onClose: () => void;
   onOpenAll: () => void;
   zoom: number;
-  autoZoom?: number; // what Auto measured for this song
-  autoMode?: AutoMode;
-  onAutoModeChange?: (value: AutoMode) => void; // absent in the online duo, where Auto is always the calm one
   onZoomChange: (value: number) => void;
   paused: boolean; // the game stopped when the panel opened (not in a duo online, where the song never waits)
 }
@@ -41,13 +38,12 @@ const Block: React.FC<{ title: string; children: React.ReactNode }> = ({ title, 
 
 // "Aparência rápida": the choices people change most, over the game, which stays visible beside it. Everything applies
 // at once on the canvas; the full screen (with every option) opens from the last button without leaving the game
-export const QuickAppearancePanel: React.FC<QuickAppearancePanelProps> = ({ onClose, onOpenAll, zoom, autoZoom = 1, autoMode = 'calm', onAutoModeChange, onZoomChange, paused }) => {
+export const QuickAppearancePanel: React.FC<QuickAppearancePanelProps> = ({ onClose, onOpenAll, zoom, onZoomChange, paused }) => {
   const settings = useAppearance();
   const titleId = useId();
   const themeId = useId();
   const presetId = useId();
   const zoomId = useId();
-  const autoModeId = useId();
   const { guide } = settings;
   const activePreset = matchGuidePreset(guide);
   const customized = isPresetCustomized(settings);
@@ -115,17 +111,9 @@ export const QuickAppearancePanel: React.FC<QuickAppearancePanelProps> = ({ onCl
           <div>
             <label htmlFor={zoomId} className="text-sm font-semibold text-ink-100">Espaçamento das notas</label>
             <select id={zoomId} value={zoom} onChange={(event) => onZoomChange(Number(event.target.value))} className={selectClass + ' font-mono'}>
-              {ZOOM_OPTIONS.map((value) => <option key={value} value={value}>{value === ZOOM_AUTO ? formatZoomLabel(ZOOM_AUTO, autoZoom) : formatScale(value)}</option>)}
+              {ZOOM_OPTIONS.map((value) => <option key={value} value={value}>{value === ZOOM_AUTO ? formatZoomLabel(ZOOM_AUTO) : formatScale(value)}</option>)}
             </select>
           </div>
-          {zoom === ZOOM_AUTO && onAutoModeChange && (
-            <div>
-              <label htmlFor={autoModeId} className="text-sm font-semibold text-ink-100">Espaçamento automático</label>
-              <select id={autoModeId} value={autoMode} onChange={(event) => onAutoModeChange(event.target.value as AutoMode)} className={selectClass}>
-                {AUTO_MODES.map((mode) => <option key={mode} value={mode}>{AUTO_MODE_LABELS[mode]}{mode === 'calm' ? ' (padrão)' : ''}</option>)}
-              </select>
-            </div>
-          )}
         </Block>
 
         <Block title="Sons e efeitos">

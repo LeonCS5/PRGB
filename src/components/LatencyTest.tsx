@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, Timer, X } from 'lucide-react';
 import { InputLevelMeter } from './AudioRouting';
 import { ModalFrame } from './ModalFrame';
-import { basePixelsPerMs } from './noteSpacing';
+import { AUTO_ZOOM, basePixelsPerMs } from './noteSpacing';
 import { hitLineX, readPalette, readRootFontPx } from './practiceLanes';
 import { useAudioSession } from '../context/AudioSessionContext';
 import { recordLatencyTestSaved } from '../context/progressStore';
@@ -99,7 +99,7 @@ const LatencyRun: React.FC<LatencyRunProps> = ({ startedAt, onDone, onAbort }) =
       ctx.fillRect(0, 0, width, laneHeight);
       const middle = laneHeight / 2;
       const lineX = hitLineX(width, rootPx); // the same place as in the game: the player anticipates by it
-      const pixelsPerMs = basePixelsPerMs(width, lineX); // and the same scroll: a window of music across the track
+      const pixelsPerMs = basePixelsPerMs(width, lineX) * AUTO_ZOOM; // and the same scroll as the game by default (Auto)
       ctx.fillStyle = palette.rail;
       ctx.fillRect(0, middle - 2 * k, width, 4 * k);
       ctx.fillStyle = palette.signal;

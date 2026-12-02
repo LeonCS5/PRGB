@@ -76,38 +76,13 @@ export const markLegendSeen = (): void => {
   }
 };
 
-// How Auto trades a calm scroll against big notes (noteSpacing.ts, AUTO_MODE_PARAMS). A taste of the player, kept in this
-// browser like the legend flag (part of the local data: exported and erased with it).
-export type AutoMode = 'calm' | 'balanced' | 'larger';
-export const AUTO_MODES: readonly AutoMode[] = ['calm', 'balanced', 'larger'];
-export const DEFAULT_AUTO_MODE: AutoMode = 'calm';
-export const AUTO_MODE_LABELS: Readonly<Record<AutoMode, string>> = {
-  calm: 'Rolagem calma',
-  balanced: 'Equilibrado',
-  larger: 'Notas maiores'
-};
-export const AUTO_MODE_KEY = 'prgb:spacing-mode:v1';
+// Version 1.x published a choice between three Auto spacing modes. There is a single Auto now, but the key may still be
+// in a browser: it is part of the local data and erased with it.
+export const LEGACY_SPACING_MODE_KEY = 'prgb:spacing-mode:v1';
 
-export const getAutoMode = (): AutoMode => {
+export const clearLegacySpacingMode = (): void => {
   try {
-    const value = window.localStorage.getItem(AUTO_MODE_KEY);
-    return AUTO_MODES.find((mode) => mode === value) ?? DEFAULT_AUTO_MODE;
-  } catch {
-    return DEFAULT_AUTO_MODE;
-  }
-};
-
-export const setAutoMode = (mode: AutoMode): void => {
-  try {
-    window.localStorage.setItem(AUTO_MODE_KEY, mode);
-  } catch {
-    // Storage blocked or full: the choice lasts until the game closes, which is harmless
-  }
-};
-
-export const clearAutoMode = (): void => {
-  try {
-    window.localStorage.removeItem(AUTO_MODE_KEY);
+    window.localStorage.removeItem(LEGACY_SPACING_MODE_KEY);
   } catch {
     // Nothing to erase without storage.
   }

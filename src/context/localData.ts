@@ -6,7 +6,7 @@ import { clearPreferences, readPreferences } from './preferences';
 import { clearProgress, exportProgress } from '../services/progress';
 import { clearChordRecords, exportChordRecords } from '../services/chordRecords';
 import { clearAppearance, exportAppearance } from '../appearance/useAppearance';
-import { clearAutoMode, clearLegendSeen, getAutoMode } from './sessionSettings';
+import { clearLegacySpacingMode, clearLegendSeen } from './sessionSettings';
 import { clearTourSeen, hasSeenTour } from '../components/tourSteps';
 import { deleteTestRecordings } from '../services/testRecording/storage';
 
@@ -21,8 +21,7 @@ export const buildLocalDataExport = (): string => {
     appearance: exportAppearance(),
     progress: exportProgress(),
     chordTrainer: exportChordRecords(),
-    guideSeen: hasSeenTour(),
-    spacingMode: getAutoMode()
+    guideSeen: hasSeenTour()
   }, null, 2);
 };
 
@@ -36,7 +35,7 @@ export const clearLocalData = (): void => {
   // Also puts the <html> attributes and theme variables back to the default, so it holds even without the reload
   clearAppearance();
   clearLegendSeen();
-  clearAutoMode();
+  clearLegacySpacingMode();
   clearTourSeen();
   // The test recording ("Gravar teste") lives in IndexedDB, outside localStorage; it is asked for here and ends on its own
   void deleteTestRecordings();

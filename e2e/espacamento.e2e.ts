@@ -1,29 +1,18 @@
 import { expect, readCspViolations, test } from './fixtures';
 import { openGame } from './helpers';
 
-test('o espaçamento vai de 0,1× a 1× (nada acima) e o Auto tem três preferências, com a rolagem calma por padrão', async ({ page, diagnostics }) => {
+test('o espaçamento vai de 0,1× a 1× e o Auto é um só, mostrando ×0,5', async ({ page, diagnostics }) => {
   test.setTimeout(90_000);
   await openGame(page);
   const spacing = page.getByLabel('Espaçamento', { exact: true });
+  await expect(spacing).toHaveValue('0');
   const options = await spacing.locator('option').allTextContents();
-  expect(options).toEqual(['Auto', '0,1×', '0,15×', '0,25×', '0,35×', '0,5×', '0,75×', '1×']);
-
-  const autoMode = page.getByLabel('Auto', { exact: true });
-  await expect(autoMode).toHaveValue('calm');
-  expect(await autoMode.locator('option').allTextContents()).toEqual(['Rolagem calma', 'Equilibrado', 'Notas maiores']);
-  await autoMode.selectOption('larger');
-  await expect(autoMode).toHaveValue('larger');
-
-  // The choice is kept in this browser
-  await page.reload();
-  await page.getByRole('button', { name: /^Tocar agora/ }).click();
-  await expect(page.getByLabel('Auto', { exact: true })).toHaveValue('larger');
-
-  // The mode only matters on Auto
-  await page.getByLabel('Espaçamento', { exact: true }).selectOption('0.1');
+  expect(options).toEqual(['Auto ×0,5', '0,1×', '0,15×', '0,25×', '0,35×', '0,5×', '0,75×', '1×']);
+  // No preference between Auto modes any more
   await expect(page.getByLabel('Auto', { exact: true })).toHaveCount(0);
 
   // At 0,1x ten times the music is on screen: the game keeps its frame rate while playing
+  await spacing.selectOption('0.1');
   await page.getByRole('button', { name: 'Tocar', exact: true }).click();
   await page.getByRole('button', { name: 'Pular contagem' }).click();
   const frame = await page.evaluate(() => new Promise<number>((resolve) => {

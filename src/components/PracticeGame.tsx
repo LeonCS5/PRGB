@@ -27,7 +27,7 @@ import {
 import { BrandMark } from './BrandMark';
 import { GameScaleControls, ScaleToast, type ScaleToastData } from './GameScaleControls';
 import { formatScale } from './gameScaleKit';
-import { buildScaleMap, formatZoomLabel, trackPixelsPerMs, type ScaleMap } from './noteSpacing';
+import { basePixelsPerMs, buildScaleMap, formatZoomLabel } from './noteSpacing';
 import { analyzeTechniques, type PalmMuteRun, type TechniqueLink } from './techniques';
 import { AudioRouteBadge } from './AudioRouting';
 import { GameMoreSheet } from './GameMoreSheet';
@@ -100,7 +100,7 @@ import {
 import { useRanking } from '../context/ranking';
 import type { RankedPhase } from '../context/rankedRun';
 import { useRankedRun } from '../context/useRankedRun';
-import { getAutoMode, getSessionSettings, isLegendSeen, markLegendSeen, saveSessionSettings, setAutoMode, SPEED_OPTIONS, ZOOM_AUTO, AUTO_MODE_LABELS, type AutoMode } from '../context/sessionSettings';
+import { getSessionSettings, isLegendSeen, markLegendSeen, saveSessionSettings, SPEED_OPTIONS } from '../context/sessionSettings';
 import { countInOpacity, countInRemainingMs, countInStartPositionMs, COUNT_IN_MS } from './countIn';
 import { clockViewOf, formatClock, positionValueText, sameClockView, type ClockView } from './clockView';
 import { buildCountIn, MetronomeScheduler, SoundFX } from '../services/synthAudio';
@@ -285,16 +285,12 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const positionRef = useRef(initialPositionMs);
   const sliderRef = useRef<HTMLInputElement | null>(null);
   const countInOverlayRef = useRef<HTMLDivElement | null>(null);
-  const autoMapRef = useRef<ScaleMap | null>(null); // the Auto scale of the song, read by the clock to say what is under the line
   // Each exercise of a practice session remounts the game: the choices made in the session come back as the start
   const [startSettings] = useState(() => getSessionSettings(session?.queue.id));
   // "Frases infinitas": every item of the queue loops in training and wait mode, and counts for nothing (records, stars, ranking)
   const endless = session?.queue.endless ?? null;
   const [speed, setSpeed] = useState(startSettings.speed);
   const [zoom, setZoom] = useState(startSettings.zoom);
-  // How Auto trades a calm scroll against big notes. The online duo always uses "calm", so both screens agree
-  const [autoModeChoice, setAutoModeChoice] = useState<AutoMode>(getAutoMode);
-  const autoMode: AutoMode = isOnline ? 'calm' : autoModeChoice;
   const countTotalMs = session?.leadInMs ?? COUNT_IN_MS;
   const [clockView, setClockView] = useState<ClockView>(() => clockViewOf(initialPositionMs, startSettings.speed, countTotalMs));
   const clockViewRef = useRef(clockView);
@@ -310,7 +306,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     }
     const overlay = countInOverlayRef.current;
     if (overlay) overlay.style.opacity = String(countInOpacity(countInRemainingMs(positionMs, rate), countTotalMs));
-    const view = clockViewOf(positionMs, rate, countTotalMs, autoMapRef.current?.factorAt(positionMs) ?? 1);
+    const view = clockViewOf(positionMs, rate, countTotalMs);
     if (sameClockView(view, clockViewRef.current)) return;
     clockViewRef.current = view;
     setClockView(view);
@@ -507,43 +503,25 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   // The judging does not need the canvas: with no scene (a 0x0 container) it uses a nominal height
   const fallbackLayouts = useMemo(() => layoutLanes(400, lanes.map((lane) => lane.part.tab.stringCount)), [lanes]);
 
-  // How the song is spread along the track. The base scale is a window of music across the canvas, so the scroll feels
-  // the same on every screen; on top of it the scale follows how busy the song is (noteSpacing.ts): it falls where the
-  // notes come fast and rises, up to 1.5x, where they are slow. A fixed zoom is that scale all through. The scale
-  // depends on the song alone, so both players of a duo online agree.
+  // How the song is spread along the track: the base scale is a window of music across the canvas, times one factor
+  // (noteSpacing.ts): AUTO_ZOOM in Auto, or the player's zoom. Nothing raises it, on any screen.
   const showTechniques = appearance.techniques.show;
-  // On a narrow screen the window of music is shorter than that: a note needs its place (trackPixelsPerMs)
   const noteWidthPx = noteHeights.reduce((widest, height) => Math.max(widest, height), 0);
-  const baseScale = trackWidth > 0 ? trackPixelsPerMs(trackWidth, hitLineX(trackWidth, rootPx), noteWidthPx) : PIXELS_PER_MS;
+  const baseScale = trackWidth > 0 ? basePixelsPerMs(trackWidth, hitLineX(trackWidth, rootPx)) : PIXELS_PER_MS;
   const laneNotes = useMemo(() => lanes.map((lane) => lane.part.tab.notes), [lanes]);
-  // Notes never overlap: the spacing needs the readable floors the drawing uses, and in training mode the lap length
+  // Where the notes would touch they give up room, and in training mode the lap turn counts too
   // A note keeps its readable floor whatever the guide does: fast notes may be smaller, never unreadable
   const minHeightPx = NOTE_READABLE_REM * rootPx;
   const fontFloorPx = FRET_FONT_FLOOR_REM * rootPx;
   const loopMs = isTraining ? lapLengthMs(loopRange, durationMs) : undefined;
   const loopFrom = loopRange?.startMs;
-  const autoMap = useMemo(
-    () => buildScaleMap(laneNotes, ZOOM_AUTO, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs, loopStartMs: loopFrom, autoMode }, isOnline || showTechniques),
-    [laneNotes, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, loopFrom, autoMode, isOnline, showTechniques]
-  );
   const scaleMap = useMemo(
-    () => zoom === ZOOM_AUTO ? autoMap : buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs, loopStartMs: loopFrom }, showTechniques),
-    [autoMap, laneNotes, zoom, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, loopFrom, showTechniques]
+    () => buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs, loopStartMs: loopFrom }, showTechniques),
+    [laneNotes, zoom, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, loopFrom, showTechniques]
   );
-  const refreshClock = useEffectEvent(() => commitClock(positionRef.current));
-  useEffect(() => {
-    autoMapRef.current = autoMap;
-    refreshClock(); // what the Zoom card shows follows the new map even while paused
-  }, [autoMap]);
-  const autoZoom = clockView.autoTenths / 10;
-  const changeAutoMode = (value: AutoMode) => {
-    setAutoModeChoice(value);
-    setAutoMode(value);
-    announceScale(`Espaçamento automático: ${AUTO_MODE_LABELS[value]}`);
-  };
   const changeZoom = (value: number) => {
     setZoom(value);
-    announceScale(`Espaçamento ${formatZoomLabel(value, autoZoom)}`);
+    announceScale(`Espaçamento ${formatZoomLabel(value)}`);
   };
 
   const laneGraphics = useMemo(
@@ -1576,7 +1554,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
               <Repeat size={16} aria-hidden="true" /><span>Modo treino</span>{isTraining && <span className="font-mono">· volta {endlessLap}</span>}
             </button>
           )}
-          <GameScaleControls speed={speed} zoom={zoom} autoZoom={autoZoom} autoMode={autoMode} onAutoModeChange={isOnline ? undefined : changeAutoMode} speedLocked={isOnline || ranked.isOn} lockedHint={lockedHint} lockedHelpId={lockedHelp}
+          <GameScaleControls speed={speed} zoom={zoom} speedLocked={isOnline || ranked.isOn} lockedHint={lockedHint} lockedHelpId={lockedHelp}
             onSpeedChange={(value) => { changeSpeed(value); announceScale(`Velocidade ${formatScale(value)}`); }}
             onZoomChange={changeZoom} />
           <ToolButton label="Aparência" title={`Aparência rápida (${SHORTCUT_KEYS.appearance})`} icon={<Palette size={16} />} shortcut="appearance" hideLabelBelow="sm"
@@ -1622,7 +1600,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         )}
       </footer>
       {appearanceLayer === 'quick' && (
-        <QuickAppearancePanel onClose={closeAppearance} onOpenAll={() => setAppearanceLayer('full')} zoom={zoom} autoZoom={autoZoom} autoMode={autoMode} onAutoModeChange={isOnline ? undefined : changeAutoMode} paused={!isOnline}
+        <QuickAppearancePanel onClose={closeAppearance} onOpenAll={() => setAppearanceLayer('full')} zoom={zoom} paused={!isOnline}
           onZoomChange={changeZoom} />
       )}
       {appearanceLayer === 'full' && (
