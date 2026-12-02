@@ -19,7 +19,8 @@ const OTHER_CHUNK_MAX = 30 * KB; // every other lazy chunk (screens, pieces, eng
 // 365 -> 366 kB for the Auto spacing modes (preference, control and a second ramp table), after merging the infinite phrases.
 // 366 -> 375 kB for the chord trainer (a lazy chunk of ~8 kB: screen, diagram, spectral chord matcher, rules), merged with the above.
 // 375 -> 376 kB for the shared track cards (guest of the room and local pair got the same list as the search; 375.6 kB).
-const TOTAL_MAX = 376 * KB;
+// 376 -> 378 kB for the count-in entry animation on top of the shared track picker (376.0 kB).
+const TOTAL_MAX = 378 * KB;
 const FIRST_LOAD_MAX = 140 * KB; // entry + react: what a first visitor downloads before the page works
 
 const files = readdirSync(DIR).filter((file) => file.endsWith('.js'));
