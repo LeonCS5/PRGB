@@ -118,7 +118,7 @@ const STEPS: readonly StepDef[] = [
   {
     id: 'ingame-controls',
     title: 'Dentro de uma partida',
-    text: 'A barra do jogo tem velocidade (de 0,25× a 2×), zoom da pista, metrônomo, som das notas (ouvir a música de guia), modo treino (o exercício recomeça sozinho, volta após volta) e a Aparência rápida, que pausa a música para você ajustar o visual. No celular, parte dos botões fica em "Mais". O ranking só vale em velocidade 1×.',
+    text: 'A barra do jogo tem velocidade (de 0,25× a 2×), zoom da pista, metrônomo, som das notas (ouvir a música de guia), modo treino (a música recomeça sozinha, volta após volta, em qualquer conteúdo) e a Aparência rápida, que pausa a música para você ajustar o visual. No celular, parte dos botões fica em "Mais". O ranking só vale em velocidade 1×.',
     action: { id: 'demo', label: 'Tocar o exercício de boas-vindas' }
   },
   {

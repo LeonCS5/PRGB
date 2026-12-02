@@ -15,7 +15,8 @@ const OTHER_CHUNK_MAX = 30 * KB; // every other lazy chunk (screens, pieces, eng
 // Every chunk together: only matters for the offline precache, not for the first visit.
 // 340 -> 350 kB for the lane techniques (blocks, slides, palm mute), the spacing map, the guide shadow and its options.
 // 350 -> 360 kB for the test recorder ("Gravar teste", a lazy chunk of ~9 kB: panel, capture, WAV, zip) and the guided detection.
-const TOTAL_MAX = 360 * KB;
+// 360 -> 365 kB for training on every song, the marked stretch (practiceLoop.ts) and the wider, comfort-driven Auto spacing.
+const TOTAL_MAX = 365 * KB;
 const FIRST_LOAD_MAX = 140 * KB; // entry + react: what a first visitor downloads before the page works
 
 const files = readdirSync(DIR).filter((file) => file.endsWith('.js'));

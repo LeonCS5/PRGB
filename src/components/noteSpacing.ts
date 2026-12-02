@@ -1,11 +1,16 @@
 // How far apart the notes are drawn along the track.
 //
+// The scale factor is px per ms of music relative to the base scale: a LARGER factor means more pixels per ms, so the
+// notes sit farther apart and the track scrolls faster in px/s; a smaller one packs them and scrolls slower.
+//
 // Two parts, kept apart on purpose:
-//  - what does not depend on the screen: a scale factor over the song's time. It follows how busy the song is: where
-//    the notes come fast the scale FALLS (the track scrolls slower in px/s and more notes are in view at once, so a run
-//    can be followed), where they come slowly it RISES (never past MAX_AUTO_ZOOM: a faster track tires the eyes). In
-//    between is a dead zone where it stays 1, so an even piece is spread exactly as the plain 1x track. Only where
-//    the notes could not be kept apart any other way does it go above that (see buildScaleMap);
+//  - what does not depend on the screen: a scale factor over the song's time (the Auto zoom), from MIN_AUTO_ZOOM to
+//    MAX_AUTO_ZOOM. Where the notes come fast the scale RISES, by exactly what keeps the smallest note of the stretch
+//    at COMFORT_SHRINK of its size (a fast note may be a little smaller than a slow one: that is a useful hint that it is
+//    fast, but never so small that it cannot be read: MIN_NOTE_SHRINK and a floor in px). Where the notes come slowly
+//    it FALLS toward MIN_AUTO_ZOOM, so a long note does not stretch across the whole screen. In between it is 1, so an
+//    even piece is spread exactly as the plain 1x track. Only where even that is not enough (a trill) do the notes
+//    shrink further, and only where nothing else keeps them apart does the scale go above MAX_AUTO_ZOOM (buildScaleMap);
 //  - what does: the conversion to pixels, from the base scale (a fixed window of music across the track, so the
 //    scroll feels the same on a laptop and on a QHD screen) and from the size of a note. Where the notes come closer
 //    than their size, they give up room, a pair at a time: they shrink, then become compact glyphs, and only if that is
@@ -76,10 +81,12 @@ export const MIN_NOTE_GAP_RATIO = 0.1;
 export const MIN_GAP_FRACTION = MIN_NOTE_GAP_RATIO;
 /** The wedge of a slide in or out, beside its note, in diameters. */
 export const SLIDE_WEDGE_RATIO = 1.1;
-/** Cap of the automatic scale where the song is slow: a track that scrolls faster than this is what makes the eyes tired. */
-export const MAX_AUTO_ZOOM = 1.5;
-/** Floor of the automatic scale where the song is busy: what does not fit by then shrinks, narrows, and only then lifts the scale. */
-export const MIN_AUTO_ZOOM = 0.7;
+/** Ceiling of the automatic scale where the song is busy: a track that scrolls faster than this cannot be followed by the eye. */
+export const MAX_AUTO_ZOOM = 2.5;
+/** Floor of the automatic scale where the song is very slow: its notes are not stretched across the whole screen. */
+export const MIN_AUTO_ZOOM = 0.5;
+/** In Auto the scale rises until the smallest note of a stretch keeps this share of its size (a fast note may be a little smaller than a slow one). */
+export const COMFORT_SHRINK = 0.85;
 /** The most the scale may be lifted to keep two notes apart (a trill of a few milliseconds would ask for more than a screen can show). */
 export const MAX_LIFT_FACTOR = 8;
 const LEVEL_STEPS = 14; // bisection steps of a pair: the level is found to 1/16384
@@ -88,11 +95,10 @@ const DEFAULT_FONT_FLOOR_PX = 14; // 0.875 rem at the default root, for callers 
 export const MIN_RHYTHM_GAP_MS = 25;
 
 /**
- * How busy a stretch is: a low percentile of the gaps between the attacks around it. Between DENSE_GAP_MS and
- * SPARSE_GAP_MS the scale is 1 (eighths up to ~125 BPM and quarters down to ~67 BPM); faster than that it falls, slower
- * it rises, with DENSITY_GAMMA < 1 so it eases in instead of jumping.
+ * How busy a stretch is: a low percentile of the gaps between the attacks around it. Up to SPARSE_GAP_MS the scale of the
+ * song is 1 (quarters down to ~67 BPM); slower than that it falls toward MIN_AUTO_ZOOM, with DENSITY_GAMMA < 1 so it
+ * eases in instead of jumping. What a busy stretch needs is not read from this number but from its notes (buildScaleMap).
  */
-export const DENSE_GAP_MS = 240;
 export const SPARSE_GAP_MS = 900;
 export const DENSITY_GAMMA = 0.6;
 /** The stretch around a moment that is looked at, the share of its gaps that counts (a low one, so a run is not averaged away) and the least gaps it takes. */
@@ -115,8 +121,10 @@ export interface ScaleMetrics {
   minHeightPx?: number;
   /** The fret number is never smaller than this font size, in px. */
   fontFloorPx?: number;
-  /** In training mode the song repeats: its length, so the last note of a lap keeps clear of the first of the next. */
+  /** In training mode the song repeats: the length of a lap, so the last note of a lap keeps clear of the first of the next. */
   loopMs?: number;
+  /** Where the lap starts when only a stretch repeats ("Só o trecho"): only the notes inside it meet across the turn. Undefined: the whole song. */
+  loopStartMs?: number;
 }
 
 /** What the spacing had to do, over every pair of neighbours on a string: for a report and the tests. */
@@ -166,12 +174,10 @@ export interface ScaleMap {
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
-/** The scale a typical gap asks for: 1 in the dead zone, eased down below it and up above it. */
+/** The scale a typical gap asks for: 1 up to SPARSE_GAP_MS, eased down toward MIN_AUTO_ZOOM above it. */
 export const scaleForGap = (gapMs: number): number => {
-  if (!(gapMs > 0)) return 1;
-  if (gapMs < DENSE_GAP_MS) return clamp(Math.pow(gapMs / DENSE_GAP_MS, DENSITY_GAMMA), MIN_AUTO_ZOOM, 1);
-  if (gapMs > SPARSE_GAP_MS) return clamp(Math.pow(gapMs / SPARSE_GAP_MS, DENSITY_GAMMA), 1, MAX_AUTO_ZOOM);
-  return 1;
+  if (!(gapMs > SPARSE_GAP_MS)) return 1;
+  return clamp(Math.pow(SPARSE_GAP_MS / gapMs, DENSITY_GAMMA), MIN_AUTO_ZOOM, 1);
 };
 
 interface Gap {
@@ -370,6 +376,10 @@ const geometryOf = (metrics: ScaleMetrics, linkedTouch: boolean) => {
   return { noteHeight, lowest, air, extent };
 };
 
+/** The level of the ladder (fitOfLevel) at which a note keeps COMFORT_SHRINK of its size (the least it ever keeps, when that is already more). */
+const comfortLevelOf = (lowest: number): number =>
+  lowest >= COMFORT_SHRINK ? COMPACT_TOP : clamp(COMPACT_TOP + (SHRINK_TOP - COMPACT_TOP) * ((COMFORT_SHRINK - lowest) / (1 - lowest)), COMPACT_TOP, SHRINK_TOP);
+
 /** The pairs of neighbouring pieces on a string that have time between them (what is closer than a flam cannot be told apart). */
 interface Pair {
   a: Piece;
@@ -438,8 +448,9 @@ const EPSILON_PX = 1e-6;
  *  (a) it shrinks, down to MIN_NOTE_SHRINK of its height (and never below the readable floor, `minHeightPx`);
  *  (b) it becomes a compact glyph, as narrow as its fret number;
  *  (c) only if it still does not fit, the scale of that stretch rises (with ramps, so the scroll never steps). It is
- *      the scale the compact glyphs need and no more, it is what keeps the notes apart, and it is the only time the
- *      scale rises where the song is busy; it can pass MAX_AUTO_ZOOM when nothing smaller exists (`stats.maxFactor`).
+ *      the scale the compact glyphs need and no more, it is what keeps the notes apart; it can pass MAX_AUTO_ZOOM when
+ *      nothing smaller exists (`stats.maxFactor`). In Auto the scale rises earlier, before the notes shrink below
+ *      COMFORT_SHRINK, but never past MAX_AUTO_ZOOM for that.
  * The clock, the judging, the synth, the metronome and the ranking never see any of this: they run in real time.
  * The song alone decides the scale of the sections; what the screen adds (the conversion to pixels, and the lift
  * where the notes would touch) is only visual, so two players on different screens still play the same music at the
@@ -482,16 +493,25 @@ export const buildScaleMap = (lanes: readonly (readonly NoteEvent[])[], zoom: nu
       }
     }
 
-    // (c) Where even the compact glyphs would touch, lift the scale over that stretch: the scale of the stretch must be
-    // at least what the glyphs need, as an average over the time between the two notes
+    // (c) Where the notes would touch, lift the scale over that stretch: the scale of the stretch must be at least what
+    // the pair needs, as an average over the time between the two notes. Two demands, per pair:
+    //  - comfort (Auto only): the pair at the level where its notes keep COMFORT_SHRINK of their size, up to MAX_AUTO_ZOOM:
+    //    the Auto zoom opens room in a busy stretch instead of letting its notes shrink;
+    //  - hard (any zoom): the pair as compact glyphs, so notes never overlap; it may pass MAX_AUTO_ZOOM, up to MAX_LIFT_FACTOR.
+    const comfort = auto ? comfortLevelOf(lowest) : -1;
     const count = curve.times.length > 1 ? curve.times.length : Math.ceil(latest / GRID_MS) + 3;
     const wanted = new Float64Array(count);
     let lifts = 0;
     for (const pairs of strings) {
       for (const { a, b } of pairs) {
+        const natural = curve.xOf(b.firstMs) - curve.xOf(a.lastMs);
         const need = extent(a, 0, curve.xOf, b.notes[0]).right + extent(b, 0, curve.xOf, null).left + air;
-        if (curve.xOf(b.firstMs) - curve.xOf(a.lastMs) >= need - EPSILON_PX) continue;
-        const average = (need * (1 + 1e-6)) / (pixelsPerMs * (b.firstMs - a.lastMs));
+        let average = natural >= need - EPSILON_PX ? 0 : (need * (1 + 1e-6)) / (pixelsPerMs * (b.firstMs - a.lastMs));
+        if (comfort >= 0) {
+          const wantComfort = extent(a, comfort, curve.xOf, b.notes[0]).right + extent(b, comfort, curve.xOf, null).left + air;
+          if (natural < wantComfort - EPSILON_PX) average = Math.max(average, Math.min(MAX_AUTO_ZOOM, (wantComfort * (1 + 1e-6)) / (pixelsPerMs * (b.firstMs - a.lastMs))));
+        }
+        if (average <= 0) continue;
         const from = Math.max(0, Math.floor(a.lastMs / GRID_MS));
         const to = Math.min(count - 1, Math.ceil(b.firstMs / GRID_MS));
         for (let knot = from; knot <= to; knot++) wanted[knot] = Math.max(wanted[knot], average);
@@ -550,8 +570,13 @@ export const buildScaleMap = (lanes: readonly (readonly NoteEvent[])[], zoom: nu
     }
     // The last note of a lap and the first of the next one meet in training mode
     if (metrics.loopMs && metrics.loopMs > 0) {
-      const lapGap = curve.xOf(metrics.loopMs) - curve.xOf(0);
-      for (const pieces of ends) {
+      const stretch = metrics.loopStartMs !== undefined;
+      const loopStart = metrics.loopStartMs ?? 0;
+      const loopEnd = loopStart + metrics.loopMs;
+      const lapGap = curve.xOf(loopEnd) - curve.xOf(loopStart);
+      for (const all of ends) {
+        // A stretch repeats only the pieces that start inside it; the rest are not drawn in those laps
+        const pieces = stretch ? all.filter((piece) => piece.firstMs >= loopStart && piece.firstMs < loopEnd) : all;
         if (pieces.length < 2) continue;
         const a = pieces[pieces.length - 1];
         const b = pieces[0];

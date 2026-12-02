@@ -71,7 +71,7 @@ export const GameScaleControls: React.FC<GameScaleControlsProps> = ({ speed, zoo
   <>
     <ScaleControl label="Velocidade" hint={lockedHint ?? 'Velocidade da música'} icon={<Gauge size={16} />} options={SPEED_OPTIONS} value={speed}
       disabled={speedLocked} describedBy={lockedHelpId} onChange={onSpeedChange} />
-    <ScaleControl label="Espaçamento" hint="Espaçamento entre as notas na pista (o tamanho das notas fica na Aparência). Auto espaça cada música para as notas não se sobreporem." icon={<MoveHorizontal size={16} />} options={ZOOM_OPTIONS} value={zoom}
+    <ScaleControl label="Espaçamento" hint="Espaçamento entre as notas na pista, de 0,5× a 3× (o tamanho das notas fica na Aparência). Auto abre espaço nos trechos rápidos para as notas não encolherem demais e fecha nos trechos lentos para as notas longas não ficarem enormes; ×2 quer dizer o dobro de espaço, e a pista corre mais depressa." icon={<MoveHorizontal size={16} />} options={ZOOM_OPTIONS} value={zoom}
       format={(option) => (option === ZOOM_AUTO ? formatZoomLabel(ZOOM_AUTO, autoZoom) : formatScale(option))} onChange={onZoomChange} />
   </>
 );

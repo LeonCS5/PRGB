@@ -56,8 +56,10 @@ export interface RunSummary {
   // Seeking or changing speed mid-run: the result is shown but counts for no record and no challenge
   jumped: boolean;
   speedChanged: boolean;
-  // Laps of an exercise looped in training mode: more than one counts for no record and no challenge
+  // Laps of a song looped in training mode: more than one counts for no record and no challenge
   laps: number;
+  // Training on a marked stretch ("Só o trecho"): counts for no record, challenge, ranking or progress, whatever the laps
+  section?: boolean;
   personalBest: PersonalBestOutcome | null; // solo only
   progress?: RunProgress; // solo only: stars, picks, level and the week, kept in this browser
 }

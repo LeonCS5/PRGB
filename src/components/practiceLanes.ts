@@ -271,8 +271,8 @@ export const drawLaneBackground = (
   }
 };
 
-/** A note never shrinks below this share of its size when the track is tight (and not below the readable floor in rem either). */
-export const MIN_NOTE_SHRINK = 0.4;
+/** A note never shrinks below this share of its size when the track is tight (and not below the readable floor in rem either): a fast note may be smaller than a slow one, never unreadable. */
+export const MIN_NOTE_SHRINK = 0.7;
 /** The tail of a sustained note is this share of its duration on the track, so it ends a little before the next note. */
 export const TAIL_SHARE = 0.85;
 /** The compact glyph (a note that does not fit as a circle) is as wide as its fret number plus this many heights. */

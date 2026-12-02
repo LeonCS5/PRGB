@@ -18,7 +18,8 @@ export const ZOOM_AUTO = 0;
 export const DEFAULT_SESSION_SETTINGS: SessionSettings = { speed: 1, metronome: false, synth: true, training: false, zoom: ZOOM_AUTO };
 
 export const SPEED_OPTIONS: readonly number[] = [0.25, 0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
-export const ZOOM_OPTIONS: readonly number[] = [ZOOM_AUTO, 0.75, 1, 1.25, 1.5];
+// A wider range than before (0,75× to 1,5×): a higher spacing keeps fast notes big, a lower one packs a slow song; past 3× the track is too fast to follow
+export const ZOOM_OPTIONS: readonly number[] = [ZOOM_AUTO, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
 
 // Old sessions are of no use: only the last few are kept
 const MAX_SESSIONS = 10;

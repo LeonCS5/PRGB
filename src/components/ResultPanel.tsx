@@ -38,7 +38,7 @@ const PersonalBestBanner: React.FC<{ summary: RunSummary; score: number }> = ({ 
   if (summary.laps > 1 || summary.jumped || summary.speedChanged) {
     return (
       <div className="mt-4 text-xs text-ink-300">
-        <p>{summary.laps > 1 ? `Modo treino, ${summary.laps} voltas: não conta como recorde.` : summary.jumped ? 'Jogada com saltos não conta como recorde.' : 'Trocar a velocidade no meio da música ou usar o modo esperar não conta como recorde.'}</p>
+        <p>{summary.section ? 'Treino de um trecho: não conta como recorde.' : summary.laps > 1 ? `Modo treino, ${summary.laps} voltas: não conta como recorde.` : summary.jumped ? 'Jogada com saltos não conta como recorde.' : 'Trocar a velocidade no meio da música ou usar o modo esperar não conta como recorde.'}</p>
         {outcome?.previous && <p className="mt-1">Seu recorde{speedNote}: <span className="font-mono text-ink-100">{formatPoints(outcome.previous.score)}</span></p>}
       </div>
     );
@@ -199,7 +199,7 @@ const SoloResult: React.FC<ResultPanelProps> = ({ titleId, summary, parts, chall
           </button>
         ) : (
           <p className="mb-3 text-xs text-ink-300">
-            {counts ? `Desafios valem só na velocidade 1×. Toque em 1× para ${challenge ? 'responder' : 'desafiar um amigo'}.` : summary.laps > 1 ? 'O modo treino não vale para desafio.' : summary.jumped ? 'Jogada com saltos não vale para desafio.' : 'Jogada com troca de velocidade não vale para desafio.'}
+            {counts ? `Desafios valem só na velocidade 1×. Toque em 1× para ${challenge ? 'responder' : 'desafiar um amigo'}.` : summary.section ? 'O treino de um trecho não vale para desafio.' : summary.laps > 1 ? 'O modo treino não vale para desafio.' : summary.jumped ? 'Jogada com saltos não vale para desafio.' : 'Jogada com troca de velocidade não vale para desafio.'}
           </p>
         )}
       </div>
