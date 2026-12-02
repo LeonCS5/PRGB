@@ -1580,8 +1580,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
           <>
             {/* Over the lane, in the middle, taking no room: the lane has its final size from the first frame */}
             <div ref={countInOverlayRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center text-amp-300" style={{ opacity: clockView.countOpacity }}>
-              <span className="text-sm font-semibold uppercase tracking-widest">Prepare-se</span>
-              <span className="font-display text-[clamp(4rem,24vh,11rem)] font-bold leading-none">{clockView.countSecondsLeft}</span>
+              <span className="count-label">Prepare-se</span>
+              <span className="count-number text-[clamp(4rem,24vh,11rem)]">{clockView.countSecondsLeft}</span>
             </div>
             <p role="status" className="sr-only">Começa em {clockView.countSecondsLeft}</p>
             <button type="button" onClick={skipLeadIn} className="absolute left-3 top-2 z-10 min-h-11 cursor-pointer rounded-xl border border-ink-700 bg-ink-900/90 px-3 text-xs font-semibold text-ink-200 transition hover:border-ink-500">Pular contagem</button>
@@ -1591,8 +1591,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
           <>
             {/* Back from the options panel: a short count over the lane, taking no room, before the notes move again */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center text-amp-300" style={{ opacity: resumeOpacity(resume.secondsLeft) }}>
-              <span className="text-sm font-semibold uppercase tracking-widest">Voltando</span>
-              <span className="font-display text-[clamp(3rem,18vh,8rem)] font-bold leading-none">{resume.secondsLeft}</span>
+              <span className="count-label">Voltando</span>
+              <span className="count-number text-[clamp(3rem,18vh,8rem)]">{resume.secondsLeft}</span>
             </div>
             <p role="status" className="sr-only">A música volta em {resume.secondsLeft}</p>
             <button type="button" onClick={() => { resume.cancel(); setIsPlaying(true); }} className="absolute left-3 top-2 z-10 min-h-11 cursor-pointer rounded-xl border border-ink-700 bg-ink-900/90 px-3 text-xs font-semibold text-ink-200 transition hover:border-ink-500">Continuar agora</button>
@@ -1613,9 +1613,9 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         </div>
       </main>
       {online && <div className="shrink-0 px-3 sm:px-6">{online.hud}</div>}
-      <footer className="shrink-0 border-t border-ink-700 bg-ink-900 px-3 py-3 sm:px-6 [@media(max-height:45rem)]:py-1.5 short:flex short:items-center short:gap-3 short:py-1! phone-land:flex-wrap phone-land:gap-x-2! phone-land:gap-y-1 phone-land:px-2!">
+      <footer className="deck shrink-0 border-t border-ink-700 bg-ink-900 px-3 py-3 sm:px-6 [@media(max-height:45rem)]:py-1.5 short:flex short:items-center short:gap-3 short:py-1! phone-land:flex-wrap phone-land:gap-x-2! phone-land:gap-y-1 phone-land:px-2!">
         <div className="flex items-center gap-3 short:w-[42%] short:shrink-0 phone-land:w-auto! phone-land:min-w-52 phone-land:flex-1 phone-land:gap-2">
-          <button ref={playButtonRef} onClick={togglePlay} disabled={isOnline || ranked.isBusy || rotateBlocks} aria-busy={ranked.isBusy} aria-label={isPlaying ? 'Pausar' : 'Tocar'} aria-keyshortcuts="Space" title={lockedHint ?? (isPlaying ? 'Pausar (Espaço)' : 'Tocar (Espaço)')} className={'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-amp-400 text-ink-950 transition hover:bg-amp-300 ' + (isOnline ? 'disabled:cursor-not-allowed disabled:opacity-50' : 'disabled:cursor-wait disabled:opacity-70')}>{ranked.isBusy ? <Loader2 size={22} className="animate-spin" /> : isPlaying ? <Pause size={22} /> : <Play size={22} />}</button>
+          <button ref={playButtonRef} onClick={togglePlay} disabled={isOnline || ranked.isBusy || rotateBlocks} aria-busy={ranked.isBusy} aria-label={isPlaying ? 'Pausar' : 'Tocar'} aria-keyshortcuts="Space" title={lockedHint ?? (isPlaying ? 'Pausar (Espaço)' : 'Tocar (Espaço)')} className={'play-switch flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-amp-400 text-ink-950 transition hover:bg-amp-300 ' + (isOnline ? 'disabled:cursor-not-allowed disabled:opacity-50' : 'disabled:cursor-wait disabled:opacity-70')}>{ranked.isBusy ? <Loader2 size={22} className="animate-spin" /> : isPlaying ? <Pause size={22} /> : <Play size={22} />}</button>
           <button onClick={restartRun} disabled={isOnline || ranked.isBusy || rotateBlocks} aria-label="Reiniciar música" title={lockedHint} className={toolClass}><RotateCcw size={18} /></button>
           <span className="font-mono text-xs text-ink-300">{formatClock(clockView.second * 1000)}</span>
           <div className="relative h-11 min-w-0 flex-1">
