@@ -21,7 +21,7 @@ export const SoloHud: React.FC<SoloHudProps> = ({ score, goal }) => {
   const value = 'mt-0.5 font-bold whitespace-nowrap phone-land:text-base! phone-land:leading-5! ';
   const normal = 'text-xl sm:text-2xl [@media(max-height:45rem)]:sm:text-xl ';
   return (
-    <div className="hud mt-3 grid grid-cols-4 gap-3 border-t border-ink-700 pt-3 font-mono sm:grid-cols-[1.6fr_1.1fr_1fr_0.8fr] [@media(max-height:45rem)]:mt-1.5 [@media(max-height:45rem)]:gap-2 [@media(max-height:45rem)]:pt-1.5 short:mt-0! short:flex short:shrink-0 short:gap-4 short:border-t-0 short:pt-0! phone-land:gap-2.5!">
+    <div className="mt-3 grid grid-cols-4 gap-3 border-t border-ink-700 pt-3 font-mono sm:grid-cols-[1.6fr_1.1fr_1fr_0.8fr] [@media(max-height:45rem)]:mt-1.5 [@media(max-height:45rem)]:gap-2 [@media(max-height:45rem)]:pt-1.5 short:mt-0! short:flex short:shrink-0 short:gap-4 short:border-t-0 short:pt-0! phone-land:gap-2.5!">
       {[
         { label: 'PONTUAÇÃO', value: formatPoints(score.score), look: 'text-amp-300 text-2xl leading-7 sm:text-4xl sm:leading-8 [@media(max-height:45rem)]:sm:text-2xl [@media(max-height:45rem)]:sm:leading-7' },
         { label: 'COMBO', value: combo, look: normal + 'text-near' },

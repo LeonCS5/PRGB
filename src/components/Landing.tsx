@@ -8,8 +8,8 @@ import { EXERCISE_CATEGORIES, type ExerciseCategoryId } from '../services/exerci
 import { TRAIL, TRAIL_STEP_COUNT } from '../services/trail';
 import { CategoryIcon } from './ExerciseLibrary';
 
-// The landing page as a rehearsal room: an amp for the hero, a neck, the trail as a path, a setlist and a
-// pedalboard. All of it is drawn here and in index.css ("rehearsal room"): no pictures to download.
+// The landing page: one way to start on top, then a block of its own for learning, practising, playing songs and
+// setting up. Drawn here and in index.css: no pictures to download.
 
 export interface LandingProps {
   challenge: React.ReactNode;
@@ -44,59 +44,40 @@ const TITLE = 'font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em]
 const STRING_FILLS = ['stroke-string-1', 'stroke-string-2', 'stroke-string-3', 'stroke-string-4', 'stroke-string-5', 'stroke-string-6'];
 const PATH_STAGES = 5;
 
-// A game lane inside an amp: head with knobs and pilot light, the lane where the grille cloth would be
-const AmpHero: React.FC = () => (
+// The game as it looks while playing: six strings, the notes and the hit line
+const LanePreview: React.FC = () => (
   <figure className="relative min-w-0" aria-label="Ilustração do modo de prática: seis cordas, notas e pontuação em tempo real">
-    <div className="cabinet lg:-mr-16 xl:-mr-24 lg:rotate-[-1.5deg]">
-      <div aria-hidden="true" className="metal flex items-center gap-3 rounded-t-xl px-4 py-3 sm:gap-5">
-        <span className="font-display text-xl font-bold tracking-tight text-ink-100">PRGB <span className="text-amp-300">Amp</span></span>
-        <span className="ml-auto flex items-center gap-3 sm:gap-4">
-          {['Ganho', 'Tom', 'Volume'].map((name) => (
-            <span key={name} className="flex flex-col items-center gap-1"><span className="knob" /><span className="font-mono text-[0.625rem] uppercase tracking-wider text-ink-200">{name}</span></span>
-          ))}
-          <span className="jewel" />
-        </span>
+    <div aria-hidden="true" className="overflow-hidden rounded-3xl border border-ink-700 bg-ink-900 shadow-panel">
+      <div className="flex items-center justify-between gap-3 border-b border-ink-700 px-5 py-4">
+        <p className="min-w-0 font-display text-sm font-bold leading-tight text-ink-100 sm:text-base">Pentatônica em Lá menor</p>
+        <p className="flex shrink-0 items-center gap-3 font-mono text-sm font-bold">
+          <span className="text-lg text-amp-300">2.450</span>
+          <span className="rounded-full bg-near/15 px-2.5 py-0.5 text-near max-sm:hidden">12 · ×2</span>
+        </p>
       </div>
-      <div aria-hidden="true" className="relative overflow-hidden rounded-b-xl bg-ink-950">
-        <div className="flex items-center justify-between px-4 pt-3 font-mono text-xs sm:px-5">
-          <span className="text-ink-300">PONTUAÇÃO <span className="ml-1 text-lg font-bold text-amp-300">2.450</span></span>
-          <span className="rounded-full border border-near/40 px-2 py-0.5 font-bold text-near">12 · ×2</span>
-        </div>
-        <svg viewBox="0 0 560 270" fill="none" className="block w-full">
-          {[190, 300, 410, 520].map((x) => <path key={x} d={`M${x} 28V250`} className="stroke-ink-700" />)}
-          {[44, 82, 120, 158, 196, 234].map((y, index) => (
-            <g key={y} className="pluck">
-              <text x="18" y={y + 5} className="fill-ink-300 font-mono text-[0.875rem]">{['e', 'B', 'G', 'D', 'A', 'E'][index]}</text>
-              <path d={`M40 ${y}H560`} className={STRING_FILLS[index]} strokeWidth={1.5 + index * 0.45} opacity="0.75" />
-            </g>
-          ))}
-          <path d="M112 18V256" className="stroke-signal-400" strokeWidth="14" opacity="0.18" />
-          <path d="M112 18V256" className="stroke-signal-400" strokeWidth="3" />
-          <g className="drift">
-            {([[112, 196, '5', 'fill-string-5'], [112, 234, '0', 'fill-string-6'], [222, 234, '0', 'fill-string-6'], [296, 234, '0', 'fill-string-6'], [360, 196, '7', 'fill-string-5'], [360, 158, '9', 'fill-string-4'], [450, 120, '7', 'fill-string-3'], [522, 82, '5', 'fill-string-2']] as const).map(([x, y, fret, fill], index) => (
-              <g key={index}>
-                <circle cx={x} cy={y} r="17" className={fill} />
-                <text x={x} y={y + 6} textAnchor="middle" className="fill-ink-950 font-mono text-[1.0625rem] font-bold">{fret}</text>
-              </g>
-            ))}
+      <svg viewBox="0 0 560 270" fill="none" className="block w-full bg-ink-950">
+        {[190, 300, 410, 520].map((x) => <path key={x} d={`M${x} 28V250`} className="stroke-ink-800" />)}
+        {[44, 82, 120, 158, 196, 234].map((y, index) => (
+          <g key={y}>
+            <text x="18" y={y + 5} className="fill-ink-300 font-mono text-[0.875rem]">{['e', 'B', 'G', 'D', 'A', 'E'][index]}</text>
+            <path d={`M40 ${y}H560`} className={STRING_FILLS[index]} strokeWidth="1.5" opacity="0.55" />
           </g>
-          <text x="132" y="176" className="fill-hit font-display text-[1.375rem] font-bold">Perfeito!</text>
-        </svg>
-      </div>
+        ))}
+        <path d="M112 18V256" className="stroke-signal-400" strokeWidth="14" opacity="0.18" />
+        <path d="M112 18V256" className="stroke-signal-400" strokeWidth="3" />
+        {([[112, 196, '5', 'fill-string-5'], [112, 234, '0', 'fill-string-6'], [222, 234, '0', 'fill-string-6'], [296, 234, '0', 'fill-string-6'], [360, 196, '7', 'fill-string-5'], [360, 158, '9', 'fill-string-4'], [450, 120, '7', 'fill-string-3'], [522, 82, '5', 'fill-string-2']] as const).map(([x, y, fret, fill], index) => (
+          <g key={index}>
+            <circle cx={x} cy={y} r="17" className={fill} />
+            <text x={x} y={y + 6} textAnchor="middle" className="fill-ink-950 font-mono text-[1.0625rem] font-bold">{fret}</text>
+          </g>
+        ))}
+        <text x="132" y="176" className="fill-hit font-display text-[1.375rem] font-bold">Perfeito!</text>
+      </svg>
     </div>
-    <figcaption className="relative mx-auto mt-6 max-w-md text-center text-sm leading-6 text-ink-300">
+    <figcaption className="mx-auto mt-4 max-w-md text-center text-sm leading-6 text-ink-300">
       Cada linha é uma corda (a de baixo é a mais grossa). O número é a casa: 0 é a corda solta. Toque a nota quando ela cruzar a linha de acerto.
     </figcaption>
   </figure>
-);
-
-// The neck that closes the hero: frets closing up as they go, position dots and six strings
-const Neck: React.FC<{ slim?: boolean }> = ({ slim = false }) => (
-  <svg viewBox="0 0 1440 96" preserveAspectRatio="none" fill="none" aria-hidden="true" className={'neck block w-full ' + (slim ? 'h-10' : 'h-16 sm:h-20')}>
-    {[150, 290, 422, 547, 665, 776, 881, 980, 1074, 1162, 1246, 1325, 1399].map((x) => <path key={x} d={`M${x} 0V96`} className="stroke-ink-500" strokeWidth="3" />)}
-    {[354, 606, 828, 1028].map((x) => <circle key={x} cx={x} cy="48" r="6" className="fill-ink-300" opacity="0.5" />)}
-    {STRING_FILLS.map((stroke, index) => <path key={stroke} d={`M0 ${10 + index * 15.2}H1440`} className={`pluck ${stroke}`} strokeWidth={1 + index * 0.45} />)}
-  </svg>
 );
 
 interface TileProps {
@@ -120,37 +101,40 @@ const Tile: React.FC<TileProps> = ({ icon: Icon, title, description, onClick, cl
   </button>
 );
 
-interface PedalProps {
+interface SetupStepProps {
+  step: number;
   title: string;
   description: string;
-  tone: string; // the pedal's paint
-  lit?: boolean;
+  done?: boolean;
   disabled?: boolean;
   onClick: () => void;
 }
 
-const Pedal: React.FC<PedalProps> = ({ title, description, tone, lit = false, disabled = false, onClick }) => (
-  <button type="button" onClick={onClick} disabled={disabled} className={`pedal group flex cursor-pointer flex-col items-center gap-3 rounded-3xl p-4 text-center disabled:cursor-default ${tone}`}>
-    <span aria-hidden="true" className="flex w-full items-center justify-between px-1"><span className="knob knob-low" /><span className={`led ${lit ? 'led-on' : ''}`} /><span className="knob knob-high" /></span>
-    <span className="flex flex-1 flex-col gap-1">
-      <span className="font-display text-lg font-bold leading-tight text-ink-100">{title}</span>
-      <span className="text-xs leading-5 text-ink-200">{description}</span>
-    </span>
-    <span aria-hidden="true" className="footswitch" />
-  </button>
+const SetupStep: React.FC<SetupStepProps> = ({ step, title, description, done = false, disabled = false, onClick }) => (
+  <li className="flex">
+    <button type="button" onClick={onClick} disabled={disabled}
+      className={'group flex w-full cursor-pointer items-start gap-4 rounded-3xl border bg-ink-900 p-5 text-left transition enabled:hover:border-amp-400 disabled:cursor-default lg:flex-col ' + (done ? 'border-hit/50' : 'lift border-ink-700')}>
+      <span aria-hidden="true" className={'flex size-10 shrink-0 items-center justify-center rounded-full font-mono font-bold ' + (done ? 'bg-hit text-ink-950' : 'bg-ink-800 text-amp-300')}>{done ? <Check size={20} /> : step}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-lg font-bold leading-tight text-ink-100">{title}</span>
+        <span className="mt-1 block text-sm leading-6 text-ink-300">{description}</span>
+      </span>
+      {!disabled && <ArrowRight size={18} aria-hidden="true" className="mt-1 shrink-0 text-amp-300 transition group-hover:translate-x-1 lg:mt-auto lg:self-end" />}
+    </button>
+  </li>
 );
 
 export const Landing: React.FC<LandingProps> = (props) => {
   const { continueTitle, onSearch, onOnline, isAudioRunning } = props;
   // One filled button on the first screen: going back to the last song when there is one, the demo otherwise
-  const primary = 'footplate group flex min-h-20 cursor-pointer items-center gap-4 rounded-2xl py-3 pl-3 pr-7 text-left transition';
+  const primary = 'group flex min-h-20 cursor-pointer items-center gap-4 rounded-2xl py-3 pl-3 pr-7 text-left transition';
   const filled = ' bg-amp-400 text-ink-950 shadow-glow-amp hover:bg-amp-300';
   const outlined = ' border border-ink-500 bg-ink-900 text-ink-100 hover:border-amp-400';
   const disc = 'flex size-14 shrink-0 items-center justify-center rounded-full ';
   return (
     <main id="main-content" className="scroll-mt-16">
-      <section aria-labelledby="hero-title" className="stage relative isolate overflow-hidden">
-        <div className={WRAP + ' pb-10 pt-8 sm:pt-12 lg:pb-12'}>
+      <section aria-labelledby="hero-title" className="stage relative isolate overflow-hidden border-b border-ink-800">
+        <div className={WRAP + ' pb-10 pt-8 sm:pt-12 lg:pb-14'}>
           {props.challenge}
           <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
             <div className="min-w-0">
@@ -158,7 +142,6 @@ export const Landing: React.FC<LandingProps> = (props) => {
               <h1 id="hero-title" className="mt-4 font-display text-[3rem] font-bold leading-[0.95] tracking-[-0.05em] sm:text-7xl lg:text-[3.75rem] xl:text-[4.5rem]">
                 Guitarra de verdade.<br /><span className="text-amp-400">Direto no navegador.</span>
               </h1>
-              <div className="-mx-5 mt-5 sm:-mx-8 lg:hidden"><Neck slim /></div>
               <p className="mt-5 max-w-md text-lg leading-7 text-ink-200">Plugue sua guitarra, escolha o timbre e toque. Cada nota é um passo no seu próximo riff.</p>
               <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap">
                 {continueTitle !== null && (
@@ -185,10 +168,9 @@ export const Landing: React.FC<LandingProps> = (props) => {
                 <p className="mt-1 text-xs leading-5 text-ink-300">O navegador pede o microfone porque é por essa entrada que o PRGB escuta a guitarra: o áudio fica no seu computador e não é enviado.</p>
               </aside>
             </div>
-            <AmpHero />
+            <LanePreview />
           </div>
         </div>
-        <div className="hidden lg:block"><Neck /></div>
       </section>
 
       <section aria-labelledby="pick-title" className={WRAP + ' pt-12 lg:pt-16'}>
@@ -290,14 +272,14 @@ export const Landing: React.FC<LandingProps> = (props) => {
 
       <section aria-labelledby="setup-title" className={WRAP + ' pt-14 lg:pt-20'}>
         <h2 id="setup-title" className={TITLE}>Prepare a guitarra</h2>
-        <p className="mt-3 max-w-xl text-base text-ink-300">Seu pedalboard antes do primeiro acorde: entrada, afinação, timbre e atraso.</p>
-        <div className="board mt-6 grid grid-cols-2 gap-3 rounded-3xl p-3 sm:gap-5 sm:p-5 lg:grid-cols-4">
-          <Pedal title={isAudioRunning ? 'Áudio conectado' : 'Conectar áudio'} description={isAudioRunning ? 'Entrada de áudio ativa' : 'O navegador vai pedir o microfone: é a entrada da sua interface'}
-            tone="pedal-amp" lit={isAudioRunning} disabled={isAudioRunning} onClick={props.onConnect} />
-          <Pedal title="Áudio e afinador" description="Entrada, saída, buffer e latência" tone="pedal-signal" lit onClick={props.onAudio} />
-          <Pedal title="Timbre do amp" description="Simulador PRGB Amp: ganho, gabinete e reverb" tone="pedal-amp" onClick={props.onAmp} />
-          <Pedal title="Teste de latência" description={props.latencyAdjustMs > 0 ? `Ajuste salvo: ${props.latencyAdjustMs} ms` : 'Ajusta a pontuação ao seu equipamento'} tone="pedal-signal" lit={props.latencyAdjustMs > 0} onClick={props.onLatency} />
-        </div>
+        <p className="mt-3 max-w-xl text-base text-ink-300">Quatro passos antes do primeiro acorde: conectar, afinar, escolher o timbre e ajustar o atraso.</p>
+        <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <SetupStep step={1} title={isAudioRunning ? 'Áudio conectado' : 'Conectar áudio'} description={isAudioRunning ? 'Entrada de áudio ativa' : 'O navegador vai pedir o microfone: é a entrada da sua interface'}
+            done={isAudioRunning} disabled={isAudioRunning} onClick={props.onConnect} />
+          <SetupStep step={2} title="Áudio e afinador" description="Entrada, saída, buffer e latência" onClick={props.onAudio} />
+          <SetupStep step={3} title="Timbre do amp" description="Simulador PRGB Amp: ganho, gabinete e reverb" onClick={props.onAmp} />
+          <SetupStep step={4} title="Teste de latência" description={props.latencyAdjustMs > 0 ? `Ajuste salvo: ${props.latencyAdjustMs} ms` : 'Ajusta a pontuação ao seu equipamento'} done={props.latencyAdjustMs > 0} onClick={props.onLatency} />
+        </ol>
         <div className="mt-3">{props.heard}</div>
       </section>
 
@@ -307,14 +289,14 @@ export const Landing: React.FC<LandingProps> = (props) => {
         <div className={WRAP + ' py-12 lg:py-16'}>
           <p className={EYEBROW + ' text-amp-300'}>Como funciona</p>
           <h2 id="steps-title" className={TITLE + ' mt-3'}>Do cabo ao primeiro riff.</h2>
-          <ol className="patch mt-8">
+          <ol className="mt-8 grid gap-6 md:grid-cols-3 md:gap-10">
             {[
               { title: 'Plugue a interface', description: 'Conecte a guitarra à sua interface USB e permita o acesso ao áudio no navegador. Escolha a entrada, monte a rota e use o afinador integrado. A latência depende do seu navegador e do seu equipamento.' },
               { title: 'Ache o seu timbre', description: 'O PRGB Amp é um simulador de amplificador em tempo real: ajuste o ganho, o gabinete e o reverb. Use fones.' },
               { title: 'Dê o play. Toque.', description: `Siga as notas e veja Perfeito, Bom ou Errou enquanto monta o combo. Repita o trecho até sair. ${onSearch ? 'Exercícios próprios e busca em banco de tablaturas externo.' : 'Exercícios próprios do PRGB.'}` }
             ].map(({ title, description }, index) => (
-              <li key={title} className="patch-step">
-                <span aria-hidden="true" className="jack">{index + 1}</span>
+              <li key={title} className="flex gap-4 border-t border-ink-600 pt-5 md:flex-col">
+                <span aria-hidden="true" className="font-display text-3xl font-bold text-amp-300">0{index + 1}</span>
                 <div><h3 className="font-display text-xl font-bold">{title}</h3><p className="mt-2 max-w-sm text-sm leading-6 text-ink-300">{description}</p></div>
               </li>
             ))}
