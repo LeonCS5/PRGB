@@ -8,7 +8,9 @@
 //  - Auto is never above AUTO_ZOOM (0,5x), the fastest the eye follows. In busy stretches it eases down to
 //    AUTO_MIN_ZOOM; the way back up is very slow (SPEED_UP_MS for the whole range), and busy stretches less than
 //    HOLD_MS apart stay slow in between, so the rhythm of a fast part is not lost. It depends on the song alone.
-//  - The one concession: where the fret numbers could not be kept apart even staggered (numberLayout.ts), which is a
+//  - A phone on its side is the exception to the ceiling: its short window of music packs 0,5x so tight that busy
+//    stretches turn into narrow glyphs, so Auto counts from a wider base there (PHONE_LAND_MIN_PIXELS_PER_MS).
+//  - The other concession: where the fret numbers could not be kept apart even staggered (numberLayout.ts), which is a
 //    narrow screen or an extreme run, Auto keeps a floor for that song on that screen, just enough for them to fit. The
 //    floor is constant along the song, so it never makes the track speed up in the fast parts.
 //
@@ -61,6 +63,13 @@ export const DENSITY_PERCENTILE = 0.25;
 export const MIN_GAPS_IN_WINDOW = 3;
 const GRID_MS = 100; // the Auto scale is a polyline through knots this far apart
 
+/**
+ * The least base scale Auto counts from on a phone on its side, in px per ms: Auto goes at about 90 px/s there (a
+ * 1366 px notebook goes at 126). The screen's own base is 0,12 to 0,15, where over a third of the neighbouring notes of
+ * the catalogue became narrow glyphs; from 0,18 on it is about 3%.
+ */
+export const PHONE_LAND_MIN_PIXELS_PER_MS = 0.18;
+
 /** Milliseconds of music across the track (from the hit line to the right edge) at scale 1. */
 export const LOOKAHEAD_MS = 4000;
 const MIN_PIXELS_PER_MS = 0.02; // a canvas that is not laid out yet must not divide by zero
@@ -99,6 +108,8 @@ export interface ScaleMetrics {
   loopStartMs?: number;
   /** Distance between two strings, in px: with it the fret numbers are laid out apart (numberLayout.ts). */
   stringSpacingPx?: number;
+  /** Auto counts from at least this base scale (a phone on its side). A manual zoom is never changed by it. */
+  autoMinPixelsPerMs?: number;
 }
 
 /** What the spacing had to do, over every pair of neighbours on a string: for a report and the tests. */
@@ -400,6 +411,9 @@ export const buildScaleMap = (lanes: readonly (readonly NoteEvent[])[], zoom: nu
     : null;
   const numberLanes = numberStyle ? lanes.map(numberItems) : [];
   let knots: Curve = auto ? scaleCurve(lanes) : { times: new Float64Array([0]), factors: new Float64Array([zoom]) };
+  // The whole Auto curve is raised alike, so it slows down in the same places; factorAt says the real factor
+  const raise = auto && metrics.autoMinPixelsPerMs && pixelsPerMs > 0 ? Math.max(1, metrics.autoMinPixelsPerMs / pixelsPerMs) : 1;
+  if (raise > 1) knots = { times: knots.times, factors: knots.factors.map((factor) => factor * raise) };
   const floorFactor = auto && numberStyle && pixelsPerMs > 0 ? numberFloor(knots, numberLanes, numberStyle, metrics) : 0;
   if (floorFactor > 0) knots = { times: knots.times, factors: knots.factors.map((factor) => Math.max(factor, floorFactor)) };
   const { xOf, factorAt } = trackOf(knots, pixelsPerMs);

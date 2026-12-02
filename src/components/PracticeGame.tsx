@@ -27,7 +27,7 @@ import {
 import { BrandMark } from './BrandMark';
 import { GameScaleControls, ScaleToast, type ScaleToastData } from './GameScaleControls';
 import { formatScale } from './gameScaleKit';
-import { basePixelsPerMs, buildScaleMap, formatZoomLabel, type ScaleMap } from './noteSpacing';
+import { basePixelsPerMs, buildScaleMap, formatZoomLabel, PHONE_LAND_MIN_PIXELS_PER_MS, type ScaleMap } from './noteSpacing';
 import { analyzeTechniques, type PalmMuteRun, type TechniqueLink } from './techniques';
 import { AudioRouteBadge } from './AudioRouting';
 import { GameMoreSheet } from './GameMoreSheet';
@@ -42,7 +42,7 @@ import { ModalFrame } from './ModalFrame';
 import { DuoHud, LiveTuner, SoloHud } from './GameHud';
 import { ResultPanel } from './ResultPanel';
 import { RotateNotice } from './RotateNotice';
-import { rotateNoticeKind, usePortraitPhone } from './rotateRule';
+import { rotateNoticeKind, usePhoneLandscape, usePortraitPhone } from './rotateRule';
 import { SessionStrip } from './SessionStrip';
 import type { GameDevPreset } from './devScenes';
 import {
@@ -349,6 +349,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const [isHeld, setIsHeld] = useState(false);
   // A phone held upright: "Tocar assim mesmo" holds until the player leaves the game (a session keeps it across items)
   const portraitPhone = usePortraitPhone();
+  const autoMinPixelsPerMs = usePhoneLandscape() ? PHONE_LAND_MIN_PIXELS_PER_MS : undefined;
   const [portraitOk, setPortraitOk] = useState(startSettings.portraitOk ?? false);
   const [heldByRotation, setHeldByRotation] = useState(false);
   const queueId = session?.queue.id ?? null;
@@ -534,8 +535,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   // The closest strings of the lanes: the numbers are laid out for the tightest one
   const stringSpacingPx = laneGeometry ? laneGeometry.spacings.reduce((tightest, spacing) => Math.min(tightest, spacing), Infinity) : undefined;
   const scaleMap = useMemo(
-    () => buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs, loopStartMs: loopFrom, stringSpacingPx }, showTechniques),
-    [laneNotes, zoom, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, loopFrom, stringSpacingPx, showTechniques]
+    () => buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs, loopStartMs: loopFrom, stringSpacingPx, autoMinPixelsPerMs }, showTechniques),
+    [laneNotes, zoom, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, loopFrom, stringSpacingPx, autoMinPixelsPerMs, showTechniques]
   );
   const refreshClock = useEffectEvent(() => commitClock(positionRef.current));
   useEffect(() => {
@@ -1543,11 +1544,11 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-ink-950 text-ink-100 select-none">
-      <header className="shrink-0 border-b border-ink-700 bg-ink-900 px-4 py-3 sm:px-6 [@media(max-height:45rem)]:py-1.5 short:flex short:items-center short:gap-4 short:py-1!">
-        <div className="flex items-center justify-between gap-3 short:min-w-0 short:flex-1">
-          <button onClick={() => askToLeave('exit')} aria-label="PRGB: voltar ao início" className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg"><ArrowLeft size={18} aria-hidden="true" /><BrandMark size={26} className="[&>span]:hidden sm:[&>span]:inline [&>span]:text-lg" /></button>
+      <header className="shrink-0 border-b border-ink-700 bg-ink-900 px-4 py-3 sm:px-6 [@media(max-height:45rem)]:py-1.5 short:flex short:items-center short:gap-4 short:py-1! phone-land:gap-2 phone-land:px-2!">
+        <div className="flex items-center justify-between gap-3 short:min-w-0 short:flex-1 phone-land:gap-2">
+          <button onClick={() => askToLeave('exit')} aria-label="PRGB: voltar ao início" className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg"><ArrowLeft size={18} aria-hidden="true" /><BrandMark size={26} className="[&>span]:hidden sm:[&>span]:inline [&>span]:text-lg phone-land:[&>span]:hidden!" /></button>
           <div className="min-w-0 flex-1 font-display">
-            <h1 className="truncate text-base font-bold sm:text-xl">{mainTab.title}</h1>
+            <h1 className="truncate text-base font-bold sm:text-xl phone-land:text-sm!">{mainTab.title}</h1>
             <p className="truncate text-xs text-ink-300">{isDuo ? `Dupla · ${duoParts}` : `${mainTab.artist} · ${mainTab.trackName}`}</p>
           </div>
           <AudioRouteBadge />
@@ -1556,10 +1557,10 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
             : <LiveTuner />}
           {session && (
             <>
-              <span className="hidden shrink-0 font-mono text-xs text-signal-300 sm:inline">{endless ? `Volta ${endlessLap}` : `Sessão ${session.queue.index + 1}/${session.queue.items.length}`}</span>
+              <span className="hidden shrink-0 font-mono text-xs text-signal-300 sm:inline phone-land:hidden!">{endless ? `Volta ${endlessLap}` : `Sessão ${session.queue.index + 1}/${session.queue.items.length}`}</span>
               {session.queue.index < session.queue.items.length - 1 && (endless
-                ? <button onClick={skipEndlessItem} aria-label="Trocar agora: ir para o próximo tom ou a próxima frase" className={toolClass}><SkipForward size={17} aria-hidden="true" /><span>Trocar<span className="hidden lg:inline"> agora</span></span></button>
-                : <button onClick={session.onNext} aria-label="Ir para o próximo exercício da sessão" className={toolClass}><SkipForward size={17} aria-hidden="true" /><span>Próximo<span className="hidden lg:inline"> exercício</span></span></button>
+                ? <button onClick={skipEndlessItem} aria-label="Trocar agora: ir para o próximo tom ou a próxima frase" className={toolClass}><SkipForward size={17} aria-hidden="true" /><span className="phone-land:sr-only">Trocar<span className="hidden lg:inline"> agora</span></span></button>
+                : <button onClick={session.onNext} aria-label="Ir para o próximo exercício da sessão" className={toolClass}><SkipForward size={17} aria-hidden="true" /><span className="phone-land:sr-only">Próximo<span className="hidden lg:inline"> exercício</span></span></button>
               )}
               <button onClick={() => askToLeave('end')} aria-label={endless ? 'Encerrar as frases infinitas' : 'Encerrar a sessão'} className={toolClass}><X size={17} /><span className="hidden lg:inline">Encerrar</span></button>
             </>
@@ -1612,8 +1613,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         </div>
       </main>
       {online && <div className="shrink-0 px-3 sm:px-6">{online.hud}</div>}
-      <footer className="shrink-0 border-t border-ink-700 bg-ink-900 px-3 py-3 sm:px-6 [@media(max-height:45rem)]:py-1.5 short:flex short:items-center short:gap-3 short:py-1!">
-        <div className="flex items-center gap-3 short:w-[42%] short:shrink-0">
+      <footer className="shrink-0 border-t border-ink-700 bg-ink-900 px-3 py-3 sm:px-6 [@media(max-height:45rem)]:py-1.5 short:flex short:items-center short:gap-3 short:py-1! phone-land:flex-wrap phone-land:gap-x-2! phone-land:gap-y-1 phone-land:px-2!">
+        <div className="flex items-center gap-3 short:w-[42%] short:shrink-0 phone-land:w-auto! phone-land:min-w-52 phone-land:flex-1 phone-land:gap-2">
           <button ref={playButtonRef} onClick={togglePlay} disabled={isOnline || ranked.isBusy || rotateBlocks} aria-busy={ranked.isBusy} aria-label={isPlaying ? 'Pausar' : 'Tocar'} aria-keyshortcuts="Space" title={lockedHint ?? (isPlaying ? 'Pausar (Espaço)' : 'Tocar (Espaço)')} className={'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-amp-400 text-ink-950 transition hover:bg-amp-300 ' + (isOnline ? 'disabled:cursor-not-allowed disabled:opacity-50' : 'disabled:cursor-wait disabled:opacity-70')}>{ranked.isBusy ? <Loader2 size={22} className="animate-spin" /> : isPlaying ? <Pause size={22} /> : <Play size={22} />}</button>
           <button onClick={restartRun} disabled={isOnline || ranked.isBusy || rotateBlocks} aria-label="Reiniciar música" title={lockedHint} className={toolClass}><RotateCcw size={18} /></button>
           <span className="font-mono text-xs text-ink-300">{formatClock(clockView.second * 1000)}</span>
@@ -1625,29 +1626,29 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
                 style={{ left: `${barPlacement(loopRange, durationMs).leftPct}%`, width: `${barPlacement(loopRange, durationMs).widthPct}%` }} />
             )}
           </div>
-          <span className="font-mono text-xs text-ink-300">{formatClock(durationMs)}</span>
+          <span className="font-mono text-xs text-ink-300 phone-land:hidden">{formatClock(durationMs)}</span>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 pb-1 [@media(max-height:45rem)]:mt-1 [@media(max-height:45rem)]:pb-0 short:mt-0! short:min-w-0 short:flex-1">
+        <div className="mt-2 flex flex-wrap items-center gap-2 pb-1 [@media(max-height:45rem)]:mt-1 [@media(max-height:45rem)]:pb-0 short:mt-0! short:min-w-0 short:flex-1 phone-land:flex-none! phone-land:gap-1.5 phone-land:pb-0!">
           {!isOnline && ranked.isAvailable && (ranked.phase === 'preparing'
-            ? <span className={toolClass + ' max-sm:px-2'}><Loader2 size={16} className="animate-spin" aria-hidden="true" /><span>Conferindo<span className="max-2xl:sr-only"> o ranking</span>…</span></span>
+            ? <span className={toolClass + ' max-sm:px-2'}><Loader2 size={16} className="animate-spin" aria-hidden="true" /><span className="phone-land:sr-only">Conferindo<span className="max-2xl:sr-only"> o ranking</span>…</span></span>
             : ranked.isOn
-              ? <span aria-describedby={lockedHelp} className={toolClass + ' max-sm:gap-1.5 max-sm:px-2 border-amp-400! text-amp-300!'}><Trophy size={16} aria-hidden="true" /><span>Valendo<span className="max-2xl:sr-only"> para o ranking</span></span></span>
+              ? <span aria-describedby={lockedHelp} className={toolClass + ' max-sm:gap-1.5 max-sm:px-2 border-amp-400! text-amp-300!'}><Trophy size={16} aria-hidden="true" /><span className="phone-land:sr-only">Valendo<span className="max-2xl:sr-only"> para o ranking</span></span></span>
               : <button onClick={() => hasAccount ? void toggleRanked() : openRankingAccount()} className={toolClass + ' max-sm:gap-1.5 max-sm:px-2'}>
-                <Trophy size={16} aria-hidden="true" /><span>{!hasAccount ? <>Ranking<span className="max-2xl:sr-only">: entrar</span></> : ranked.notice?.tone === 'error' ? 'Tentar de novo' : <>Ranking<span className="max-2xl:sr-only">: ligar</span></>}</span>
+                <Trophy size={16} aria-hidden="true" /><span className="phone-land:sr-only">{!hasAccount ? <>Ranking<span className="max-2xl:sr-only">: entrar</span></> : ranked.notice?.tone === 'error' ? 'Tentar de novo' : <>Ranking<span className="max-2xl:sr-only">: ligar</span></>}</span>
               </button>)}
           {!isOnline && ranked.isAvailable && ranked.phase === 'ready' && ranked.notice?.tone === 'error' && (
             <button onClick={() => { ranked.controller.turnOff(); startPlaying(); }} className={toolClass}>Tocar sem ranking</button>
           )}
           {!isOnline && (
             <button aria-pressed={isTraining} onClick={toggleTraining} disabled={endless !== null} title={endless ? 'Nas frases infinitas a frase sempre repete' : undefined} aria-describedby={isTraining ? trainingHelpId : undefined} className={toolClass + (isTraining ? ' border-signal-500! text-signal-300!' : '')}>
-              <Repeat size={16} aria-hidden="true" /><span>Modo treino</span>{isTraining && <span className="font-mono">· volta {endlessLap}</span>}
+              <Repeat size={16} aria-hidden="true" /><span className="phone-land:sr-only">Modo treino</span>{isTraining && <span className="font-mono">· volta {endlessLap}</span>}
             </button>
           )}
           <GameScaleControls speed={speed} zoom={zoom} autoZoom={clockView.autoFactor} speedLocked={isOnline || ranked.isOn} lockedHint={lockedHint} lockedHelpId={lockedHelp}
             onSpeedChange={(value) => { changeSpeed(value); announceScale(`Velocidade ${formatScale(value)}`); }}
             onZoomChange={changeZoom} />
           <ToolButton label="Aparência" title={`Aparência rápida (${SHORTCUT_KEYS.appearance})`} icon={<Palette size={16} />} shortcut="appearance" hideLabelBelow="sm"
-            disabled={!!runSummary} onClick={openAppearance} className="sm:ml-1" />
+            disabled={!!runSummary} onClick={openAppearance} className="sm:ml-1 phone-land:ml-0! phone-land:[&>span:nth-child(2)]:sr-only" />
           <GameMoreSheet>{(close) => <>
             <ToolGroup label="Prática">
               {!isOnline && (
@@ -1670,21 +1671,21 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
             </ToolGroup>
           </>}</GameMoreSheet>
         </div>
-        {waitForNote && !isOnline && <p role="status" className="text-xs leading-5 text-signal-200">{isHeld ? 'Esperando você tocar a nota certa…' : 'Modo esperar: a música para em cada nota até você acertar. Não conta como recorde.'}</p>}
-        {isTraining && <p id={trainingHelpId} className="text-xs leading-5 text-signal-200">{endless ? 'Frases infinitas: a frase recomeça sozinha e fica aqui até você encerrar. Não conta como recorde, estrelas nem ranking.' : loopRange ? 'Só o trecho marcado repete. Desligue o modo treino para terminar no fim dele.' : 'A música recomeça sozinha. Desligue o modo treino para terminar no fim desta volta.'}{endless ? '' : ' Não conta como recorde.'}</p>}
+        {waitForNote && !isOnline && <p role="status" className={'text-xs leading-5 text-signal-200 ' + (isHeld ? 'phone-land:self-center' : 'phone-land:sr-only')}>{isHeld ? 'Esperando você tocar a nota certa…' : 'Modo esperar: a música para em cada nota até você acertar. Não conta como recorde.'}</p>}
+        {isTraining && <p id={trainingHelpId} className="text-xs leading-5 text-signal-200 phone-land:sr-only">{endless ? 'Frases infinitas: a frase recomeça sozinha e fica aqui até você encerrar. Não conta como recorde, estrelas nem ranking.' : loopRange ? 'Só o trecho marcado repete. Desligue o modo treino para terminar no fim dele.' : 'A música recomeça sozinha. Desligue o modo treino para terminar no fim desta volta.'}{endless ? '' : ' Não conta como recorde.'}</p>}
         {isTraining && !isOnline && (
-          <div role="group" aria-label="Só o trecho" aria-describedby={loopHelpId} className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Só o trecho" aria-describedby={loopHelpId} className="flex flex-wrap items-center gap-2 phone-land:ml-auto phone-land:[&_button>span:nth-child(2)]:sr-only">
             <ToolButton label="Marcar início aqui" icon={<ArrowRightToLine size={16} />} shortcut="mark-start" hideLabelBelow="sm" onClick={() => markLoop('start')} />
             <ToolButton label="Marcar fim aqui" icon={<ArrowLeftToLine size={16} />} shortcut="mark-end" hideLabelBelow="sm" onClick={() => markLoop('end')} />
             <ToolButton label="Limpar trecho" icon={<Eraser size={16} />} shortcut="clear-loop" hideLabelBelow="sm" disabled={loopMarks.startMs === null && loopMarks.endMs === null} onClick={clearLoop} />
             <ToolButton label="Encaixar no compasso" title="Os marcadores vão para a linha de compasso mais próxima; desligado, vão para a nota mais próxima" icon={<Magnet size={16} />} pressed={snapToBars} tone="signal" hideLabelBelow="sm" onClick={() => setSnapToBars(!snapToBars)} />
-            <p id={loopHelpId} className="min-w-0 text-xs leading-5 text-signal-200">{describeLoop(loopMarks, durationMs)}</p>
+            <p id={loopHelpId} className="min-w-0 text-xs leading-5 text-signal-200 phone-land:sr-only">{describeLoop(loopMarks, durationMs)}</p>
           </div>
         )}
         {!isOnline && ranked.isAvailable && (
-          <div id={rankedHelpId} role="status" aria-live="polite" className="text-xs leading-5">
+          <div id={rankedHelpId} role="status" aria-live="polite" className="text-xs leading-5 phone-land:w-full phone-land:empty:hidden">
             {ranked.notice && <p className={ranked.notice.tone === 'error' ? 'text-miss' : 'text-near'}>{ranked.notice.text}</p>}
-            {ranked.phase !== 'off' && <p className="text-amp-200">{RANKED_STATUS[ranked.phase]}</p>}
+            {ranked.phase !== 'off' && <p className="text-amp-200 phone-land:sr-only">{RANKED_STATUS[ranked.phase]}</p>}
           </div>
         )}
       </footer>

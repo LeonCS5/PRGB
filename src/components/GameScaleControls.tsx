@@ -13,7 +13,7 @@ export interface ScaleToastData {
 const LevelBar: React.FC<{ options: readonly number[]; value: number }> = ({ options, value }) => {
   const current = Math.max(0, options.indexOf(value));
   return (
-    <span aria-hidden="true" className="flex items-center gap-0.5">
+    <span aria-hidden="true" className="flex items-center gap-0.5 phone-land:hidden">
       {options.map((option, index) => (
         <span key={option} className={'h-1 w-2.5 rounded-full transition-colors ' + (index <= current ? 'bg-amp-400' : 'bg-ink-600')} />
       ))}
@@ -36,8 +36,8 @@ interface ScaleControlProps {
 const ScaleControl: React.FC<ScaleControlProps> = ({ label, hint, icon, options, value, disabled = false, describedBy, format = formatScale, onChange }) => {
   const id = useId();
   return (
-    <div title={hint} className={'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-ink-700 bg-ink-800 px-2.5 text-ink-200 transition focus-within:border-amp-400 hover:border-ink-500' + (disabled ? ' cursor-not-allowed opacity-60' : '')}>
-      <span aria-hidden="true" className="text-ink-400">{icon}</span>
+    <div title={hint} className={'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-ink-700 bg-ink-800 px-2.5 text-ink-200 transition focus-within:border-amp-400 hover:border-ink-500 phone-land:px-2' + (disabled ? ' cursor-not-allowed opacity-60' : '')}>
+      <span aria-hidden="true" className="text-ink-400 phone-land:hidden">{icon}</span>
       <div className="flex flex-col justify-center gap-0.5">
         <label htmlFor={id} className="text-[0.625rem] font-semibold uppercase leading-none tracking-wider text-ink-400">{label}</label>
         <select
@@ -71,7 +71,7 @@ export const GameScaleControls: React.FC<GameScaleControlsProps> = ({ speed, zoo
   <>
     <ScaleControl label="Velocidade" hint={lockedHint ?? 'Velocidade da música'} icon={<Gauge size={16} />} options={SPEED_OPTIONS} value={speed}
       disabled={speedLocked} describedBy={lockedHelpId} onChange={onSpeedChange} />
-    <ScaleControl label="Espaçamento" hint="Espaçamento entre as notas na pista, de 0,1× a 1× (o tamanho das notas fica na Aparência). Quanto menor, mais música aparece de uma vez e a pista corre mais devagar. Auto nunca passa de 0,5×, desacelera nos trechos rápidos e volta bem devagar; em tela estreita pode ir um pouco além para os números caberem. Onde as notas não cabem, elas viram só o número, que nunca fica coberto no Auto." icon={<MoveHorizontal size={16} />} options={ZOOM_OPTIONS} value={zoom}
+    <ScaleControl label="Espaçamento" hint="Espaçamento entre as notas na pista, de 0,1× a 1× (o tamanho das notas fica na Aparência). Quanto menor, mais música aparece de uma vez e a pista corre mais devagar. Auto nunca passa de 0,5×, desacelera nos trechos rápidos e volta bem devagar; no celular deitado vai um pouco além para as notas ficarem separadas, e em tela estreita para os números caberem. Onde as notas não cabem, elas viram só o número, que nunca fica coberto no Auto." icon={<MoveHorizontal size={16} />} options={ZOOM_OPTIONS} value={zoom}
       format={(option) => (option === ZOOM_AUTO ? formatZoomLabel(ZOOM_AUTO, autoZoom) : formatScale(option))} onChange={onZoomChange} />
   </>
 );

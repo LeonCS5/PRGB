@@ -9,7 +9,9 @@ const KB = 1024;
 const BUDGETS = [
   { name: 'entry (index-*)', test: (file) => file.startsWith('index-'), max: 75 * KB },
   { name: 'react', test: (file) => file.startsWith('react-'), max: 75 * KB },
-  { name: 'supabase client (supabase-*)', test: (file) => file.startsWith('supabase-'), max: 65 * KB }
+  { name: 'supabase client (supabase-*)', test: (file) => file.startsWith('supabase-'), max: 65 * KB },
+  // 30 -> 31 kB: the notice that asks to turn a phone and the one line bars of a phone on its side (30.9 kB)
+  { name: 'game screen (PracticeGame-*)', test: (file) => file.startsWith('PracticeGame-'), max: 31 * KB }
 ];
 const OTHER_CHUNK_MAX = 30 * KB; // every other lazy chunk (screens, pieces, engines)
 // Every chunk together: only matters for the offline precache, not for the first visit.
