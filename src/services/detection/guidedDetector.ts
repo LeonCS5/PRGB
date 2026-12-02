@@ -20,8 +20,8 @@ export const nextAttackId = (): number => ++attackCounter;
 export const nextChangeId = (): number => ++changeCounter;
 
 export class GuidedDetector {
-  /** The newest GUIDED_WINDOW samples, the newest last. The engine writes them; `feed` takes the DC offset out. */
-  readonly window = new Float32Array(GUIDED_WINDOW);
+  /** The newest GUIDED_WINDOW samples (more when a longer window was asked for), the newest last. The engine writes them; `feed` takes the DC offset out. */
+  readonly window: Float32Array<ArrayBuffer>;
   readonly sampleRate: number;
   /** Level (RMS) of the newest 2048 samples: the window the blind path measures, so the attack rule is the same. */
   rms = 0;
@@ -35,8 +35,9 @@ export class GuidedDetector {
   private sinceAttack = GUIDED_ATTACK_DEBOUNCE;
   private readonly onset: OnsetDetector;
 
-  constructor(sampleRate: number) {
+  constructor(sampleRate: number, windowSize: number = GUIDED_WINDOW) {
     this.sampleRate = sampleRate;
+    this.window = new Float32Array(Math.max(GUIDED_WINDOW, windowSize));
     this.onset = new OnsetDetector(sampleRate);
   }
 
