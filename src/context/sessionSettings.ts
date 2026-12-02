@@ -19,8 +19,13 @@ export const ZOOM_AUTO = 0;
 export const DEFAULT_SESSION_SETTINGS: SessionSettings = { speed: 1, metronome: false, synth: true, training: false, wait: false, zoom: ZOOM_AUTO };
 
 export const SPEED_OPTIONS: readonly number[] = [0.25, 0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
-// 0,1× shows ten times the music on screen (notes may touch under 0,5×: noteSpacing.ts MANUAL_SAFE_ZOOM); 3× spreads them out, and the track runs fast
-export const ZOOM_OPTIONS: readonly number[] = [ZOOM_AUTO, 0.1, 0.15, 0.25, 0.35, 0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+// 0,1× shows ten times the music on screen (notes may touch under 0,5×: noteSpacing.ts MANUAL_SAFE_ZOOM). Nothing above 1×:
+// a track faster than the plain one is hard to follow
+export const MAX_ZOOM = 1;
+export const ZOOM_OPTIONS: readonly number[] = [ZOOM_AUTO, 0.1, 0.15, 0.25, 0.35, 0.5, 0.75, 1];
+
+// A choice saved when 1,25× to 3× were offered comes back as 1×, without an error
+export const clampZoom = (zoom: number): number => (zoom > MAX_ZOOM ? MAX_ZOOM : zoom);
 
 // Old sessions are of no use: only the last few are kept
 const MAX_SESSIONS = 10;
@@ -28,14 +33,15 @@ const settingsBySession = new Map<number, SessionSettings>();
 
 export const getSessionSettings = (queueId: number | null | undefined): SessionSettings => {
   const saved = queueId == null ? undefined : settingsBySession.get(queueId);
-  return saved ? { ...saved } : { ...DEFAULT_SESSION_SETTINGS };
+  return saved ? { ...saved, zoom: clampZoom(saved.zoom) } : { ...DEFAULT_SESSION_SETTINGS };
 };
 
 export const saveSessionSettings = (queueId: number, settings: SessionSettings): void => {
   if (!SPEED_OPTIONS.includes(settings.speed)) return;
-  if (!ZOOM_OPTIONS.includes(settings.zoom)) return;
+  const zoom = clampZoom(settings.zoom);
+  if (!ZOOM_OPTIONS.includes(zoom)) return;
   settingsBySession.delete(queueId);
-  settingsBySession.set(queueId, { ...settings });
+  settingsBySession.set(queueId, { ...settings, zoom });
   while (settingsBySession.size > MAX_SESSIONS) {
     const oldest = settingsBySession.keys().next();
     if (oldest.done) break;

@@ -1,12 +1,12 @@
 import { expect, readCspViolations, test } from './fixtures';
 import { openGame } from './helpers';
 
-test('o espaçamento vai de 0,1× a 3× e o Auto tem três preferências, com a rolagem calma por padrão', async ({ page, diagnostics }) => {
+test('o espaçamento vai de 0,1× a 1× (nada acima) e o Auto tem três preferências, com a rolagem calma por padrão', async ({ page, diagnostics }) => {
   test.setTimeout(90_000);
   await openGame(page);
   const spacing = page.getByLabel('Espaçamento', { exact: true });
   const options = await spacing.locator('option').allTextContents();
-  expect(options).toEqual(['Auto', '0,1×', '0,15×', '0,25×', '0,35×', '0,5×', '0,75×', '1×', '1,25×', '1,5×', '2×', '3×']);
+  expect(options).toEqual(['Auto', '0,1×', '0,15×', '0,25×', '0,35×', '0,5×', '0,75×', '1×']);
 
   const autoMode = page.getByLabel('Auto', { exact: true });
   await expect(autoMode).toHaveValue('calm');

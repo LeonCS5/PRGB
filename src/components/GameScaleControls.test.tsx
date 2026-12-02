@@ -6,25 +6,26 @@ import { formatScale } from './gameScaleKit';
 
 const noop = () => {};
 const render = (props: Partial<Parameters<typeof GameScaleControls>[0]> = {}) =>
-  renderToStaticMarkup(<GameScaleControls speed={1} zoom={1.25} speedLocked={false} onSpeedChange={noop} onZoomChange={noop} {...props} />);
+  renderToStaticMarkup(<GameScaleControls speed={1} zoom={0.75} speedLocked={false} onSpeedChange={noop} onZoomChange={noop} {...props} />);
 
 describe('GameScaleControls', () => {
   it('shows a visible label and the current value of both controls', () => {
     const html = render();
     expect(html).toContain('>Velocidade<');
     expect(html).toContain('>Espaçamento<');
-    expect(html).toContain(formatScale(1.25));
-    expect(html).toContain('value="1.25" selected');
+    expect(html).toContain(formatScale(0.75));
+    expect(html).toContain('value="0.75" selected');
   });
 
   it('fills the level bar up to the chosen option', () => {
     const html = render({ speed: SPEED_OPTIONS[0] });
-    expect(html.match(/bg-amp-400/g)).toHaveLength(1 + 9); // 1 speed segment + zoom 1.25 is the 9th of 12 (Auto is the first)
+    expect(html.match(/bg-amp-400/g)).toHaveLength(1 + 7); // 1 speed segment + zoom 0.75 is the 7th of 8 (Auto is the first)
   });
 
-  it('offers the 0,1x to 3x spacing options', () => {
+  it('offers the 0,1x to 1x spacing options, and nothing above 1x', () => {
     const html = render({ zoom: 0 });
-    for (const value of ['0.1', '0.15', '0.25', '0.35', '0.5', '3']) expect(html).toContain(`value="${value}"`);
+    for (const value of ['0.1', '0.15', '0.25', '0.35', '0.5', '0.75', '1']) expect(html).toContain(`value="${value}"`);
+    expect(html).not.toContain('>3×<'); // the speed has 1,25x to 2x, the spacing has nothing above 1x
   });
 
   it('offers the Auto mode only while the spacing is on Auto and the mode can change', () => {

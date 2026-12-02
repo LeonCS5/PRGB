@@ -6,7 +6,7 @@ import { QuickAppearancePanel } from './QuickAppearancePanel';
 vi.mock('./ModalFrame', () => ({ ModalFrame: ({ children, titleId }: { children: unknown; titleId: string }) => <div role="dialog" aria-labelledby={titleId}>{children as never}</div> }));
 
 const noop = () => {};
-const render = (paused = true) => renderToStaticMarkup(<QuickAppearancePanel onClose={noop} onOpenAll={noop} zoom={1.25} onZoomChange={noop} paused={paused} />);
+const render = (paused = true) => renderToStaticMarkup(<QuickAppearancePanel onClose={noop} onOpenAll={noop} zoom={0.75} onZoomChange={noop} paused={paused} />);
 
 describe('QuickAppearancePanel', () => {
   it('offers the choices people change most, and a way to the full screen', () => {
@@ -23,7 +23,7 @@ describe('QuickAppearancePanel', () => {
 
   it('shows the current zoom and keeps the switches inside positioned labels', () => {
     const html = render();
-    expect(html).toContain('value="1.25" selected');
+    expect(html).toContain('value="0.75" selected');
     for (const match of html.matchAll(/<label\b([^>]*)>(?:(?!<\/label>)[\s\S])*?<input\b[^>]*\bsr-only\b[^>]*>/g)) expect(match[1]).toMatch(/\brelative\b/);
   });
 });
