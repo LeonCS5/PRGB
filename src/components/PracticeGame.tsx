@@ -100,7 +100,7 @@ import {
 import { useRanking } from '../context/ranking';
 import type { RankedPhase } from '../context/rankedRun';
 import { useRankedRun } from '../context/useRankedRun';
-import { getSessionSettings, isLegendSeen, markLegendSeen, saveSessionSettings, SPEED_OPTIONS, ZOOM_AUTO } from '../context/sessionSettings';
+import { getAutoMode, getSessionSettings, isLegendSeen, markLegendSeen, saveSessionSettings, setAutoMode, SPEED_OPTIONS, ZOOM_AUTO, AUTO_MODE_LABELS, type AutoMode } from '../context/sessionSettings';
 import { countInOpacity, countInRemainingMs, countInStartPositionMs, COUNT_IN_MS } from './countIn';
 import { clockViewOf, formatClock, positionValueText, sameClockView, type ClockView } from './clockView';
 import { buildCountIn, MetronomeScheduler, SoundFX } from '../services/synthAudio';
@@ -292,6 +292,9 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const endless = session?.queue.endless ?? null;
   const [speed, setSpeed] = useState(startSettings.speed);
   const [zoom, setZoom] = useState(startSettings.zoom);
+  // How Auto trades a calm scroll against big notes. The online duo always uses "calm", so both screens agree
+  const [autoModeChoice, setAutoModeChoice] = useState<AutoMode>(getAutoMode);
+  const autoMode: AutoMode = isOnline ? 'calm' : autoModeChoice;
   const countTotalMs = session?.leadInMs ?? COUNT_IN_MS;
   const [clockView, setClockView] = useState<ClockView>(() => clockViewOf(initialPositionMs, startSettings.speed, countTotalMs));
   const clockViewRef = useRef(clockView);
@@ -520,8 +523,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const loopMs = isTraining ? lapLengthMs(loopRange, durationMs) : undefined;
   const loopFrom = loopRange?.startMs;
   const autoMap = useMemo(
-    () => buildScaleMap(laneNotes, ZOOM_AUTO, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs, loopStartMs: loopFrom }, isOnline || showTechniques),
-    [laneNotes, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, loopFrom, isOnline, showTechniques]
+    () => buildScaleMap(laneNotes, ZOOM_AUTO, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs, loopStartMs: loopFrom, autoMode }, isOnline || showTechniques),
+    [laneNotes, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, loopFrom, autoMode, isOnline, showTechniques]
   );
   const scaleMap = useMemo(
     () => zoom === ZOOM_AUTO ? autoMap : buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs, loopStartMs: loopFrom }, showTechniques),
@@ -533,6 +536,11 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     refreshClock(); // what the Zoom card shows follows the new map even while paused
   }, [autoMap]);
   const autoZoom = clockView.autoTenths / 10;
+  const changeAutoMode = (value: AutoMode) => {
+    setAutoModeChoice(value);
+    setAutoMode(value);
+    announceScale(`Espaçamento automático: ${AUTO_MODE_LABELS[value]}`);
+  };
   const changeZoom = (value: number) => {
     setZoom(value);
     announceScale(`Espaçamento ${formatZoomLabel(value, autoZoom)}`);
@@ -1568,7 +1576,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
               <Repeat size={16} aria-hidden="true" /><span>Modo treino</span>{isTraining && <span className="font-mono">· volta {endlessLap}</span>}
             </button>
           )}
-          <GameScaleControls speed={speed} zoom={zoom} autoZoom={autoZoom} speedLocked={isOnline || ranked.isOn} lockedHint={lockedHint} lockedHelpId={lockedHelp}
+          <GameScaleControls speed={speed} zoom={zoom} autoZoom={autoZoom} autoMode={autoMode} onAutoModeChange={isOnline ? undefined : changeAutoMode} speedLocked={isOnline || ranked.isOn} lockedHint={lockedHint} lockedHelpId={lockedHelp}
             onSpeedChange={(value) => { changeSpeed(value); announceScale(`Velocidade ${formatScale(value)}`); }}
             onZoomChange={changeZoom} />
           <ToolButton label="Aparência" title={`Aparência rápida (${SHORTCUT_KEYS.appearance})`} icon={<Palette size={16} />} shortcut="appearance" hideLabelBelow="sm"
@@ -1614,7 +1622,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         )}
       </footer>
       {appearanceLayer === 'quick' && (
-        <QuickAppearancePanel onClose={closeAppearance} onOpenAll={() => setAppearanceLayer('full')} zoom={zoom} autoZoom={autoZoom} paused={!isOnline}
+        <QuickAppearancePanel onClose={closeAppearance} onOpenAll={() => setAppearanceLayer('full')} zoom={zoom} autoZoom={autoZoom} autoMode={autoMode} onAutoModeChange={isOnline ? undefined : changeAutoMode} paused={!isOnline}
           onZoomChange={changeZoom} />
       )}
       {appearanceLayer === 'full' && (

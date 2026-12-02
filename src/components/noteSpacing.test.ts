@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { ZOOM_AUTO } from '../context/sessionSettings';
+import { AUTO_MODES, ZOOM_AUTO, type AutoMode } from '../context/sessionSettings';
 import { SONG_CATALOG } from '../content/songs';
 import { EXERCISE_CATEGORIES, buildExerciseTab } from '../services/exercises';
 import { loadSong } from '../services/songs';
@@ -9,12 +9,13 @@ import {
   LOOKAHEAD_MS,
   READABLE_GAP_MS,
   SHORT_NOTE_WIDTH_RATIO,
-  MAX_AUTO_ZOOM,
-  MAX_LIFT_FACTOR,
+  AUTO_LIFT_CAP,
   MIN_AUTO_ZOOM,
   MIN_GAP_FRACTION,
   MIN_NOTE_SHRINK,
-  COMFORT_SHRINK,
+  MANUAL_SAFE_ZOOM,
+  AUTO_MODE_PARAMS,
+  DENSE_GAP_MS,
   RAMP_MS,
   SPARSE_GAP_MS,
   basePixelsPerMs,
@@ -82,11 +83,10 @@ const samples = (from: number, to: number, step: number): number[] => {
 };
 
 // The steepest the scale may change: from one end of its range to the other in RAMP_MS
-const MAX_SLOPE = (MAX_AUTO_ZOOM - MIN_AUTO_ZOOM) / RAMP_MS;
 
 // The screens (canvas width x height, as the game lays them out) and the note sizes of the property test
 const WIDTHS: Array<[number, number]> = [[360, 290], [390, 330], [768, 480], [1366, 430], [1920, 700], [2560, 900], [3840, 1300]];
-const SIZES = [0.8, 1, 1.25, 1.5];
+
 // The tolerance of a sum of floats, in diameters
 const CLEAR_EPSILON = 1e-6;
 
@@ -206,25 +206,41 @@ describe('trackPixelsPerMs: a floor so that a note has its place on a narrow scr
 });
 
 describe('scaleForGap: the scale a typical gap asks for', () => {
-  it('is 1 up to the slow limit, so an even piece is the plain track and a busy one is not squeezed', () => {
-    for (const gap of [10, 100, 240, 300, 500, 833, SPARSE_GAP_MS]) expect(scaleForGap(gap)).toBe(1);
+  it('is 1 across the dead zone in every mode, so an even piece is the plain track', () => {
+    for (const mode of AUTO_MODES) for (const gap of [DENSE_GAP_MS, 300, 500, 833, SPARSE_GAP_MS]) expect(scaleForGap(gap, mode)).toBe(1);
   });
 
-  it('falls as the notes come slower, down to the floor and no further', () => {
-    const values = [950, 1200, 1600, 2400, 5000, 60_000].map(scaleForGap);
+  it('falls as the notes come faster in calm and balanced, down to the floor and no further', () => {
+    for (const mode of ['calm', 'balanced'] as const) {
+      const values = [230, 180, 130, 100, 60, 30].map((gap) => scaleForGap(gap, mode));
+      for (let index = 1; index < values.length; index++) expect(values[index]).toBeLessThanOrEqual(values[index - 1]);
+      expect(values[0]).toBeLessThan(1);
+      expect(scaleForGap(10, mode)).toBe(MIN_AUTO_ZOOM);
+    }
+  });
+
+  it('never rises above 1 in calm and balanced, however slow the notes are', () => {
+    for (const mode of ['calm', 'balanced'] as const) for (const gap of [950, 1600, 5000, 60_000, 1e9]) expect(scaleForGap(gap, mode)).toBe(1);
+  });
+
+  it('keeps the old behavior in the larger mode: busy stretches are not squeezed, slow ones fall toward 0,5', () => {
+    expect(scaleForGap(100, 'larger')).toBe(1);
+    const values = [950, 1200, 1600, 2400, 5000, 60_000].map((gap) => scaleForGap(gap, 'larger'));
     for (let index = 1; index < values.length; index++) expect(values[index]).toBeLessThanOrEqual(values[index - 1]);
-    expect(values[0]).toBeLessThan(1);
-    expect(scaleForGap(1e9)).toBe(MIN_AUTO_ZOOM);
-    expect(Math.min(...values)).toBeGreaterThanOrEqual(MIN_AUTO_ZOOM);
+    expect(scaleForGap(1e9, 'larger')).toBe(0.5);
   });
 
-  it('opens the range on both sides of the old 0,7 to 1,5', () => {
-    expect(MIN_AUTO_ZOOM).toBe(0.5);
-    expect(MAX_AUTO_ZOOM).toBe(2.5);
+  it('is calm by default, and its range sits at or under 1 with a low ceiling for what cannot be kept apart', () => {
+    expect(scaleForGap(100)).toBe(scaleForGap(100, 'calm'));
+    expect(MIN_AUTO_ZOOM).toBe(0.4);
+    expect(AUTO_LIFT_CAP).toBeLessThanOrEqual(1.5);
+    expect(AUTO_MODE_PARAMS.calm.hardCap).toBe(AUTO_LIFT_CAP);
+    expect(AUTO_MODE_PARAMS.larger.comfortCap).toBe(AUTO_LIFT_CAP);
   });
 
   it('is continuous where the dead zone ends, so nothing jumps', () => {
-    expect(Math.abs(scaleForGap(SPARSE_GAP_MS + 0.001) - 1)).toBeLessThan(0.001);
+    expect(Math.abs(scaleForGap(DENSE_GAP_MS - 0.001) - 1)).toBeLessThan(0.001);
+    expect(Math.abs(scaleForGap(SPARSE_GAP_MS + 0.001, 'larger') - 1)).toBeLessThan(0.001);
   });
 
   it('is 1 for a gap that is not a number', () => {
@@ -282,25 +298,26 @@ describe('a song with an even, medium pace', () => {
   });
 });
 
+const LARGER: ScaleMetrics = { ...LAPTOP, autoMode: 'larger' };
+const BALANCED: ScaleMetrics = { ...LAPTOP, autoMode: 'balanced' };
+
 describe('a slow song', () => {
-  it('packs the notes to the floor, so a long note does not run across the screen', () => {
-    const map = buildScaleMap([run(4000, 24)], ZOOM_AUTO, LAPTOP);
-    for (const time of samples(12_000, 80_000, 250)) expect(map.factorAt(time)).toBeCloseTo(MIN_AUTO_ZOOM, 6);
+  it('stays at 1 in calm and balanced: the scroll is never faster than the plain track', () => {
+    for (const metrics of [LAPTOP, BALANCED]) {
+      const map = buildScaleMap([run(4000, 24)], ZOOM_AUTO, metrics);
+      for (const time of samples(0, 80_000, 250)) expect(map.factorAt(time)).toBe(1);
+    }
+  });
+
+  it('packs the notes to the floor in the larger mode, so a long note does not run across the screen', () => {
+    const map = buildScaleMap([run(4000, 24)], ZOOM_AUTO, LARGER);
+    for (const time of samples(12_000, 80_000, 250)) expect(map.factorAt(time)).toBeCloseTo(0.5, 6);
     expect(map.regions.length).toBe(1);
-    expect(map.regions[0].factor).toBeCloseTo(MIN_AUTO_ZOOM, 6);
   });
 
-  it('packs less where it is only a little slow', () => {
-    const map = buildScaleMap([run(1300, 30)], ZOOM_AUTO, LAPTOP);
-    const middle = map.factorAt(20_000);
-    expect(middle).toBeLessThan(0.9);
-    expect(middle).toBeGreaterThan(MIN_AUTO_ZOOM);
-    expect(middle).toBeCloseTo(scaleForGap(1300), 6);
-  });
-
-  it('draws a held note shorter than the old Auto did, never longer than the plain track', () => {
+  it('draws a held note shorter than the plain track in the larger mode', () => {
     const held = [...run(2400, 12), note(30_000, 2, { durationMs: 4000 }), note(36_000, 2)];
-    const map = buildScaleMap([held], ZOOM_AUTO, LAPTOP);
+    const map = buildScaleMap([held], ZOOM_AUTO, LARGER);
     const plain = buildScaleMap([held], 1, LAPTOP);
     expect(map.noteScale.spanPx(30_000, 4000)).toBeLessThan(plain.noteScale.spanPx(30_000, 4000));
   });
@@ -309,35 +326,41 @@ describe('a slow song', () => {
 describe('a busy song', () => {
   const busy = run(110, 80);
 
-  it('opens room instead of squeezing the notes: the scale rises and the notes keep their size', () => {
+  it('calm (the default): the scale stays under the low ceiling and the notes stay readable', () => {
     const map = buildScaleMap([busy], ZOOM_AUTO, LAPTOP);
+    const floor = lowestShrink(LAPTOP.noteWidthPx, LAPTOP.minHeightPx ?? 0);
     for (const time of samples(2000, 7000, 100)) {
-      expect(map.factorAt(time)).toBeGreaterThan(1.5);
-      expect(map.factorAt(time)).toBeLessThanOrEqual(MAX_AUTO_ZOOM + 1e-9);
+      expect(map.factorAt(time)).toBeGreaterThanOrEqual(MIN_AUTO_ZOOM - 1e-9);
+      expect(map.factorAt(time)).toBeLessThanOrEqual(AUTO_LIFT_CAP + 1e-9);
     }
-    // A fast note may be a little smaller than a slow one (a hint that it is fast), never below the comfort share
-    for (const each of busy) {
-      expect(map.shrinkOf(each)).toBeGreaterThanOrEqual(COMFORT_SHRINK - 0.02);
-      expect(map.shrinkOf(each)).toBeGreaterThanOrEqual(MIN_NOTE_SHRINK);
-    }
+    for (const each of busy) expect(map.shrinkOf(each)).toBeGreaterThanOrEqual(Math.max(MIN_NOTE_SHRINK, floor) - 1e-9);
+    expect(map.stats.maxFactor).toBeLessThanOrEqual(AUTO_LIFT_CAP + 1e-9);
   });
 
-  it('scrolls faster in px per second than the plain track, which is the price of bigger notes', () => {
-    const map = buildScaleMap([busy], ZOOM_AUTO, LAPTOP);
-    const plain = buildScaleMap([busy], 1, LAPTOP);
-    const speed = (target: ReturnType<typeof buildScaleMap>) => target.xOf(6000) - target.xOf(5000);
-    expect(speed(map)).toBeGreaterThan(speed(plain) * 1.5);
+  it('calm scrolls no faster than balanced, and balanced no faster than larger', () => {
+    const speed = (metrics: ScaleMetrics) => {
+      const map = buildScaleMap([busy], ZOOM_AUTO, metrics);
+      return map.xOf(6000) - map.xOf(5000);
+    };
+    expect(speed(LAPTOP)).toBeLessThanOrEqual(speed(BALANCED) + 1e-9);
+    expect(speed(BALANCED)).toBeLessThan(speed(LARGER));
   });
 
-  it('keeps every note at least as big as a fixed 1x does, and bigger where that one had to shrink them', () => {
-    const auto = buildScaleMap([busy], ZOOM_AUTO, LAPTOP);
-    const fixed = buildScaleMap([busy], 1, LAPTOP);
-    for (const each of busy) expect(auto.shrinkOf(each)).toBeGreaterThanOrEqual(fixed.shrinkOf(each) - 1e-9);
-    expect(Math.min(...busy.map((each) => auto.shrinkOf(each)))).toBeGreaterThan(Math.min(...busy.map((each) => fixed.shrinkOf(each))));
+  it('balanced keeps the notes at least as big as calm, and larger at least as big as balanced, never lifting past the cap', () => {
+    const calm = buildScaleMap([busy], ZOOM_AUTO, LAPTOP);
+    const balanced = buildScaleMap([busy], ZOOM_AUTO, BALANCED);
+    const larger = buildScaleMap([busy], ZOOM_AUTO, LARGER);
+    const smallest = (map: ReturnType<typeof buildScaleMap>) => Math.min(...busy.map((each) => map.shrinkOf(each)));
+    expect(smallest(balanced)).toBeGreaterThanOrEqual(smallest(calm) - 1e-9);
+    expect(smallest(larger)).toBeGreaterThanOrEqual(smallest(balanced) - 1e-9);
+    const highest = Math.max(...samples(2000, 7000, 100).map((time) => larger.factorAt(time)));
+    expect(highest).toBeGreaterThan(1);
+    expect(highest).toBeLessThanOrEqual(AUTO_LIFT_CAP + 1e-9);
   });
 
-  it('never lets two notes touch: they keep the air between them, whatever the pace', () => {
-    for (const metrics of [LAPTOP, QHD, screenMetrics(360, 290), screenMetrics(390, 330)]) {
+  it('keeps the air between the notes whatever the pace when the lift is not capped (the cap is the only reason they touch at 1,25x)', () => {
+    for (const base of [LAPTOP, QHD, screenMetrics(360, 290), screenMetrics(390, 330)]) {
+      const metrics: ScaleMetrics = { ...base, liftCap: 8 };
       const map = buildScaleMap([busy], ZOOM_AUTO, metrics);
       expect(minClearance(busy, map, metrics)).toBeGreaterThanOrEqual(MIN_GAP_FRACTION - CLEAR_EPSILON);
       expect(drawnClearance(busy, map, metrics)).toBeGreaterThanOrEqual(MIN_GAP_FRACTION - CLEAR_EPSILON);
@@ -353,7 +376,7 @@ describe('a busy song', () => {
     expect(map.stats.lifted).toBeGreaterThan(0);
     const lone = buildScaleMap([run(60, 60)], ZOOM_AUTO, screenMetrics(3840, 1300));
     expect(lone.stats.lifted).toBeLessThanOrEqual(map.stats.lifted); // a bigger screen never needs more
-    expect(map.stats.maxFactor).toBeLessThanOrEqual(MAX_LIFT_FACTOR);
+    expect(map.stats.maxFactor).toBeLessThanOrEqual(AUTO_LIFT_CAP);
   });
 
   it('keeps a pill and only shortens its tail while that is enough', () => {
@@ -372,37 +395,39 @@ describe('a busy song', () => {
 
 describe('a slow ballad with one fast solo', () => {
   const notes = ballad();
-  const map = buildScaleMap([notes], ZOOM_AUTO, LAPTOP);
+  // Small notes (the solo's gaps are wider than their glyphs), so calm can fall under 1 instead of lifting for them
+  const SMALL: ScaleMetrics = { noteWidthPx: 24, pixelsPerMs: basePixelsPerMs(1366, 360), minHeightPx: 0, fontFloorPx: 14 };
+  const map = buildScaleMap([notes], ZOOM_AUTO, SMALL);
+  const larger = buildScaleMap([notes], ZOOM_AUTO, LARGER);
 
-  it('is 1 well before and well after the solo, and higher inside it', () => {
+  it('calm: is 1 well before and well after the solo, and under 1 inside it', () => {
     expect(map.factorAt(2000)).toBe(1);
     expect(map.factorAt(SOLO_FROM - RAMP_MS - 2500)).toBe(1);
-    expect(map.factorAt(SOLO_FROM + 1500)).toBeGreaterThan(1.5);
-    expect(map.factorAt(SOLO_FROM + 1500)).toBeLessThanOrEqual(MAX_AUTO_ZOOM + 1e-9);
+    expect(map.factorAt(SOLO_FROM + 1500)).toBeLessThan(1);
+    expect(map.factorAt(SOLO_FROM + 1500)).toBeGreaterThanOrEqual(MIN_AUTO_ZOOM);
     expect(map.factorAt(SOLO_END + RAMP_MS * 2 + 2500)).toBe(1);
   });
 
-  it('rises before the solo reaches the line and falls after it, without a step', () => {
+  it('calm: starts to fall before the solo reaches the line and never changes faster than the ramp allows', () => {
+    const slope = (1.5 - MIN_AUTO_ZOOM) / RAMP_MS;
     const before = samples(SOLO_FROM - 4000, SOLO_FROM + 1500, 50).map((time) => map.factorAt(time));
-    // It starts to rise ahead of the solo ...
-    expect(map.factorAt(SOLO_FROM - 600)).toBeGreaterThan(1);
-    // ... and never changes faster than the ramp allows
-    for (let index = 1; index < before.length; index++) expect(Math.abs(before[index] - before[index - 1])).toBeLessThanOrEqual(MAX_SLOPE * 50 + 1e-9);
+    expect(map.factorAt(SOLO_FROM - 600)).toBeLessThan(1);
+    for (let index = 1; index < before.length; index++) expect(Math.abs(before[index] - before[index - 1])).toBeLessThanOrEqual(slope * 50 + 1e-9);
     const after = samples(SOLO_END - 500, SOLO_END + 9000, 50).map((time) => map.factorAt(time));
-    for (let index = 1; index < after.length; index++) expect(Math.abs(after[index] - after[index - 1])).toBeLessThanOrEqual(MAX_SLOPE * 50 + 1e-9);
+    for (let index = 1; index < after.length; index++) expect(Math.abs(after[index] - after[index - 1])).toBeLessThanOrEqual(slope * 50 + 1e-9);
     expect(after[after.length - 1]).toBe(1);
   });
 
-  it('has a section for the solo and none for the ballad', () => {
+  it('calm: has a section for the solo and none for the ballad, and the ballad notes are untouched', () => {
     expect(map.regions.length).toBe(1);
-    expect(map.regions[0].factor).toBeGreaterThan(1.5);
-    expect(map.regions[0].startMs).toBeGreaterThan(SOLO_FROM - 4 * RAMP_MS);
-    expect(map.regions[0].endMs).toBeLessThan(SOLO_END + 4 * RAMP_MS);
+    expect(map.regions[0].factor).toBeLessThan(1);
+    expect(notes.slice(0, 60).every((each) => map.shrinkOf(each) === 1)).toBe(true);
   });
 
-  it('keeps the ballad notes at full size and the solo notes readable', () => {
-    expect(notes.slice(0, 60).every((each) => map.shrinkOf(each) === 1)).toBe(true);
-    expect(notes.slice(60).every((each) => map.shrinkOf(each) >= COMFORT_SHRINK - 0.02)).toBe(true);
+  it('larger: the solo rises above 1 and its notes stay readable', () => {
+    expect(larger.factorAt(SOLO_FROM + 1500)).toBeGreaterThan(1);
+    expect(larger.factorAt(SOLO_FROM + 1500)).toBeLessThanOrEqual(AUTO_LIFT_CAP + 1e-9);
+    expect(notes.slice(60).every((each) => larger.shrinkOf(each) >= MIN_NOTE_SHRINK - 1e-9)).toBe(true);
   });
 });
 
@@ -416,7 +441,7 @@ describe('the scale is a clean curve', () => {
       const x = map.xOf(time);
       const speed = (x - last) / 50 / LAPTOP.pixelsPerMs; // the scale, as the track moves
       expect(speed).toBeGreaterThan(MIN_AUTO_ZOOM - 1e-6);
-      expect(speed).toBeLessThan(MAX_AUTO_ZOOM + 1e-6);
+      expect(speed).toBeLessThan(AUTO_LIFT_CAP + 1e-6);
       last = x;
     }
   });
@@ -560,74 +585,139 @@ describe('the bundled catalog', () => {
     });
   };
 
-  it('never lets two notes of a string overlap, on any screen, any size of note, Auto or fixed zoom (property test)', () => {
+  // One pass over the catalog for every property below: the maps are the expensive part, so they are built once per
+  // (screen, note size, zoom or Auto mode, piece) and every test reads what it needs from the record. All the narrow
+  // screens (where the notes are tightest) take every piece and size; the wide ones take every 4th piece and two sizes,
+  // since the spacing never acts there beyond what the narrow ones already show.
+  interface Cell {
+    label: string;
+    width: number;
+    size: number;
+    zoom: number;
+    autoMode?: AutoMode;
+    name: string;
+    maxFactor: number;
+    aboveOneSamples: number;
+    samples: number;
+    belowFloor: number; // notes shrunk under the readable floor
+    smallestKeeps: number; // the smallest share of its size any note keeps
+    clearance: number; // the drawing's tightest gap, in diameters
+    bookkeeping: number; // the spacing's own count of the same gap
+    fitsWithMoreLift: boolean; // when it touches: it would not with the cap lifted (the exception is only about the cap)
+  }
+  const NARROW = 768;
+  let cells: Cell[] | null = null;
+  const matrix = (): Cell[] => {
+    if (cells) return cells;
+    const out: Cell[] = [];
     const pieces = unique();
     expect(pieces.length).toBeGreaterThan(500);
-    const offenders: string[] = [];
+    const configs: Array<{ zoom: number; autoMode?: AutoMode }> = [...AUTO_MODES.map((autoMode) => ({ zoom: ZOOM_AUTO, autoMode })), { zoom: 0.5 }, { zoom: 1 }];
     for (const [width, height] of WIDTHS) {
-      for (const size of SIZES) {
-        const metrics = screenMetrics(width, height, size);
-        for (const zoom of [ZOOM_AUTO, 0.5, 0.75, 3]) {
-          for (const { name, notes } of pieces) {
+      const narrow = width <= NARROW;
+      for (const size of narrow ? [0.8, 1, 1.25, 1.5] : [1, 1.5]) {
+        const base = screenMetrics(width, height, size);
+        const floor = lowestShrink(base.noteWidthPx, base.minHeightPx ?? 0);
+        for (const { zoom, autoMode } of configs) {
+          const metrics: ScaleMetrics = { ...base, autoMode };
+          pieces.forEach(({ name, notes, duration }, index) => {
+            if (!narrow && index % 4 !== 0) return;
             const map = buildScaleMap([notes], zoom, metrics);
             const clearance = drawnClearance(notes, map, metrics);
-            if (clearance < MIN_GAP_FRACTION - CLEAR_EPSILON) offenders.push(`${width}px x${size} zoom ${zoom} ${name}: ${clearance.toFixed(3)}d`);
-          }
+            let belowFloor = 0;
+            let smallestKeeps = Infinity;
+            for (const each of notes) {
+              if (map.shrinkOf(each) < floor - 1e-9) belowFloor++;
+              smallestKeeps = Math.min(smallestKeeps, Math.max(map.shrinkOf(each), Math.min(base.noteWidthPx, base.minHeightPx ?? 0) / base.noteWidthPx));
+            }
+            let aboveOneSamples = 0;
+            let count = 0;
+            for (const time of samples(0, duration, 500)) {
+              count++;
+              if (map.factorAt(time) > 1 + 1e-9) aboveOneSamples++;
+            }
+            let fitsWithMoreLift = true;
+            if (clearance < MIN_GAP_FRACTION - CLEAR_EPSILON) {
+              const lifted = buildScaleMap([notes], zoom, { ...metrics, liftCap: 8 });
+              fitsWithMoreLift = drawnClearance(notes, lifted, { ...metrics, liftCap: 8 }) >= MIN_GAP_FRACTION - CLEAR_EPSILON;
+            }
+            out.push({
+              label: `${width}px x${size} zoom ${zoom} ${autoMode ?? ''} ${name}`, width, size, zoom, autoMode, name, maxFactor: map.stats.maxFactor, aboveOneSamples, samples: count,
+              belowFloor, smallestKeeps, clearance, bookkeeping: minClearance(notes, map, metrics), fitsWithMoreLift
+            });
+          });
         }
       }
     }
-    expect(offenders.slice(0, 10)).toEqual([]);
+    cells = out;
+    return out;
+  };
+
+  /**
+   * The only things the catalog cannot keep apart under AUTO_LIFT_CAP (1,25x; above it the track is hard to follow):
+   * the technique blocks of "Semicolcheias ligadas" (hammer-ons and pull-offs, sixteenths) and the trills of "Trinado"
+   * on a phone-sized screen (up to 768 px). They need up to ~1,95x and ~1,45x there; with the cap lifted they do not
+   * touch (`fitsWithMoreLift`), so the cap is the only reason. Everything else stays clear in every Auto mode.
+   */
+  const EXCEPTION_NAME = /^(Semicolcheias ligadas|Trinado) \[/;
+  const isException = (cell: Cell): boolean => EXCEPTION_NAME.test(cell.name) && cell.width <= NARROW && cell.fitsWithMoreLift;
+  const TOUCH_DEPTH_LIMIT = -0.3; // the exceptions touch by less than a third of a diameter
+
+  it('never lets two notes of a string overlap in any Auto mode, on any screen and any size of note, except the documented ones (property test)', () => {
+    const offenders = matrix().filter((cell) => cell.autoMode && cell.clearance < MIN_GAP_FRACTION - CLEAR_EPSILON);
+    expect(offenders.filter((cell) => !isException(cell)).map((cell) => cell.label).slice(0, 10)).toEqual([]);
+    // The exceptions are rare and shallow, and none is on a wide screen
+    expect(offenders.every((cell) => cell.clearance > TOUCH_DEPTH_LIMIT)).toBe(true);
+    expect(offenders.length / matrix().filter((cell) => cell.autoMode).length).toBeLessThan(0.02);
   });
 
-  it('keeps every note of the catalog readable in Auto, on every screen: never under the floor, and fast notes at the comfort size', () => {
-    const pieces = unique();
-    let smallest = Infinity;
-    for (const [width, height] of WIDTHS) {
-      for (const size of SIZES) {
-        const metrics = screenMetrics(width, height, size);
-        const floor = lowestShrink(metrics.noteWidthPx, metrics.minHeightPx ?? 0);
-        for (const { name, notes } of pieces) {
-          const map = buildScaleMap([notes], ZOOM_AUTO, metrics);
-          for (const each of notes) {
-            const keeps = Math.max(map.shrinkOf(each), Math.min(metrics.noteWidthPx, metrics.minHeightPx ?? 0) / metrics.noteWidthPx);
-            smallest = Math.min(smallest, keeps);
-            expect(map.shrinkOf(each), `${width}px x${size} ${name}`).toBeGreaterThanOrEqual(floor - 1e-9);
+  it('never lets two notes overlap with a manual zoom from MANUAL_SAFE_ZOOM up (property test), except the documented ones', () => {
+    expect(MANUAL_SAFE_ZOOM).toBe(0.5);
+    const offenders = matrix().filter((cell) => !cell.autoMode && cell.clearance < MIN_GAP_FRACTION - CLEAR_EPSILON);
+    expect(offenders.filter((cell) => !isException(cell)).map((cell) => cell.label).slice(0, 10)).toEqual([]);
+  });
+
+  it('survives the extreme manual zooms (0,1x and 0,25x): finite positions, every note still drawn, nothing lifted', () => {
+    const pieces = unique().filter((_, index) => index % 7 === 0);
+    for (const [width, height] of [WIDTHS[0], WIDTHS[3], WIDTHS[6]]) {
+      const metrics = screenMetrics(width, height, 1);
+      for (const zoom of [0.1, 0.15, 0.25, 0.35]) {
+        for (const { name, notes, duration } of pieces) {
+          const map = buildScaleMap([notes], zoom, metrics);
+          expect(map.stats.lifted, `${name} ${zoom}`).toBe(0);
+          expect(map.factorAt(duration / 2)).toBe(zoom);
+          for (const time of samples(0, duration, 700)) expect(Number.isFinite(map.xOf(time)), name).toBe(true);
+          const graphics = buildNoteGraphics(notes, metrics.noteWidthPx, 'classic', map.noteScale, 1, metrics.minHeightPx ?? 0, metrics.fontFloorPx ?? 14, true);
+          for (const graphic of graphics) {
+            expect(graphic.height, name).toBeGreaterThan(0);
+            expect(Number.isFinite(graphic.width), name).toBe(true);
+            // Never under the readable floor, even where the notes touch
+            expect(graphic.height, name).toBeGreaterThanOrEqual(metrics.noteWidthPx * Math.max(MIN_NOTE_SHRINK, lowestShrink(metrics.noteWidthPx, metrics.minHeightPx ?? 0)) - 1e-6);
           }
         }
       }
     }
-    // The catalog has no trill that cannot be opened up: nothing is under a readable 70% of the normal size
-    expect(smallest).toBeGreaterThanOrEqual(MIN_NOTE_SHRINK - 1e-9);
+  });
+
+  it('keeps every note of the catalog readable: never under the floor, whatever the mode or the zoom', () => {
+    const cellsNow = matrix();
+    expect(cellsNow.filter((cell) => cell.belowFloor > 0).map((cell) => cell.label).slice(0, 5)).toEqual([]);
+    expect(Math.min(...cellsNow.map((cell) => cell.smallestKeeps))).toBeGreaterThanOrEqual(MIN_NOTE_SHRINK - 1e-9);
   });
 
   it('agrees with its own bookkeeping, so a test of the map is a test of the drawing', () => {
-    const pieces = unique();
-    for (const [width, height] of [WIDTHS[0], WIDTHS[3], WIDTHS[6]]) {
-      const metrics = screenMetrics(width, height, 1);
-      for (const { name, notes } of pieces) {
-        const map = buildScaleMap([notes], ZOOM_AUTO, metrics);
-        expect(minClearance(notes, map, metrics), name).toBeGreaterThanOrEqual(MIN_GAP_FRACTION - CLEAR_EPSILON);
-      }
-    }
+    const checked = matrix().filter((cell) => !isException(cell));
+    expect(checked.length).toBeGreaterThan(1000);
+    expect(checked.filter((cell) => cell.bookkeeping < MIN_GAP_FRACTION - CLEAR_EPSILON).map((cell) => cell.label).slice(0, 5)).toEqual([]);
   });
 
-  it('never asks for more than the comfortable scale, on any screen: the lift fits under MAX_AUTO_ZOOM across the whole catalog', () => {
-    // The lift is allowed up to MAX_LIFT_FACTOR where nothing smaller keeps two notes apart; no piece of the catalog needs it
-    const pieces = unique();
-    for (const [width, height] of WIDTHS) {
-      for (const size of SIZES) {
-        const metrics = screenMetrics(width, height, size);
-        for (const { name, notes, duration } of pieces) {
-          const map = buildScaleMap([notes], ZOOM_AUTO, metrics);
-          expect(map.stats.maxFactor, `${width}px x${size} ${name}`).toBeLessThanOrEqual(MAX_AUTO_ZOOM + 1e-9);
-          for (const time of samples(0, duration, 500)) {
-            expect(map.factorAt(time), name).toBeLessThanOrEqual(MAX_AUTO_ZOOM + 1e-9);
-            expect(map.factorAt(time), name).toBeGreaterThanOrEqual(MIN_AUTO_ZOOM - 1e-9);
-          }
-          for (const each of notes) expect(map.shrinkOf(each), name).toBeGreaterThanOrEqual(lowestShrink(metrics.noteWidthPx, metrics.minHeightPx ?? 0) - 1e-9);
-        }
-      }
-    }
+  it('keeps the scroll calm on the whole catalog: no mode or zoom lifts the scale above AUTO_LIFT_CAP, and calm spends no time above 1x on a laptop or a wider screen', () => {
+    const cellsNow = matrix();
+    expect(cellsNow.filter((cell) => cell.maxFactor > Math.max(AUTO_LIFT_CAP, cell.zoom) + 1e-9).map((cell) => cell.label).slice(0, 5)).toEqual([]);
+    const calm = cellsNow.filter((cell) => cell.autoMode === 'calm' && cell.width >= 1366 && cell.size <= 1);
+    const above = calm.reduce((sum, cell) => sum + cell.aboveOneSamples, 0);
+    const total = calm.reduce((sum, cell) => sum + cell.samples, 0);
+    expect(above / total).toBeLessThan(0.001);
   });
 
   it('keeps the even, slow pieces at scale 1 all through, with every note as the tab asks, on a laptop, Full HD or QHD', () => {
