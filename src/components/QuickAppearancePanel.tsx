@@ -16,6 +16,7 @@ export interface QuickAppearancePanelProps {
   onClose: () => void;
   onOpenAll: () => void;
   zoom: number;
+  autoZoom?: number; // the Auto scale under the line
   onZoomChange: (value: number) => void;
   paused: boolean; // the game stopped when the panel opened (not in a duo online, where the song never waits)
 }
@@ -38,7 +39,7 @@ const Block: React.FC<{ title: string; children: React.ReactNode }> = ({ title, 
 
 // "Aparência rápida": the choices people change most, over the game, which stays visible beside it. Everything applies
 // at once on the canvas; the full screen (with every option) opens from the last button without leaving the game
-export const QuickAppearancePanel: React.FC<QuickAppearancePanelProps> = ({ onClose, onOpenAll, zoom, onZoomChange, paused }) => {
+export const QuickAppearancePanel: React.FC<QuickAppearancePanelProps> = ({ onClose, onOpenAll, zoom, autoZoom, onZoomChange, paused }) => {
   const settings = useAppearance();
   const titleId = useId();
   const themeId = useId();
@@ -111,7 +112,7 @@ export const QuickAppearancePanel: React.FC<QuickAppearancePanelProps> = ({ onCl
           <div>
             <label htmlFor={zoomId} className="text-sm font-semibold text-ink-100">Espaçamento das notas</label>
             <select id={zoomId} value={zoom} onChange={(event) => onZoomChange(Number(event.target.value))} className={selectClass + ' font-mono'}>
-              {ZOOM_OPTIONS.map((value) => <option key={value} value={value}>{value === ZOOM_AUTO ? formatZoomLabel(ZOOM_AUTO) : formatScale(value)}</option>)}
+              {ZOOM_OPTIONS.map((value) => <option key={value} value={value}>{value === ZOOM_AUTO ? formatZoomLabel(ZOOM_AUTO, autoZoom) : formatScale(value)}</option>)}
             </select>
           </div>
         </Block>

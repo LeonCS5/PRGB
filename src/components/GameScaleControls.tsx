@@ -59,6 +59,7 @@ const ScaleControl: React.FC<ScaleControlProps> = ({ label, hint, icon, options,
 export interface GameScaleControlsProps {
   speed: number;
   zoom: number;
+  autoZoom?: number; // the Auto scale under the line
   speedLocked: boolean;
   lockedHint?: string;
   lockedHelpId?: string;
@@ -66,12 +67,12 @@ export interface GameScaleControlsProps {
   onZoomChange: (value: number) => void;
 }
 
-export const GameScaleControls: React.FC<GameScaleControlsProps> = ({ speed, zoom, speedLocked, lockedHint, lockedHelpId, onSpeedChange, onZoomChange }) => (
+export const GameScaleControls: React.FC<GameScaleControlsProps> = ({ speed, zoom, autoZoom, speedLocked, lockedHint, lockedHelpId, onSpeedChange, onZoomChange }) => (
   <>
     <ScaleControl label="Velocidade" hint={lockedHint ?? 'Velocidade da música'} icon={<Gauge size={16} />} options={SPEED_OPTIONS} value={speed}
       disabled={speedLocked} describedBy={lockedHelpId} onChange={onSpeedChange} />
-    <ScaleControl label="Espaçamento" hint="Espaçamento entre as notas na pista, de 0,1× a 1× (o tamanho das notas fica na Aparência). Quanto menor, mais música aparece de uma vez e a pista corre mais devagar. Auto usa 0,5×. Onde as notas não cabem, elas encolhem e podem se encostar." icon={<MoveHorizontal size={16} />} options={ZOOM_OPTIONS} value={zoom}
-      format={(option) => (option === ZOOM_AUTO ? formatZoomLabel(ZOOM_AUTO) : formatScale(option))} onChange={onZoomChange} />
+    <ScaleControl label="Espaçamento" hint="Espaçamento entre as notas na pista, de 0,1× a 1× (o tamanho das notas fica na Aparência). Quanto menor, mais música aparece de uma vez e a pista corre mais devagar. Auto nunca passa de 0,5×, desacelera nos trechos rápidos e volta bem devagar; em tela estreita pode ir um pouco além para os números caberem. Onde as notas não cabem, elas viram só o número, que nunca fica coberto no Auto." icon={<MoveHorizontal size={16} />} options={ZOOM_OPTIONS} value={zoom}
+      format={(option) => (option === ZOOM_AUTO ? formatZoomLabel(ZOOM_AUTO, autoZoom) : formatScale(option))} onChange={onZoomChange} />
   </>
 );
 

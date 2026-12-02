@@ -4,19 +4,21 @@
 // basePixelsPerMs): a LARGER factor means more pixels per ms, so the notes sit farther apart and the track scrolls
 // FASTER in px/s; a smaller one packs them, shows more music at once and scrolls slower.
 //
-// The factor is ONE number for the whole song, and nothing ever raises it:
-//  - Auto is AUTO_ZOOM (0,5x), on every screen, note size and stretch: the fastest the eye still follows;
-//  - a manual zoom (0,1x to 1x) is exactly the player's choice.
-// It is also the same on every screen: the base scale only converts to pixels, with no floor for narrow screens, so
-// "0,5x" is what the eye sees. (The speed control is separate: it is the player's own choice of how fast to play.)
+//  - A manual zoom (0,1x to 1x) is one number all through, exactly the player's choice.
+//  - Auto is never above AUTO_ZOOM (0,5x), the fastest the eye follows. In busy stretches it eases down to
+//    AUTO_MIN_ZOOM; the way back up is very slow (SPEED_UP_MS for the whole range), and busy stretches less than
+//    HOLD_MS apart stay slow in between, so the rhythm of a fast part is not lost. It depends on the song alone.
+//  - The one concession: where the fret numbers could not be kept apart even staggered (numberLayout.ts), which is a
+//    narrow screen or an extreme run, Auto keeps a floor for that song on that screen, just enough for them to fit. The
+//    floor is constant along the song, so it never makes the track speed up in the fast parts.
 //
-// Where the notes of a string come closer than their size, they give up room, a pair at a time: the tail of a sustained
-// note shortens, the note shrinks to the readable floor, then becomes a compact glyph. Where even that is not enough the
-// notes touch: that is accepted, since the only other way would be a faster track.
+// Where the notes of a string come closer than their size, the bodies give up room, a pair at a time: the tail of a
+// sustained note shortens, the note shrinks to the readable floor, then becomes a compact glyph, and they may touch.
+// The numbers never do (except under a manual zoom too small for them): they are laid out apart and drawn last.
 //
-// The track position of a song time t is S(t) = pixelsPerMs * factor * t. Everything drawn along the track (notes, beat
-// lines, tails, the guide shadow, the empty lane before the first note) is at lineX + S(t) - S(position). The clock, the
-// judging, the synth, the metronome and the ranking never see any of this: they run in real time.
+// The track position of a song time t is S(t), the integral of the scale up to t. Everything drawn along the track
+// (notes, numbers, beat lines, tails, the guide shadow) is at lineX + S(t) - S(position). The clock, the judging, the
+// synth, the metronome and the ranking never see any of this: they run in real time.
 
 import type { NoteEvent } from '../services/tabsApi';
 import { ZOOM_AUTO } from '../context/sessionSettings';
@@ -37,11 +39,27 @@ import {
 } from './practiceLanes';
 import { layoutBlockPx, segmentPitchPx } from './noteStyles';
 import { analyzeTechniques, follows, slideKindOf } from './techniques';
+import { layoutNumbers, type NumberItem, type NumberPlace, type NumberStyle } from './numberLayout';
 
 export { MIN_NOTE_SHRINK };
 
-/** The factor of the Auto spacing, everywhere. */
+/** The ceiling of the Auto spacing: the fastest the eye still follows. */
 export const AUTO_ZOOM = 0.5;
+/** The lowest Auto goes in the busiest stretches. */
+export const AUTO_MIN_ZOOM = 0.35;
+/** Time the scale takes to go down the whole range, starting before the busy stretch reaches the line. */
+export const SLOW_DOWN_MS = 2000;
+/** Time the scale takes to go back up the whole range: very slow, so the rhythm of the fast part is not lost. */
+export const SPEED_UP_MS = 12_000;
+/** Busy stretches closer than this stay slow in between. */
+export const HOLD_MS = 10_000;
+/** A stretch is busy when its notes come closer than this (a low percentile of the gaps around a moment). */
+export const DENSE_GAP_MS = 240;
+export const DENSITY_GAMMA = 0.6;
+export const DENSITY_WINDOW_MS = 2000;
+export const DENSITY_PERCENTILE = 0.25;
+export const MIN_GAPS_IN_WINDOW = 3;
+const GRID_MS = 100; // the Auto scale is a polyline through knots this far apart
 
 /** Milliseconds of music across the track (from the hit line to the right edge) at scale 1. */
 export const LOOKAHEAD_MS = 4000;
@@ -79,6 +97,8 @@ export interface ScaleMetrics {
   loopMs?: number;
   /** Where the lap starts when only a stretch repeats ("Só o trecho"): only the notes inside it meet across the turn. Undefined: the whole song. */
   loopStartMs?: number;
+  /** Distance between two strings, in px: with it the fret numbers are laid out apart (numberLayout.ts). */
+  stringSpacingPx?: number;
 }
 
 /** What the spacing had to do, over every pair of neighbours on a string: for a report and the tests. */
@@ -99,8 +119,16 @@ export interface FitStats {
 export interface ScaleMap {
   /** Whether the choice is Auto. */
   readonly auto: boolean;
-  /** The one scale of the song: AUTO_ZOOM in Auto, or the manual zoom. */
-  readonly factor: number;
+  /** The scale at a song time: the manual zoom, or what Auto does there (floor included). */
+  factorAt: (timeMs: number) => number;
+  /** The floor the numbers asked for in Auto on this screen (0 = none): where it is over AUTO_ZOOM, the track runs faster than the ceiling. */
+  readonly floorFactor: number;
+  /** Where the fret number of a note is drawn; undefined without a string spacing. */
+  numberOf: (note: NoteEvent) => NumberPlace | undefined;
+  /** How the numbers of each lane are sized; null without a string spacing. */
+  readonly numberStyle: NumberStyle | null;
+  /** Numbers that cover another one (only under a manual zoom too small for them). */
+  readonly numberConflicts: number;
   readonly pixelsPerMs: number;
   /** Track position, in px, of a song time. Distances along the track are differences of it. Never allocates. */
   xOf: (timeMs: number) => number;
@@ -230,19 +258,161 @@ const pairsOf = (pieces: readonly Piece[]): Pair[] => {
   return pairs;
 };
 
+/** The scale a typical gap asks for in Auto: AUTO_ZOOM until the notes come fast, then eased down to AUTO_MIN_ZOOM. */
+export const scaleForGap = (gapMs: number): number => {
+  if (!(gapMs > 0) || gapMs >= DENSE_GAP_MS) return AUTO_ZOOM;
+  return Math.max(AUTO_MIN_ZOOM, AUTO_ZOOM * Math.pow(gapMs / DENSE_GAP_MS, DENSITY_GAMMA));
+};
+
+/** The times of the attacks of every lane (a chord is one attack; a duo scrolls together). */
+const attackTimes = (lanes: readonly (readonly NoteEvent[])[]): number[] => {
+  const times: number[] = [];
+  for (const notes of lanes) for (const note of notes) if (!note.grace && !note.tie) times.push(note.timeMs);
+  times.sort((a, b) => a - b);
+  return times.filter((time, index) => index === 0 || time - times[index - 1] >= MIN_RHYTHM_GAP_MS);
+};
+
+export interface Curve {
+  times: Float64Array;
+  factors: Float64Array;
+}
+
+/** The Auto scale along the song, before any floor: never above AUTO_ZOOM, slow to come back up. */
+export const scaleCurve = (lanes: readonly (readonly NoteEvent[])[]): Curve => {
+  const attacks = attackTimes(lanes);
+  const count = attacks.length > 0 ? Math.ceil(attacks[attacks.length - 1] / GRID_MS) + 2 : 1;
+  const raw = new Float64Array(count).fill(AUTO_ZOOM);
+  let first = 0;
+  let last = 0;
+  const gaps: number[] = [];
+  for (let index = 0; index < count; index++) {
+    const time = index * GRID_MS;
+    while (first < attacks.length - 1 && attacks[first] < time - DENSITY_WINDOW_MS / 2) first++;
+    while (last < attacks.length - 1 && attacks[last] <= time + DENSITY_WINDOW_MS / 2) last++;
+    gaps.length = 0;
+    for (let each = first; each < last; each++) gaps.push(attacks[each + 1] - attacks[each]);
+    if (gaps.length < MIN_GAPS_IN_WINDOW) continue;
+    gaps.sort((a, b) => a - b);
+    raw[index] = scaleForGap(gaps[Math.floor(gaps.length * DENSITY_PERCENTILE)]);
+  }
+  // Hysteresis: between two busy stretches closer than HOLD_MS the track does not speed up at all
+  let previous = -1;
+  for (let index = 0; index < count; index++) {
+    if (raw[index] >= AUTO_ZOOM - 1e-9) continue;
+    if (previous >= 0 && index - previous > 1 && (index - previous) * GRID_MS <= HOLD_MS) {
+      const held = Math.min(raw[previous], raw[index]);
+      for (let between = previous + 1; between < index; between++) raw[between] = held;
+    }
+    previous = index;
+  }
+  const range = AUTO_ZOOM - AUTO_MIN_ZOOM;
+  const up = (range / SPEED_UP_MS) * GRID_MS;
+  const down = (range / SLOW_DOWN_MS) * GRID_MS;
+  for (let index = 1; index < count; index++) raw[index] = Math.min(raw[index], raw[index - 1] + up);
+  for (let index = count - 2; index >= 0; index--) raw[index] = Math.min(raw[index], raw[index + 1] + down);
+  return { times: Float64Array.from({ length: count }, (_, index) => index * GRID_MS), factors: raw };
+};
+
+/** The scale as a polyline through knots: the track position is its integral (exact, the scale being linear between knots). */
+const trackOf = ({ times, factors }: Curve, pixelsPerMs: number) => {
+  const count = times.length;
+  const area = new Float64Array(count);
+  for (let index = 1; index < count; index++) area[index] = area[index - 1] + ((factors[index - 1] + factors[index]) / 2) * (times[index] - times[index - 1]);
+  const knotBefore = (time: number): number => {
+    let low = 0;
+    let high = count - 1;
+    while (high - low > 1) {
+      const mid = (low + high) >> 1;
+      if (times[mid] <= time) low = mid;
+      else high = mid;
+    }
+    return low;
+  };
+  const factorAt = (timeMs: number): number => {
+    if (count === 1 || timeMs <= times[0]) return factors[0];
+    if (timeMs >= times[count - 1]) return factors[count - 1];
+    const k = knotBefore(timeMs);
+    return factors[k] + (factors[k + 1] - factors[k]) * ((timeMs - times[k]) / (times[k + 1] - times[k]));
+  };
+  // Before the first knot and after the last the scale is that knot's, so the lead-in is linear
+  const xOf = (timeMs: number): number => {
+    if (count === 1 || timeMs <= times[0]) return pixelsPerMs * factors[0] * (timeMs - times[0]);
+    if (timeMs >= times[count - 1]) return pixelsPerMs * (area[count - 1] + factors[count - 1] * (timeMs - times[count - 1]));
+    const k = knotBefore(timeMs);
+    const dt = timeMs - times[k];
+    const slope = (factors[k + 1] - factors[k]) / (times[k + 1] - times[k]);
+    return pixelsPerMs * (area[k] + factors[k] * dt + 0.5 * slope * dt * dt);
+  };
+  return { factorAt, xOf };
+};
+
+/** The label of a note's fret as the game writes it. */
+const fretLabel = (note: NoteEvent): string => (note.dead ? 'x' : note.ghost ? `(${note.fret})` : `${note.fret}`);
+
+/** What the number layout needs from a lane, in time order. */
+export const numberItems = (notes: readonly NoteEvent[]): { items: NumberItem[]; notes: NoteEvent[] } => {
+  const sorted = [...notes].sort((a, b) => a.timeMs - b.timeMs || a.string - b.string);
+  const lastOn = new Map<number, number>();
+  const items = sorted.map((note) => {
+    const before = lastOn.get(note.string);
+    // An ornament, or a second note at the very same moment of a string, never asks for room of its own
+    const optional = !!note.grace || (before !== undefined && note.timeMs - before < MIN_RHYTHM_GAP_MS);
+    if (!optional) lastOn.set(note.string, note.timeMs);
+    return { timeMs: note.timeMs, string: note.string, chars: fretLabel(note).length, optional };
+  });
+  return { items, notes: sorted };
+};
+
+/** The least floor (a factor) at which every number of every lane has its own place; 0 when none is needed. */
+const numberFloor = (curve: Curve, lanes: readonly { items: NumberItem[] }[], style: NumberStyle, metrics: ScaleMetrics): number => {
+  const fits = (floor: number): boolean => {
+    const floored = floor > 0 ? { times: curve.times, factors: curve.factors.map((factor) => Math.max(factor, floor)) } : curve;
+    const { xOf } = trackOf(floored, metrics.pixelsPerMs);
+    return lanes.every(({ items }) => layoutNumbers(items, xOf, style, metrics.loopMs, metrics.loopStartMs).conflicts === 0);
+  };
+  if (fits(0)) return 0;
+  let low = 0;
+  let high = AUTO_ZOOM;
+  while (!fits(high) && high < 64) {
+    low = high;
+    high *= 2;
+  }
+  for (let step = 0; step < 12; step++) {
+    const middle = (low + high) / 2;
+    if (fits(middle)) high = middle;
+    else low = middle;
+  }
+  return high;
+};
+
 /**
- * The scale map of a song. `zoom` is the player's choice: ZOOM_AUTO is AUTO_ZOOM, a number is that scale. `lanes` are
- * the notes of every player. The scale never rises to keep notes apart: a note that does not fit as the tab draws it
- * gives up room in this order, one pair of neighbours at a time (the least that makes the pair fit): it loses the tail
- * of a sustained note, shrinks down to MIN_NOTE_SHRINK of its height (never below the readable floor, `minHeightPx`),
- * then becomes a compact glyph. A pair that still does not fit touches.
+ * The scale map of a song. `zoom` is the player's choice: ZOOM_AUTO follows the song (see the header), a number is that
+ * scale. `lanes` are the notes of every player. A note body that does not fit as the tab draws it gives up room in this
+ * order, one pair of neighbours at a time (the least that makes the pair fit): it loses the tail of a sustained note,
+ * shrinks down to MIN_NOTE_SHRINK of its height (never below the readable floor, `minHeightPx`), then becomes a compact
+ * glyph. A pair that still does not fit touches. The fret numbers are laid out apart on top of that.
  */
 export const buildScaleMap = (lanes: readonly (readonly NoteEvent[])[], zoom: number, metrics: ScaleMetrics, linkedTouch: boolean = true): ScaleMap => {
   const auto = zoom === ZOOM_AUTO;
-  const factor = auto ? AUTO_ZOOM : zoom;
   const { pixelsPerMs } = metrics;
-  const scale = pixelsPerMs * factor;
-  const xOf = (timeMs: number): number => scale * timeMs;
+  const numberStyle: NumberStyle | null = metrics.stringSpacingPx && metrics.noteWidthPx > 0
+    ? { fullFont: metrics.noteWidthPx / 2, stringSpacing: metrics.stringSpacingPx }
+    : null;
+  const numberLanes = numberStyle ? lanes.map(numberItems) : [];
+  let knots: Curve = auto ? scaleCurve(lanes) : { times: new Float64Array([0]), factors: new Float64Array([zoom]) };
+  const floorFactor = auto && numberStyle && pixelsPerMs > 0 ? numberFloor(knots, numberLanes, numberStyle, metrics) : 0;
+  if (floorFactor > 0) knots = { times: knots.times, factors: knots.factors.map((factor) => Math.max(factor, floorFactor)) };
+  const { xOf, factorAt } = trackOf(knots, pixelsPerMs);
+
+  const places = new Map<NoteEvent, NumberPlace>();
+  let numberConflicts = 0;
+  if (numberStyle) {
+    for (const lane of numberLanes) {
+      const layout = layoutNumbers(lane.items, xOf, numberStyle, metrics.loopMs, metrics.loopStartMs);
+      numberConflicts += layout.conflicts;
+      lane.notes.forEach((note, index) => places.set(note, layout.places[index]));
+    }
+  }
 
   const stats: FitStats = { pairs: 0, natural: 0, trimmed: 0, shrunk: 0, compact: 0, touching: 0 };
   const fits = new Map<NoteEvent, NoteFit>();
@@ -314,7 +484,11 @@ export const buildScaleMap = (lanes: readonly (readonly NoteEvent[])[], zoom: nu
   const fitOf = (note: NoteEvent): NoteFit => fits.get(note) ?? NATURAL_FIT;
   return {
     auto,
-    factor,
+    factorAt,
+    floorFactor,
+    numberOf: (note) => places.get(note),
+    numberStyle,
+    numberConflicts,
     pixelsPerMs,
     xOf,
     shrinkOf: (note) => fits.get(note)?.shrink ?? 1,
@@ -351,6 +525,6 @@ export const worstOverlap = (lane: readonly NoteEvent[], map: ScaleMap, metrics:
   return Number.isFinite(clearance) ? Math.max(0, -clearance) : 0;
 };
 
-/** The label of a spacing choice. Auto says its real factor: "Auto ×0,5". */
-export const formatZoomLabel = (setting: number): string =>
-  setting === ZOOM_AUTO ? `Auto ×${AUTO_ZOOM.toLocaleString('pt-BR')}` : setting.toLocaleString('pt-BR') + '×';
+/** The label of a spacing choice. Auto says the real factor under the line, to the nearest 0,05: "Auto ×0,5". */
+export const formatZoomLabel = (setting: number, factor: number = AUTO_ZOOM): string =>
+  setting === ZOOM_AUTO ? `Auto ×${(Math.round(factor * 20) / 20).toLocaleString('pt-BR')}` : setting.toLocaleString('pt-BR') + '×';

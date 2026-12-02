@@ -27,7 +27,7 @@ import {
 import { BrandMark } from './BrandMark';
 import { GameScaleControls, ScaleToast, type ScaleToastData } from './GameScaleControls';
 import { formatScale } from './gameScaleKit';
-import { basePixelsPerMs, buildScaleMap, formatZoomLabel } from './noteSpacing';
+import { basePixelsPerMs, buildScaleMap, formatZoomLabel, type ScaleMap } from './noteSpacing';
 import { analyzeTechniques, type PalmMuteRun, type TechniqueLink } from './techniques';
 import { AudioRouteBadge } from './AudioRouting';
 import { GameMoreSheet } from './GameMoreSheet';
@@ -70,7 +70,7 @@ import { computeGuide, createGuideFrame, drawGuide, type GuideDrawExtras, type G
 import { GameEffects, type EffectArea } from './gameEffects';
 import { createBlockDraw, drawAloneSlide, drawPalmMuteBracket, trailFor, type BlockDraw, type NoteState } from './noteStyles';
 import { clearPlayed, createSynthLane, dueNotes, unmarkAfter, unmarkPlayed } from './synthSchedule';
-import { beginLane, beginLaneFrame, createLaneDrawEnv, drawBlockInLane, drawNoteInLane, type LaneTechniques } from './laneDraw';
+import { beginLane, beginLaneFrame, createLaneDrawEnv, drawBlockInLane, drawNoteInLane, drawNumberInLane, type LaneTechniques } from './laneDraw';
 import { useModals } from '../context/ModalsContext';
 import type { NoteEvent } from '../services/tabsApi';
 import type { DetectedPitch, PlayerSlot } from '../services/audioEngine';
@@ -294,6 +294,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const countTotalMs = session?.leadInMs ?? COUNT_IN_MS;
   const [clockView, setClockView] = useState<ClockView>(() => clockViewOf(initialPositionMs, startSettings.speed, countTotalMs));
   const clockViewRef = useRef(clockView);
+  const autoMapRef = useRef<ScaleMap | null>(null); // the scale in force, read by the clock to say what Auto does under the line
   // Every move of the song clock goes through here: the clock, the seek bar and the count's fade follow it at once
   // (written on their elements, outside React), and React hears of it only when a shown value changes
   const commitClock = (positionMs: number, rate: number = speed) => {
@@ -306,7 +307,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     }
     const overlay = countInOverlayRef.current;
     if (overlay) overlay.style.opacity = String(countInOpacity(countInRemainingMs(positionMs, rate), countTotalMs));
-    const view = clockViewOf(positionMs, rate, countTotalMs);
+    const view = clockViewOf(positionMs, rate, countTotalMs, autoMapRef.current?.auto ? autoMapRef.current.factorAt(positionMs) : undefined);
     if (sameClockView(view, clockViewRef.current)) return;
     clockViewRef.current = view;
     setClockView(view);
@@ -515,13 +516,20 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const fontFloorPx = FRET_FONT_FLOOR_REM * rootPx;
   const loopMs = isTraining ? lapLengthMs(loopRange, durationMs) : undefined;
   const loopFrom = loopRange?.startMs;
+  // The closest strings of the lanes: the numbers are laid out for the tightest one
+  const stringSpacingPx = laneGeometry ? laneGeometry.spacings.reduce((tightest, spacing) => Math.min(tightest, spacing), Infinity) : undefined;
   const scaleMap = useMemo(
-    () => buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs, loopStartMs: loopFrom }, showTechniques),
-    [laneNotes, zoom, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, loopFrom, showTechniques]
+    () => buildScaleMap(laneNotes, zoom, { noteWidthPx, pixelsPerMs: baseScale, minHeightPx, fontFloorPx, loopMs, loopStartMs: loopFrom, stringSpacingPx }, showTechniques),
+    [laneNotes, zoom, noteWidthPx, baseScale, minHeightPx, fontFloorPx, loopMs, loopFrom, stringSpacingPx, showTechniques]
   );
+  const refreshClock = useEffectEvent(() => commitClock(positionRef.current));
+  useEffect(() => {
+    autoMapRef.current = scaleMap;
+    refreshClock(); // what the Zoom card shows follows the new map even while paused
+  }, [scaleMap]);
   const changeZoom = (value: number) => {
     setZoom(value);
-    announceScale(`Espaçamento ${formatZoomLabel(value)}`);
+    announceScale(`Espaçamento ${formatZoomLabel(value, clockView.autoFactor)}`);
   };
 
   const laneGraphics = useMemo(
@@ -538,7 +546,9 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     const inBlock = new Uint8Array(graphics.length);
     const draws: BlockDraw[] = [];
     analysis.blocks.forEach((block, blockNumber) => {
-      draws.push(createBlockDraw(block.indexes.map((index) => graphics[index]), block.links));
+      const draw = createBlockDraw(block.indexes.map((index) => graphics[index]), block.links);
+      draw.pitchPx = 0; // each segment at the time of its note, where the number layer writes its fret
+      draws.push(draw);
       blockAt[block.indexes[0]] = blockNumber;
       for (const index of block.indexes) inBlock[index] = 1;
     });
@@ -900,6 +910,18 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       }
     }
 
+    // The count before a run starts with an empty lane. More music than the count lasts fits across the track, so the
+    // notes are uncovered from the right edge to the hit line while the count runs
+    const leadMs = session?.leadInMs ?? COUNT_IN_MS;
+    const covered = !online && lap === 1 && shownPosition < 0 ? Math.min(1, -shownPosition / speed / leadMs) : 0;
+    ctx.save();
+    if (covered > 0) {
+      const edge = lineX - noteWidthPx + (width - lineX + noteWidthPx) * covered;
+      ctx.beginPath();
+      ctx.rect(edge, 0, Math.max(0, width - edge), scene.height);
+      ctx.clip();
+    }
+
     // 3. Draw the notes, lane by lane (judgeNotes has already decided their state this frame)
     for (let laneIndex = 0; laneIndex < lanes.length; laneIndex++) {
       const layout = layouts[laneIndex];
@@ -964,12 +986,13 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
 
         const state = noteStates.get(note.id) || 'pending';
 
-        drawNoteInLane(laneEnv, graphic, noteX, noteY, state);
+        const place = scaleMap.numberOf(note);
+        drawNoteInLane(laneEnv, graphic, noteX, noteY, state, place);
         if (isTraining) {
           // The laps join up: the next one comes in behind this one, and the last one scrolls away ahead of it
-          drawNoteInLane(laneEnv, graphic, noteX + lapShift, noteY, 'pending');
+          drawNoteInLane(laneEnv, graphic, noteX + lapShift, noteY, 'pending', place);
           const previous = previousStates?.get(note.id);
-          if (previous) drawNoteInLane(laneEnv, graphic, noteX - lapShift, noteY, previous);
+          if (previous) drawNoteInLane(laneEnv, graphic, noteX - lapShift, noteY, previous, place);
         }
       }
 
@@ -1030,6 +1053,37 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       ctx.restore();
     }
     gameEffects.drawOver(ctx, now, effectSettings);
+
+    // 6. The fret numbers, on top of everything, so nothing can cover one (numberLayout.ts keeps them apart from each
+    // other). Every stem first, then every number; from the far notes to the near ones
+    const style = scaleMap.numberStyle;
+    if (style) {
+      const lapShift = isTraining ? scaleMap.xOf(loopEndMs) - scaleMap.xOf(loopStartMs) : 0;
+      for (let pass = 0; pass < 2; pass++) {
+        const stem = pass === 0;
+        for (let laneIndex = 0; laneIndex < lanes.length; laneIndex++) {
+          const layout = layouts[laneIndex];
+          const graphics = laneGraphics[laneIndex];
+          const noteStates = noteStatesRef.current[laneIndex];
+          const previousStates = previousLapStatesRef.current?.[laneIndex];
+          for (let graphicIndex = graphics.length - 1; graphicIndex >= 0; graphicIndex--) {
+            const graphic = graphics[graphicIndex];
+            const { note } = graphic;
+            if (loopRange && !inRange(loopRange, note.timeMs)) continue;
+            const place = scaleMap.numberOf(note);
+            if (!place) continue;
+            const noteX = lineX + scaleMap.xOf(note.timeMs) - trackBase;
+            const noteY = stringY(layout, note.string);
+            drawNumberInLane(laneEnv, graphic, place, style, noteX, noteY, noteStates.get(note.id) || 'pending', stem);
+            if (!isTraining) continue;
+            drawNumberInLane(laneEnv, graphic, place, style, noteX + lapShift, noteY, 'pending', stem);
+            const previous = previousStates?.get(note.id);
+            if (previous) drawNumberInLane(laneEnv, graphic, place, style, noteX - lapShift, noteY, previous, stem);
+          }
+        }
+      }
+    }
+    ctx.restore();
   });
 
   const renderFrame = useEffectEvent((now: number) => {
@@ -1554,7 +1608,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
               <Repeat size={16} aria-hidden="true" /><span>Modo treino</span>{isTraining && <span className="font-mono">· volta {endlessLap}</span>}
             </button>
           )}
-          <GameScaleControls speed={speed} zoom={zoom} speedLocked={isOnline || ranked.isOn} lockedHint={lockedHint} lockedHelpId={lockedHelp}
+          <GameScaleControls speed={speed} zoom={zoom} autoZoom={clockView.autoFactor} speedLocked={isOnline || ranked.isOn} lockedHint={lockedHint} lockedHelpId={lockedHelp}
             onSpeedChange={(value) => { changeSpeed(value); announceScale(`Velocidade ${formatScale(value)}`); }}
             onZoomChange={changeZoom} />
           <ToolButton label="Aparência" title={`Aparência rápida (${SHORTCUT_KEYS.appearance})`} icon={<Palette size={16} />} shortcut="appearance" hideLabelBelow="sm"
@@ -1600,7 +1654,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         )}
       </footer>
       {appearanceLayer === 'quick' && (
-        <QuickAppearancePanel onClose={closeAppearance} onOpenAll={() => setAppearanceLayer('full')} zoom={zoom} paused={!isOnline}
+        <QuickAppearancePanel onClose={closeAppearance} onOpenAll={() => setAppearanceLayer('full')} zoom={zoom} autoZoom={clockView.autoFactor} paused={!isOnline}
           onZoomChange={changeZoom} />
       )}
       {appearanceLayer === 'full' && (

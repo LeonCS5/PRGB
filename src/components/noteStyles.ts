@@ -141,7 +141,8 @@ export const drawNoteGraphic = (
   noteY: number,
   state: NoteState,
   noteHeight: number,
-  trail: TrailSpec | null
+  trail: TrailSpec | null,
+  hideNumber: boolean = false
 ): void => {
   const { note, path, fret, subtitle, fretX, subtitleX, fretFont, subtitleFont } = graphic;
   const colors = noteColors(kit, note.string, state);
@@ -208,7 +209,7 @@ export const drawNoteGraphic = (
   ctx.font = fretFont;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(fret, fretX, 0);
+  if (!hideNumber) ctx.fillText(fret, fretX, 0);
 
   ctx.fillStyle = colors.text;
   ctx.font = subtitleFont;
@@ -339,7 +340,7 @@ export const layoutBlockPx = (xs: ArrayLike<number>, count: number, h: number, l
   return px[count - 1] + Math.max(lastTailPx, h * BLOCK_MIN_TAIL_RATIO);
 };
 
-export const drawTechniqueBlock = (ctx: Ctx2D, kit: NoteKit, block: BlockDraw, y: number, labelPx: number): void => {
+export const drawTechniqueBlock = (ctx: Ctx2D, kit: NoteKit, block: BlockDraw, y: number, labelPx: number, hideNumbers: boolean = false): void => {
   const { graphics, links, xs, states, px, string } = block;
   const count = graphics.length;
   const h = block.height;
@@ -409,7 +410,7 @@ export const drawTechniqueBlock = (ctx: Ctx2D, kit: NoteKit, block: BlockDraw, y
     ctx.globalAlpha = states[index] === 'miss' ? 0.35 : 1;
     ctx.fillStyle = colors.text;
     ctx.font = graphic.fretFont;
-    ctx.fillText(graphic.fret, px[index], y);
+    if (!hideNumbers) ctx.fillText(graphic.fret, px[index], y);
     if (graphic.note.vibrato) {
       const end = index === count - 1 ? right : px[index + 1] - h / 2;
       ctx.strokeStyle = colors.fill;
@@ -421,6 +422,7 @@ export const drawTechniqueBlock = (ctx: Ctx2D, kit: NoteKit, block: BlockDraw, y
 
   // On each division: the arrow of the direction (a slash for a slide) and the tag of the link
   ctx.lineCap = 'round';
+  let badgeEnd = -Infinity;
   for (let index = 1; index < count; index++) {
     const link = links[index - 1];
     const x = px[index] - h / 2;
@@ -440,7 +442,11 @@ export const drawTechniqueBlock = (ctx: Ctx2D, kit: NoteKit, block: BlockDraw, y
       ctx.lineTo(x + arm, y + lean * arm * 0.5);
     }
     ctx.stroke();
-    drawBadge(ctx, linkBadge(link), x, top, h, labelPx, kit.ink, colors.fill);
+    // Where the segments sit at the time of their notes and come very close, a tag that would pile on the one before is left out
+    if (!hideNumbers || x - badgeEnd >= labelPx * 0.2) {
+      drawBadge(ctx, linkBadge(link), x, top, h, labelPx, kit.ink, colors.fill);
+      badgeEnd = x + labelPx * 1.2;
+    }
   }
   ctx.restore();
 };

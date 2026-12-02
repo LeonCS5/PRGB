@@ -6,7 +6,12 @@ import { loadSong } from '../services/songs';
 import { getDemoSong } from '../services/demoSong';
 import type { NoteEvent } from '../services/tabsApi';
 import {
+  AUTO_MIN_ZOOM,
   AUTO_ZOOM,
+  HOLD_MS,
+  SPEED_UP_MS,
+  numberItems,
+  scaleCurve,
   LOOKAHEAD_MS,
   MIN_GAP_FRACTION,
   MIN_NOTE_SHRINK,
@@ -19,6 +24,7 @@ import {
 } from './noteSpacing';
 import { SHRINK_TOP, buildNoteGraphics, fitOfLevel, hitLineX, layoutLanes, lowestShrink, noteHeightFor } from './practiceLanes';
 import { createBlockDraw, layoutBlockPx } from './noteStyles';
+import { boxesTouch, numberBox, type NumberBox } from './numberLayout';
 import { analyzeTechniques } from './techniques';
 import { installPath2D } from './testCanvas';
 
@@ -49,7 +55,7 @@ const MIN_HEIGHT_PX = 1.9 * 16; // NOTE_READABLE_REM at the default root
 const FONT_FLOOR_PX = 14; // FRET_FONT_FLOOR_REM at the default root
 const screenMetrics = (width: number, height: number, size = 1): ScaleMetrics => {
   const [layout] = layoutLanes(height, [6]);
-  return { noteWidthPx: noteHeightFor(layout, size), pixelsPerMs: basePixelsPerMs(width, hitLineX(width)), minHeightPx: MIN_HEIGHT_PX, fontFloorPx: FONT_FLOOR_PX };
+  return { noteWidthPx: noteHeightFor(layout, size), pixelsPerMs: basePixelsPerMs(width, hitLineX(width)), minHeightPx: MIN_HEIGHT_PX, fontFloorPx: FONT_FLOOR_PX, stringSpacingPx: layout.stringSpacing };
 };
 
 // The screens (canvas width x height, as the game lays them out) and the note sizes of the property tests
@@ -109,52 +115,120 @@ describe('basePixelsPerMs', () => {
   });
 });
 
-describe('the one scale of a song', () => {
-  const songs = [run(60, 60), run(500, 40), run(4000, 12), [...run(500, 20), ...run(90, 30, 3, 12_000)]];
+/** How many pairs of fret numbers cover each other, from the same boxes the drawing uses (grace ornaments aside). */
+const coveredNumbers = (notes: NoteEvent[], map: ReturnType<typeof buildScaleMap>): number => {
+  const style = map.numberStyle!;
+  const sorted = numberItems(notes);
+  const boxes: NumberBox[] = [];
+  sorted.notes.forEach((each, index) => {
+    if (!sorted.items[index].optional) boxes.push(numberBox(sorted.items[index], map.numberOf(each)!, map.xOf(each.timeMs), style));
+  });
+  boxes.sort((a, b) => a.left - b.left);
+  let covered = 0;
+  for (let index = 0; index < boxes.length; index++) {
+    for (let other = index + 1; other < boxes.length && boxes[other].left <= boxes[index].right + 1; other++) {
+      if (boxesTouch(boxes[index], boxes[other])) covered++;
+    }
+  }
+  return covered;
+};
 
-  it('is 0,5x in Auto, whatever the pace, the screen and the note size', () => {
+// A fast part followed by a long slow one: sixteenths at 100 ms, then quarters
+const fastThenSlow = (): NoteEvent[] => [...run(500, 16, 2, 0), ...run(100, 60, 3, 8000), ...run(500, 60, 2, 14_000)];
+
+describe('the Auto scale along a song', () => {
+  const curve = scaleCurve([fastThenSlow()]);
+  const at = (time: number) => curve.factors[Math.round(time / 100)];
+
+  it('is never above 0,5x and never under its floor', () => {
     expect(AUTO_ZOOM).toBe(0.5);
-    for (const notes of songs) {
-      for (const [width, height] of WIDTHS) {
-        for (const size of SIZES) {
-          const metrics = screenMetrics(width, height, size);
-          const map = buildScaleMap([notes], ZOOM_AUTO, metrics);
-          expect(map.factor).toBe(0.5);
-          for (const time of [-5000, 0, 1234, 20_000]) expect(map.xOf(time)).toBeCloseTo(0.5 * metrics.pixelsPerMs * time, 6);
-        }
-      }
+    expect(AUTO_MIN_ZOOM).toBe(0.35);
+    for (const factor of curve.factors) {
+      expect(factor).toBeLessThanOrEqual(AUTO_ZOOM + 1e-9);
+      expect(factor).toBeGreaterThanOrEqual(AUTO_MIN_ZOOM - 1e-9);
     }
   });
 
-  it('is exactly the manual zoom the player chose, with nothing raising it', () => {
+  it('slows down before the fast part reaches the line, and comes back up very slowly', () => {
+    expect(at(3000)).toBe(AUTO_ZOOM);
+    expect(at(7500)).toBeLessThan(AUTO_ZOOM);
+    expect(at(11_000)).toBeLessThan(0.4);
+    // After the fast part (ends at 14 s) the way back takes at least SPEED_UP_MS for the whole range
+    const slope = (AUTO_ZOOM - AUTO_MIN_ZOOM) / SPEED_UP_MS;
+    for (let index = 1; index < curve.factors.length; index++) expect(curve.factors[index] - curve.factors[index - 1]).toBeLessThanOrEqual(slope * 100 + 1e-9);
+    expect(at(18_000)).toBeLessThan(AUTO_ZOOM - 0.03);
+    expect(at(40_000)).toBeCloseTo(AUTO_ZOOM, 9);
+  });
+
+  it('does not speed up between two fast parts that are close', () => {
+    const twice = [...run(100, 40, 3, 4000), ...run(500, 8, 2, 8400), ...run(100, 40, 3, 4000 + HOLD_MS), ...run(500, 20, 2, 20_000)];
+    const held = scaleCurve([twice]);
+    const during = held.factors.slice(Math.round(6000 / 100), Math.round(15_000 / 100));
+    const lowest = Math.min(...during);
+    expect(Math.max(...during) - lowest).toBeLessThan(0.02);
+    expect(lowest).toBeLessThan(0.4);
+  });
+
+  it('is the manual zoom, exactly, when the player chooses one', () => {
     for (const zoom of ZOOM_OPTIONS.filter((value) => value !== ZOOM_AUTO)) {
-      const map = buildScaleMap([run(41, 60)], zoom, LAPTOP);
-      expect(map.factor).toBe(zoom);
-      expect(map.xOf(1000)).toBeCloseTo(zoom * LAPTOP.pixelsPerMs * 1000, 6);
+      const map = buildScaleMap([run(41, 60)], zoom, screenMetrics(1366, 430));
+      expect(map.factorAt(1234)).toBe(zoom);
+      expect(map.floorFactor).toBe(0);
+      expect(map.xOf(1000) - map.xOf(0)).toBeCloseTo(zoom * screenMetrics(1366, 430).pixelsPerMs * 1000, 6);
     }
   });
 
-  it('draws Auto as a manual 0,5x', () => {
-    for (const notes of songs) {
-      const auto = buildScaleMap([notes], ZOOM_AUTO, LAPTOP);
-      const half = buildScaleMap([notes], 0.5, LAPTOP);
-      expect(auto.stats).toEqual(half.stats);
-      for (const each of notes) expect(auto.levelOf(each)).toBe(half.levelOf(each));
-    }
+  it('keeps a floor only where the numbers would not fit, constant along the song', () => {
+    const wide = buildScaleMap([fastThenSlow()], ZOOM_AUTO, screenMetrics(1366, 430));
+    expect(wide.floorFactor).toBeLessThanOrEqual(AUTO_ZOOM); // nothing over the ceiling on a laptop
+    const trill = run(60, 80);
+    const phone = buildScaleMap([trill], ZOOM_AUTO, screenMetrics(360, 290));
+    expect(phone.floorFactor).toBeGreaterThan(AUTO_ZOOM);
+    for (const time of [0, 1000, 3000, 4500]) expect(phone.factorAt(time)).toBeCloseTo(phone.floorFactor, 9);
+    expect(coveredNumbers(trill, phone)).toBe(0);
   });
 
-  it('says its real value on the label', () => {
+  it('says the real value on the label', () => {
     expect(formatZoomLabel(ZOOM_AUTO)).toBe('Auto ×0,5');
+    expect(formatZoomLabel(ZOOM_AUTO, 0.37)).toBe('Auto ×0,35');
     expect(formatZoomLabel(0.25)).toBe('0,25×');
-    expect(formatZoomLabel(1)).toBe('1×');
   });
 
   it('never touches the notes or their times: the clock, the judging and the ranking run in real time', () => {
-    const notes = songs[3];
+    const notes = fastThenSlow();
     const before = JSON.stringify(notes);
-    buildScaleMap([notes], ZOOM_AUTO, LAPTOP);
-    buildScaleMap([notes], 0.1, LAPTOP);
+    buildScaleMap([notes], ZOOM_AUTO, screenMetrics(360, 290));
     expect(JSON.stringify(notes)).toBe(before);
+  });
+});
+
+describe('the fret numbers', () => {
+  it('stay full size on the string where there is room', () => {
+    const even = run(900, 12);
+    const map = buildScaleMap([even], ZOOM_AUTO, screenMetrics(1366, 430));
+    expect(even.every((each) => map.numberOf(each)!.level === 0 && !map.numberOf(each)!.chip)).toBe(true);
+  });
+
+  it('become chips above and below the string where the notes are tight, and never cover each other', () => {
+    const fast = run(100, 40, 3);
+    const map = buildScaleMap([fast], ZOOM_AUTO, screenMetrics(1366, 430));
+    const levels = new Set(fast.map((each) => map.numberOf(each)!.level));
+    expect(levels.size).toBeGreaterThan(1);
+    expect(coveredNumbers(fast, map)).toBe(0);
+    expect(map.numberConflicts).toBe(0);
+  });
+
+  it('keep clear of the numbers of the neighbouring strings too', () => {
+    const chords = Array.from({ length: 40 }, (_, index) => [1, 2, 3, 4].map((string) => note(index * 90, string, { fret: 12 }))).flat();
+    for (const [width, height] of [WIDTHS[0], WIDTHS[3]]) {
+      const map = buildScaleMap([chords], ZOOM_AUTO, screenMetrics(width, height, 1.5));
+      expect(coveredNumbers(chords, map)).toBe(0);
+    }
+  });
+
+  it('may cover each other under a manual zoom too small for them, which is the player\'s choice', () => {
+    const map = buildScaleMap([run(100, 40)], 0.1, screenMetrics(1366, 430));
+    expect(map.numberConflicts).toBeGreaterThan(0);
   });
 });
 
@@ -178,11 +252,11 @@ describe('what a note gives up where there is no room', () => {
     expect(drawnClearance(held, map, metrics)).toBeGreaterThanOrEqual(MIN_GAP_FRACTION - CLEAR_EPSILON);
   });
 
-  it('shrinks to the floor and becomes a glyph, and then the notes touch: the track never speeds up for them', () => {
+  it('shrinks to the floor and becomes a glyph, and then the bodies touch: the track does not speed up for them', () => {
     const fast = run(60, 60);
-    const metrics = screenMetrics(1366, 430);
+    const metrics: ScaleMetrics = { ...screenMetrics(1366, 430), stringSpacingPx: undefined };
     const map = buildScaleMap([fast], ZOOM_AUTO, metrics);
-    expect(map.factor).toBe(AUTO_ZOOM);
+    expect(map.factorAt(0)).toBeLessThanOrEqual(AUTO_ZOOM);
     expect(map.stats.touching).toBeGreaterThan(0);
     const floor = lowestShrink(metrics.noteWidthPx, metrics.minHeightPx ?? 0);
     for (const each of fast) expect(map.shrinkOf(each)).toBeCloseTo(floor, 9);
@@ -257,38 +331,39 @@ describe('the bundled catalog', () => {
     });
   };
 
-  it('property: on every screen and note size, Auto is never above 0,5x, nothing breaks, and no note is drawn under the floor', () => {
+  it('property: no fret number covers another, on any screen or note size; Auto is never above 0,5x except for the numbers floor; nothing breaks', () => {
     const pieces = unique();
     expect(pieces.length).toBeGreaterThan(500);
     const offenders: string[] = [];
+    const floored = new Map<string, number>(); // screen -> highest floor asked
     for (const [width, height] of WIDTHS) {
       for (const size of SIZES) {
         const metrics = screenMetrics(width, height, size);
-        const base = basePixelsPerMs(width, hitLineX(width));
         const floor = Math.max(MIN_NOTE_SHRINK, lowestShrink(metrics.noteWidthPx, metrics.minHeightPx ?? 0));
-        for (const { name, notes } of pieces) {
+        for (const { name, notes, duration } of pieces) {
           const map = buildScaleMap([notes], ZOOM_AUTO, metrics);
           const label = `${width}px x${size} ${name}`;
-          // What the eye sees: px per ms of music over the base scale of the screen
-          const seen = (map.xOf(1000) - map.xOf(0)) / 1000 / base;
-          if (!(seen <= AUTO_ZOOM + 1e-9) || map.factor !== AUTO_ZOOM) offenders.push(`${label}: ${seen}`);
-          const graphics = buildNoteGraphics(notes, metrics.noteWidthPx, 'classic', map.noteScale, 1, metrics.minHeightPx ?? 0, FONT_FLOOR_PX, true);
-          for (const graphic of graphics) {
-            if (!(graphic.height >= metrics.noteWidthPx * floor - 1e-6) || !Number.isFinite(graphic.width) || !Number.isFinite(map.xOf(graphic.note.timeMs))) {
-              offenders.push(`${label}: note ${graphic.note.id} height ${graphic.height}`);
-              break;
-            }
+          if (map.numberConflicts > 0 || coveredNumbers(notes, map) > 0) offenders.push(`${label}: numbers covered`);
+          const ceiling = Math.max(AUTO_ZOOM, map.floorFactor);
+          for (let time = 0; time <= duration; time += 1000) {
+            const factor = map.factorAt(time);
+            if (!(factor <= ceiling + 1e-9 && factor >= AUTO_MIN_ZOOM - 1e-9)) offenders.push(`${label}: factor ${factor}`);
           }
+          if (map.floorFactor > AUTO_ZOOM) floored.set(`${width}`, Math.max(floored.get(`${width}`) ?? 0, map.floorFactor));
+          if (notes.some((each) => map.shrinkOf(each) * metrics.noteWidthPx < metrics.noteWidthPx * floor - 1e-6 || !Number.isFinite(map.xOf(each.timeMs)))) offenders.push(`${label}: under the floor`);
         }
       }
     }
     expect(offenders.slice(0, 10)).toEqual([]);
+    // The concession is for narrow screens only: from a laptop up, Auto never goes over its ceiling
+    expect([...floored.keys()].filter((width) => Number(width) >= 1366)).toEqual([]);
+    expect(Math.max(0, ...floored.values())).toBeLessThan(2);
   });
 
   it('agrees with its own bookkeeping: the pairs it counts as touching are the ones the drawing shows without their air', () => {
     const disagreements: string[] = [];
     for (const [width, height] of [WIDTHS[0], WIDTHS[3], WIDTHS[6]]) {
-      const metrics = screenMetrics(width, height);
+      const metrics: ScaleMetrics = { ...screenMetrics(width, height), stringSpacingPx: undefined };
       for (const { name, notes } of unique()) {
         const map = buildScaleMap([notes], ZOOM_AUTO, metrics);
         const clear = drawnClearance(notes, map, metrics) >= MIN_GAP_FRACTION - CLEAR_EPSILON;

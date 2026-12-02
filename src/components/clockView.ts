@@ -8,19 +8,21 @@ export interface ClockView {
   second: number; // whole seconds of the clock shown in the time label
   countSecondsLeft: number; // the number of the count in the middle of the lane
   countOpacity: number; // opacity of that number when React last rendered; the frames in between write it on the element
+  autoFactor: number; // the Auto scale under the line, to the nearest 0,05: the Zoom card shows it
 }
 
-export const clockViewOf = (positionMs: number, speed: number, countTotalMs: number): ClockView => ({
+export const clockViewOf = (positionMs: number, speed: number, countTotalMs: number, autoFactor: number = 0.5): ClockView => ({
   before: positionMs < 0,
   atStart: positionMs === 0,
   second: Math.floor(Math.max(0, positionMs) / 1000),
   countSecondsLeft: countInSecondsLeft(positionMs, speed),
-  countOpacity: countInOpacity(countInRemainingMs(positionMs, speed), countTotalMs)
+  countOpacity: countInOpacity(countInRemainingMs(positionMs, speed), countTotalMs),
+  autoFactor: Math.round(autoFactor * 20) / 20
 });
 
 // The opacity is not compared: it changes every frame and is written on the element, not rendered
 export const sameClockView = (a: ClockView, b: ClockView): boolean =>
-  a.before === b.before && a.atStart === b.atStart && a.second === b.second && a.countSecondsLeft === b.countSecondsLeft;
+  a.before === b.before && a.atStart === b.atStart && a.second === b.second && a.countSecondsLeft === b.countSecondsLeft && a.autoFactor === b.autoFactor;
 
 /** m:ss of a time in ms (what the time labels show). */
 export const formatClock = (ms: number): string => {
