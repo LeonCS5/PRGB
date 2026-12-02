@@ -11,6 +11,7 @@ export interface SessionSettings {
   training: boolean;
   wait: boolean; // "Esperar a nota": the song holds on each note until it is played
   zoom: number; // visual only: how far apart the notes are drawn, never the scoring. ZOOM_AUTO lets the game pick per song
+  portraitOk?: boolean; // "Tocar assim mesmo" on the notice that asks to turn the phone
 }
 
 // The zoom that is not a number of times: the game measures the song and spaces the notes so they do not overlap

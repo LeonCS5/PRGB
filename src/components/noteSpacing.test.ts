@@ -13,6 +13,7 @@ import {
   numberItems,
   scaleCurve,
   LOOKAHEAD_MS,
+  PHONE_LAND_MIN_PIXELS_PER_MS,
   MIN_GAP_FRACTION,
   MIN_NOTE_SHRINK,
   basePixelsPerMs,
@@ -433,5 +434,47 @@ describe('the bundled catalog', () => {
     }
     expect(fitOfLevel(SHRINK_TOP, 0.4).reduced).toBe(false);
     expect(fitOfLevel(SHRINK_TOP - 1e-6, 0.4).reduced).toBe(true);
+  });
+});
+
+describe('a phone on its side', () => {
+  // The canvases of 844x390, 740x360 and 667x375 windows with the one line header and footer
+  const phones: Array<[number, number]> = [[844, 282], [740, 252], [667, 267]];
+  const sixteenths = run(214, 64);
+  const eighths = run(430, 64);
+  const raisedOn = (metrics: ScaleMetrics): ScaleMetrics => ({ ...metrics, autoMinPixelsPerMs: PHONE_LAND_MIN_PIXELS_PER_MS });
+
+  it('lets Auto go a little past 0,5x, still slower in px/s than a notebook', () => {
+    for (const [width, height] of phones) {
+      const metrics = screenMetrics(width, height);
+      const map = buildScaleMap([eighths], ZOOM_AUTO, raisedOn(metrics));
+      expect(map.factorAt(5000)).toBeGreaterThan(AUTO_ZOOM);
+      expect(map.factorAt(5000)).toBeLessThanOrEqual(0.76);
+      expect(map.factorAt(5000) * metrics.pixelsPerMs).toBeCloseTo(AUTO_ZOOM * PHONE_LAND_MIN_PIXELS_PER_MS);
+      expect(map.factorAt(5000) * metrics.pixelsPerMs).toBeLessThan(AUTO_ZOOM * LAPTOP.pixelsPerMs);
+    }
+  });
+
+  it('keeps eighth notes apart as whole notes, and the numbers of sixteenths at full size on the string', () => {
+    for (const [width, height] of phones) {
+      const metrics = screenMetrics(width, height);
+      const apart = buildScaleMap([eighths], ZOOM_AUTO, raisedOn(metrics));
+      expect(apart.stats.shrunk + apart.stats.compact + apart.stats.touching).toBe(0);
+      const fast = buildScaleMap([sixteenths], ZOOM_AUTO, raisedOn(metrics));
+      for (const each of sixteenths) expect(fast.numberOf(each)).toMatchObject({ chip: false, level: 0 });
+    }
+    // On the narrowest of them the plain 0,5x could do neither
+    const narrow = screenMetrics(667, 267);
+    const tight = buildScaleMap([eighths], ZOOM_AUTO, narrow);
+    expect(tight.stats.shrunk + tight.stats.compact).toBeGreaterThan(0);
+    expect(buildScaleMap([sixteenths], ZOOM_AUTO, narrow).numberOf(sixteenths[10])?.chip).toBe(true);
+  });
+
+  it('changes nothing in a manual zoom, nor on a screen already that wide', () => {
+    const phone = { ...screenMetrics(667, 267), autoMinPixelsPerMs: PHONE_LAND_MIN_PIXELS_PER_MS };
+    expect(buildScaleMap([sixteenths], 0.5, phone).factorAt(1000)).toBe(0.5);
+    const wide = screenMetrics(1920, 700);
+    expect(buildScaleMap([sixteenths], ZOOM_AUTO, { ...wide, autoMinPixelsPerMs: PHONE_LAND_MIN_PIXELS_PER_MS }).factorAt(5000))
+      .toBe(buildScaleMap([sixteenths], ZOOM_AUTO, wide).factorAt(5000));
   });
 });

@@ -4,6 +4,10 @@
    the default root. The game and its HUD use it to fold header and footer into one line each, so the track keeps its height. */
 @custom-variant short (@media (max-height: 37.5rem));
 
+/* A phone on its side (landscape, up to 500 px tall, pointed at with a finger): header and footer of the game take one
+   thin line each, so the track gets the height. A tablet is taller and a desktop window has a mouse: neither matches. */
+@custom-variant phone-land (@media (orientation: landscape) and (max-height: 31.25rem) and (pointer: coarse));
+
 /*
  * Self-hosted variable fonts (OFL, from Fontsource; licenses in public/fonts). Served from our own domain so
  * visitors' IPs aren't sent to a third-party font CDN. Latin covers Portuguese; latin-ext loads only if needed.
