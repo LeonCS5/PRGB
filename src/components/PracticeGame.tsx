@@ -503,7 +503,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const baseScale = trackWidth > 0 ? trackPixelsPerMs(trackWidth, hitLineX(trackWidth, rootPx), noteWidthPx) : PIXELS_PER_MS;
   const laneNotes = useMemo(() => lanes.map((lane) => lane.part.tab.notes), [lanes]);
   // Notes never overlap: the spacing needs the readable floors the drawing uses, and in training mode the lap length
-  const minHeightPx = appearance.guide.shadow.preserveNote ? NOTE_READABLE_REM * rootPx : 0;
+  // A note keeps its readable floor whatever the guide does: fast notes may be smaller, never unreadable
+  const minHeightPx = NOTE_READABLE_REM * rootPx;
   const fontFloorPx = FRET_FONT_FLOOR_REM * rootPx;
   const loopMs = isTraining ? lapLengthMs(loopRange, durationMs) : undefined;
   const loopFrom = loopRange?.startMs;

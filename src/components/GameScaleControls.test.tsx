@@ -19,7 +19,7 @@ describe('GameScaleControls', () => {
 
   it('fills the level bar up to the chosen option', () => {
     const html = render({ speed: SPEED_OPTIONS[0] });
-    expect(html.match(/bg-amp-400/g)).toHaveLength(1 + 4); // 1 speed segment + zoom 1.25 is the 4th of 5 (Auto is the first)
+    expect(html.match(/bg-amp-400/g)).toHaveLength(1 + 5); // 1 speed segment + zoom 1.25 is the 5th of 9 (Auto is the first)
   });
 
   it('locks the speed with the reason, leaving the zoom free', () => {
