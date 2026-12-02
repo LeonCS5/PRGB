@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { LocalDataControls } from './LocalDataControls';
-import { formatLegalDate, LEGAL_CONTACT, PRIVACY_POLICY, TERMS_OF_USE, type LegalDocument } from '../content/legal';
+import { formatLegalDate, PRIVACY_POLICY, TERMS_OF_USE, type LegalDocument } from '../content/legal';
+import { ContactEmail, ContactText } from './ContactEmail';
 
 export interface LegalPageProps {
   document: LegalDocument;
@@ -65,10 +66,10 @@ export const LegalPage: React.FC<LegalPageProps> = ({ document, sectionId }) => 
               else sectionRefs.current.delete(section.id);
             }}>
             <h2 id={`${section.id}-title`} className="font-display text-2xl font-bold tracking-tight">{section.title}</h2>
-            {section.paragraphs.map((paragraph) => <p key={paragraph} className="mt-4 text-sm leading-7 text-ink-200">{paragraph}</p>)}
+            {section.paragraphs.map((paragraph) => <p key={paragraph} className="mt-4 text-sm leading-7 text-ink-200"><ContactText text={paragraph} /></p>)}
             {section.items && (
               <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-7 text-ink-200 marker:text-ink-400">
-                {section.items.map((item) => <li key={item}>{item}</li>)}
+                {section.items.map((item) => <li key={item}><ContactText text={item} /></li>)}
               </ul>
             )}
             {document.id === PRIVACY_POLICY.id && section.id === 'dados-no-navegador' && (
@@ -80,7 +81,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ document, sectionId }) => 
         ))}
 
         <footer className="mt-12 border-t border-ink-700 pt-6 text-sm text-ink-300">
-          <p>Dúvidas: <a href={`mailto:${LEGAL_CONTACT.email}`} className="text-signal-300 underline-offset-4 hover:underline">{LEGAL_CONTACT.email}</a></p>
+          <p>Dúvidas: <ContactEmail /></p>
           <p className="mt-2">Veja também: <a href={`#${otherDocument.id}`} className="text-signal-300 underline-offset-4 hover:underline">{otherDocument.title}</a></p>
         </footer>
       </main>

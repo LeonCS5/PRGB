@@ -62,7 +62,7 @@ import { useRestoreFocus } from './components/focusRestore';
 import { lazyWithRetry } from './components/lazyLoad';
 import { StorageNotice } from './components/StorageNotice';
 import { TestRecorderBadge } from './components/TestRecorderBadge';
-import { LEGAL_CONTACT } from './content/legal';
+import { openContactMail } from './content/contact';
 import { AppearanceButton, AudioChip, GuideButton, HeaderNav, ProgressButton, TabBar } from './components/SiteNav';
 import { claimFirstVisitTour, type TourActionId } from './components/tourSteps';
 import { CategoryIcon, ExerciseLibrary, type LibraryView } from './components/ExerciseLibrary';
@@ -980,7 +980,7 @@ const AppContent: React.FC = () => {
                   <a href="#privacidade" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">Privacidade</a>
                   <a href="#termos" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">Termos</a>
                   <a href="/licencas-terceiros.md" target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">Licenças</a>
-                  <a href={`mailto:${LEGAL_CONTACT.email}`} className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">Contato</a>
+                  <button type="button" onClick={() => openContactMail()} className="flex min-h-11 min-w-11 cursor-pointer items-center rounded px-1 hover:text-amp-300">Contato</button>
                 </nav>
                 <button type="button" onClick={navProps.onGuide} className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 hover:text-amp-300"><CircleHelp size={15} aria-hidden="true" /> Guia</button>
                 <button type="button" onClick={() => setIsFeedbackOpen(true)} className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 hover:text-amp-300"><MessageSquareWarning size={15} aria-hidden="true" /> Reportar problema</button>

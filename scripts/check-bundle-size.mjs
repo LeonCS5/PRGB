@@ -7,7 +7,8 @@ import { gzipSync } from 'node:zlib';
 const DIR = new URL('../dist/assets/', import.meta.url);
 const KB = 1024;
 const BUDGETS = [
-  { name: 'entry (index-*)', test: (file) => file.startsWith('index-'), max: 75 * KB },
+  // 75 -> 86 kB: see FIRST_LOAD_MAX (the legal text moved here from a chunk the page already preloaded; 85.9 kB)
+  { name: 'entry (index-*)', test: (file) => file.startsWith('index-'), max: 86 * KB },
   { name: 'react', test: (file) => file.startsWith('react-'), max: 75 * KB },
   { name: 'supabase client (supabase-*)', test: (file) => file.startsWith('supabase-'), max: 65 * KB },
   // 30 -> 31 kB: the notice that asks to turn a phone and the one line bars of a phone on its side (30.9 kB)
@@ -22,8 +23,12 @@ const OTHER_CHUNK_MAX = 30 * KB; // every other lazy chunk (screens, pieces, eng
 // 366 -> 375 kB for the chord trainer (a lazy chunk of ~8 kB: screen, diagram, spectral chord matcher, rules), merged with the above.
 // 375 -> 376 kB for the shared track cards (guest of the room and local pair got the same list as the search; 375.6 kB).
 // 376 -> 378 kB for the count-in entry animation on top of the shared track picker (376.0 kB).
-const TOTAL_MAX = 378 * KB;
-const FIRST_LOAD_MAX = 140 * KB; // entry + react: what a first visitor downloads before the page works
+// 378 -> 379 kB for hiding the contact address (reveal button and its component; 378.4 kB).
+const TOTAL_MAX = 379 * KB;
+// 140 -> 152 kB when the contact address was hidden: the bundler moved the legal text (~12 kB) from a shared chunk,
+// which index.html already preloaded and this sum never counted, into the entry (151.7 kB). What a first visitor
+// really downloads (entry plus every modulepreload) went only from 177.0 to 177.7 kB.
+const FIRST_LOAD_MAX = 152 * KB; // entry + react: what a first visitor downloads before the page works
 
 const files = readdirSync(DIR).filter((file) => file.endsWith('.js'));
 if (files.length === 0) {

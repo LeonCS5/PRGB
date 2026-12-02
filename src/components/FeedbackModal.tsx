@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import { ModalFrame } from './ModalFrame';
-import { LEGAL_CONTACT } from '../content/legal';
+import { ContactEmail } from './ContactEmail';
 import {
   FEEDBACK_CATEGORIES,
   FEEDBACK_MAX_LENGTH,
@@ -66,13 +66,13 @@ const FeedbackForm: React.FC<Omit<FeedbackModalProps, 'isOpen'>> = ({ onClose, s
 
           <p className="text-xs leading-5 text-ink-300">
             O relato não leva seu nome nem sua conta e fica guardado por 180 dias. Não escreva nome, e-mail ou outros dados pessoais. Como não sabemos quem enviou, não temos como responder: para receber resposta, escreva para{' '}
-            <a href={`mailto:${LEGAL_CONTACT.email}`} className="text-signal-300 underline underline-offset-2">{LEGAL_CONTACT.email}</a>.
+            <ContactEmail />.
           </p>
 
           {(result === 'failed' || result === 'rate_limited') && (
             <p role="alert" className="text-sm text-miss">
               {result === 'failed' ? 'Não foi possível enviar agora.' : 'Recebemos muitos relatos nesta hora.'} Tente de novo mais tarde ou escreva para{' '}
-              <a href={`mailto:${LEGAL_CONTACT.email}`} className="underline underline-offset-2">{LEGAL_CONTACT.email}</a>.
+              <ContactEmail className="text-miss" />.
             </p>
           )}
 

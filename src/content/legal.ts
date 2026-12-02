@@ -3,7 +3,6 @@
 
 export interface LegalContact {
   controller: string;
-  email: string;
 }
 
 export interface LegalSection {
@@ -40,11 +39,14 @@ export interface ConsentCopy {
 export const LEGAL_VERSION: string = '2026-11-16';
 
 export const LEGAL_CONTACT: LegalContact = {
-  controller: 'Leonam Candido',
-  email: 'interntufappli4@gmail.com'
+  controller: 'Leonam Candido'
 };
 
-const { controller, email } = LEGAL_CONTACT;
+// Where a text points to the contact e-mail. The address itself is never part of the text (see contact.ts):
+// LegalPage shows a button that reveals it.
+export const CONTACT_MARK = '{contato}';
+
+const { controller } = LEGAL_CONTACT;
 const PRIVACY_TITLE = 'Política de Privacidade';
 const TERMS_TITLE = 'Termos de Uso';
 // Button labels quoted inside the texts, shared with CONSENT_COPY so the UI and the documents never disagree
@@ -78,7 +80,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       id: 'quem-somos',
       title: 'Quem somos',
       paragraphs: [
-        `O PRGB (Play Real Guitar in Browser) é um site gratuito para praticar guitarra no navegador. O controlador dos seus dados pessoais, ou seja, quem decide como eles são tratados, é ${controller}, que atende pelo e-mail ${email}.`,
+        `O PRGB (Play Real Guitar in Browser) é um site gratuito para praticar guitarra no navegador. O controlador dos seus dados pessoais, ou seja, quem decide como eles são tratados, é ${controller}, que atende pelo e-mail ${CONTACT_MARK}.`,
         'Esta política explica, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018), quais dados o PRGB trata, para quê, por quanto tempo, com quem compartilha e como você exerce seus direitos. Ela vale para o site e para os recursos online opcionais: o ranking e a sala online em dupla.'
       ]
     },
@@ -127,7 +129,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         'As tablaturas das músicas que você busca vêm de um acervo externo, de terceiros. O PRGB não as licencia nem as hospeda: elas passam pelo seu navegador, a partir do provedor externo, só quando você busca ou abre uma música, e não ficam guardadas em servidor nosso.',
         'É um recurso experimental. Ele pode mudar, ficar indisponível ou ser retirado a qualquer momento, sem aviso. O ranking não usa o acervo externo: só vale para ele o conteúdo do próprio PRGB.',
         'Do acervo, o PRGB guarda no banco do ranking apenas o título, o artista, o nome da faixa e as contagens de notas das músicas que já foram registradas para o ranking, conforme descrito em “Ranking: o que guardamos”. O que o provedor externo recebe na busca está em “Com quem compartilhamos”.',
-        `Se você é titular de direitos e quer a retirada de um conteúdo, peça pelo e-mail ${email}. A resposta segue o mesmo prazo de 15 dias dos demais pedidos.`
+        `Se você é titular de direitos e quer a retirada de um conteúdo, peça pelo e-mail ${CONTACT_MARK}. A resposta segue o mesmo prazo de 15 dias dos demais pedidos.`
       ]
     },
     {
@@ -310,7 +312,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         'O ranking e a sala online são só para maiores de 18 anos. A idade é autodeclarada: antes de criar a conta ou entrar numa sala, você confirma que tem 18 anos ou mais. Esse limite é uma escolha do PRGB para tratar menos dados pessoais nos recursos online, não uma classificação indicativa.',
         'O modo local, sem conta, pode ser usado por qualquer pessoa: nele, preferências, recordes e histórico ficam só no navegador.',
         'Em todo o site não há publicidade, compras, caixas de recompensa, perfis de comportamento nem conversa entre jogadores, e a sala online só mostra apelido e placar.',
-        `Se soubermos que uma conta do ranking pertence a alguém com menos de 18 anos, vamos excluí-la. Se você é responsável por um menor e acredita que isso aconteceu, escreva para ${email}.`
+        `Se soubermos que uma conta do ranking pertence a alguém com menos de 18 anos, vamos excluí-la. Se você é responsável por um menor e acredita que isso aconteceu, escreva para ${CONTACT_MARK}.`
       ]
     },
     {
@@ -324,7 +326,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       id: 'contato',
       title: 'Contato e encarregado',
       paragraphs: [
-        `O controlador, ${controller}, também atua como encarregado pelo tratamento de dados pessoais (art. 41 da LGPD): é ele quem recebe os pedidos e as reclamações dos titulares e as comunicações da Autoridade Nacional de Proteção de Dados (ANPD), pelo e-mail ${email}.`,
+        `O controlador, ${controller}, também atua como encarregado pelo tratamento de dados pessoais (art. 41 da LGPD): é ele quem recebe os pedidos e as reclamações dos titulares e as comunicações da Autoridade Nacional de Proteção de Dados (ANPD), pelo e-mail ${CONTACT_MARK}.`,
         'Use esse canal para exercer os direitos que não estão no app, pedir uma cópia completa dos seus dados (inclusive os registros técnicos das partidas), tirar dúvidas e avisar sobre problemas de segurança ou de privacidade. Respondemos em até 15 dias.',
         'Como a conta é anônima, podemos pedir informações que ajudem a confirmar que ela é sua antes de atender ao pedido.',
         'Você também pode apresentar reclamação à ANPD, em gov.br/anpd.'
@@ -388,7 +390,7 @@ export const TERMS_OF_USE: LegalDocument = {
       title: 'Direitos autorais e pedidos de remoção',
       paragraphs: [
         'O PRGB não guarda tablaturas em servidor próprio: elas vêm do provedor externo quando você as abre. Guardamos dados básicos da faixa, como título, artista, quantidade de notas e duração, para conferir pontuações.',
-        `Se você é titular de direitos, ou representa quem é, e acha que algo no PRGB viola esses direitos, escreva para ${email} dizendo quem você é, qual é a obra, onde ela aparece no PRGB e por que o uso é indevido. Analisamos cada pedido e, se ele proceder, tiramos o conteúdo do alcance do PRGB o quanto antes. Respondemos em até 15 dias, o mesmo prazo dos demais pedidos.`,
+        `Se você é titular de direitos, ou representa quem é, e acha que algo no PRGB viola esses direitos, escreva para ${CONTACT_MARK} dizendo quem você é, qual é a obra, onde ela aparece no PRGB e por que o uso é indevido. Analisamos cada pedido e, se ele proceder, tiramos o conteúdo do alcance do PRGB o quanto antes. Respondemos em até 15 dias, o mesmo prazo dos demais pedidos.`,
         'Quem discordar de uma remoção pode pedir revisão pelo mesmo e-mail.'
       ]
     },
@@ -404,7 +406,7 @@ export const TERMS_OF_USE: LegalDocument = {
       id: 'regras-de-conduta',
       title: 'Regras de conduta',
       paragraphs: [
-        `Para manter o PRGB justo e seguro, valem as regras abaixo. Se encontrar uma falha de segurança, avise-nos pelo e-mail ${email} em vez de explorá-la.`,
+        `Para manter o PRGB justo e seguro, valem as regras abaixo. Se encontrar uma falha de segurança, avise-nos pelo e-mail ${CONTACT_MARK} em vez de explorá-la.`,
         'É proibido:'
       ],
       items: [
@@ -433,7 +435,7 @@ export const TERMS_OF_USE: LegalDocument = {
       title: 'Remoção de conteúdo e encerramento de contas',
       paragraphs: [
         'Podemos recusar ou remover apelidos e pontuações e encerrar contas que violem estes termos ou mostrem sinais de trapaça. Como a conta é anônima, nem sempre conseguiremos avisar antes.',
-        `Se achar que houve engano, escreva para ${email} e revisaremos o caso.`,
+        `Se achar que houve engano, escreva para ${CONTACT_MARK} e revisaremos o caso.`,
         `Você pode excluir sua conta quando quiser, pelo botão “${DELETE_LABEL}”. A exclusão é imediata e não pode ser desfeita. Contas sem acesso por 12 meses são apagadas automaticamente.`
       ]
     },
@@ -506,7 +508,7 @@ export const TERMS_OF_USE: LegalDocument = {
       id: 'fale-conosco',
       title: 'Fale conosco',
       paragraphs: [
-        `O PRGB é mantido por ${controller}. Dúvidas, sugestões, denúncias de apelidos ou de trapaça, pedidos de remoção e avisos de falhas de segurança: escreva para ${email}.`
+        `O PRGB é mantido por ${controller}. Dúvidas, sugestões, denúncias de apelidos ou de trapaça, pedidos de remoção e avisos de falhas de segurança: escreva para ${CONTACT_MARK}.`
       ]
     }
   ]
