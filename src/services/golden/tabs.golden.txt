@@ -179,4 +179,21 @@ exercise 184 variants=1 hash=03c33359f9857c
 exercise 185 variants=1 hash=1f2c66fec292b8
 exercise 186 variants=12 hash=0df8c020eff07d
 exercise 187 variants=12 hash=009790f2c853d9
-exercises total variants=3339 notes=177272 hash=14bcc9174b200d
+exercise 301 variants=12 hash=0a300e9bf87098
+exercise 302 variants=12 hash=0b1354c85394a9
+exercise 303 variants=12 hash=0e75a886374763
+exercise 304 variants=12 hash=13b05abea017a2
+exercise 305 variants=12 hash=0d640d7165486a
+exercise 306 variants=12 hash=11eb1c3db02578
+exercise 307 variants=12 hash=09f5bfdf9444b1
+exercise 308 variants=12 hash=0fee1663d88b50
+exercise 309 variants=12 hash=131fdf210435b8
+exercise 310 variants=12 hash=02497b850399e9
+exercise 311 variants=12 hash=1ed37f0d1db3ed
+exercise 312 variants=12 hash=0c76b3f25581a5
+exercise 313 variants=12 hash=04bf51322a0e2b
+exercise 314 variants=12 hash=1b0d218b854945
+exercise 315 variants=12 hash=1295bf812cc663
+exercise 316 variants=12 hash=1ddf1241b4895a
+exercise 317 variants=12 hash=1cd0c6dc9b7141
+exercises total variants=3543 notes=179588 hash=145566acb6a8cf
