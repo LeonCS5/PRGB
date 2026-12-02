@@ -6,7 +6,7 @@ export const TOUR_STORAGE_KEY = 'prgb:tour:v1';
 // Which landing action a step's "Abrir isto agora" button runs. App.tsx maps each one to the handler the landing already uses.
 export type TourActionId =
   | 'audio' | 'trail' | 'exercises' | 'session' | 'repertoire' | 'search' | 'freePlay' | 'duo' | 'online'
-  | 'amp' | 'latency' | 'appearance' | 'progress' | 'ranking' | 'demo';
+  | 'endless' | 'amp' | 'latency' | 'appearance' | 'progress' | 'ranking' | 'demo';
 
 export interface TourStep {
   id: string;
@@ -51,6 +51,12 @@ const STEPS: readonly StepDef[] = [
     title: 'Sessão de prática',
     text: 'Uma fila de exercícios tocados em sequência, sem voltar ao menu. Monte por etapa da trilha, por tempo (10, 15 ou 20 minutos) ou escolhendo você mesmo. No fim aparece um resumo.',
     action: { id: 'session', label: 'Montar uma sessão' }
+  },
+  {
+    id: 'endless',
+    title: 'Frases infinitas',
+    text: 'Frases curtas de blues e rock que aparecem inteiras na pista e repetem sem parar, com a música esperando você tocar cada nota. Dá para trocar o tom ou a frase a cada algumas voltas. É só treino: não vale recorde, estrelas nem ranking, e você sai quando quiser em Encerrar.',
+    action: { id: 'endless', label: 'Abrir as Frases infinitas' }
   },
   {
     id: 'repertoire',

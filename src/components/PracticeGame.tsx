@@ -105,6 +105,8 @@ import { countInOpacity, countInRemainingMs, countInStartPositionMs, COUNT_IN_MS
 import { clockViewOf, formatClock, positionValueText, sameClockView, type ClockView } from './clockView';
 import { buildCountIn, MetronomeScheduler, SoundFX } from '../services/synthAudio';
 import { isExerciseSongId } from '../services/exerciseIds';
+import { describeEndlessRun } from '../services/endlessPhrases';
+import { endlessTotals } from '../services/practiceSession';
 import { isRankableSongId } from '../services/rankable';
 import {
   accuracyPercent,
@@ -286,6 +288,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const autoMapRef = useRef<ScaleMap | null>(null); // the Auto scale of the song, read by the clock to say what is under the line
   // Each exercise of a practice session remounts the game: the choices made in the session come back as the start
   const [startSettings] = useState(() => getSessionSettings(session?.queue.id));
+  // "Frases infinitas": every item of the queue loops in training and wait mode, and counts for nothing (records, stars, ranking)
+  const endless = session?.queue.endless ?? null;
   const [speed, setSpeed] = useState(startSettings.speed);
   const [zoom, setZoom] = useState(startSettings.zoom);
   const countTotalMs = session?.leadInMs ?? COUNT_IN_MS;
@@ -318,7 +322,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const [synthAudioEnabled, setSynthAudioEnabled] = useState(startSettings.synth);
   const [metronomeEnabled, setMetronomeEnabled] = useState(startSettings.metronome);
   // Training mode loops the song for as long as the player wants (any content): each lap starts as the last one ends
-  const [isTraining, setIsTraining] = useState(startSettings.training);
+  const [isTraining, setIsTraining] = useState(startSettings.training || endless !== null);
   // In the middle of a session the run ends once the last note could still be judged, not at the end of the bar:
   // the quiet tail would only be a pause before the next exercise. Training laps need the whole bar, since the lap
   // turns at its end: the session moves on when the player turns training off.
@@ -339,12 +343,12 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const loopHelpId = useId();
   const loopNotes = useMemo(() => lanes.flatMap((lane) => lane.part.tab.notes), [lanes]);
   // Wait mode: the song holds on each note until it is played right (solo only; a run that waited never counts for records)
-  const [waitForNote, setWaitForNote] = useState(false);
+  const [waitForNote, setWaitForNote] = useState(startSettings.wait);
   const [isHeld, setIsHeld] = useState(false);
   const queueId = session?.queue.id ?? null;
   useEffect(() => {
-    if (queueId !== null) saveSessionSettings(queueId, { speed, metronome: metronomeEnabled, synth: synthAudioEnabled, training: isTraining, zoom });
-  }, [queueId, speed, metronomeEnabled, synthAudioEnabled, isTraining, zoom]);
+    if (queueId !== null) saveSessionSettings(queueId, { speed, metronome: metronomeEnabled, synth: synthAudioEnabled, training: isTraining, wait: waitForNote, zoom });
+  }, [queueId, speed, metronomeEnabled, synthAudioEnabled, isTraining, waitForNote, zoom]);
   // "Aparência rápida" (a side panel) and the full screen both stop the song; closing them brings it back after a short count
   const [appearanceLayer, setAppearanceLayer] = useState<'quick' | 'full' | null>(null);
   const resumeAfterAppearanceRef = useRef(false);
@@ -355,6 +359,13 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   // judged for a while (see startNextLap)
   const lapOverlapRef = useRef(false);
   const previousLapStatesRef = useRef<Map<string, NoteState>[] | null>(null);
+  // An endless run switches key or phrase (the next queue item) after this many laps; the last item just keeps looping
+  const isLastQueueItem = !session || session.queue.index >= session.queue.items.length - 1;
+  const endlessLapLimit = endless && !isLastQueueItem ? endless.lapsPerItem : null;
+  // Laps and time of the items before this one, so the count goes on across the switches
+  const endlessBefore = useMemo(() => (endless && session ? endlessTotals(session.queue) : { laps: 0, playedMs: 0 }), [endless, session]);
+  const endlessLap = endlessBefore.laps + lap;
+  const [leaveStats, setLeaveStats] = useState('');
 
   // Scoring: playersRef is read and written by the canvas loop, `scores` mirrors it for the HUD
   const [initialPlayers] = useState<PlayerRun[]>(() => devPreset ? devPreset.scores.map((score) => ({ score, attacks: createAttackLedger() })) : freshPlayers());
@@ -681,13 +692,14 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       expirePreviousLap();
       expirePendingNotes();
     }
-    const { speedChanged } = integrityRef.current;
+    const endlessRun = endless !== null;
+    const speedChanged = integrityRef.current.speedChanged || endlessRun;
     const laps = lapRef.current;
     // Several laps add up to more than one run could score, so they go no further than the result
     const section = loopSectionRef.current;
-    const jumped = integrityRef.current.jumped || laps > 1 || section;
+    const jumped = integrityRef.current.jumped || laps > 1 || section || endlessRun;
     const finalScores = playersRef.current.slice(0, lanes.length).map((run) => run.score);
-    const summary: RunSummary = { scores: finalScores, speed, jumped: integrityRef.current.jumped || section, section, speedChanged, laps, personalBest: null };
+    const summary: RunSummary = { scores: finalScores, speed, jumped: integrityRef.current.jumped || section || endlessRun, section, speedChanged, laps, personalBest: null };
     // The test recorder ("Gravar teste"), when armed, takes what was played and judged; otherwise this does nothing
     if (runTapActive() && !devPreset) {
       emitRunFinish(collectRunTap({ tabs: lanes.map((lane) => lane.part.tab), states: noteStatesRef.current, speed, laps, jumped, speedChanged, latencyCompensationMs: audioEngine.getLatencyCompensationMs() }));
@@ -745,7 +757,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     const hasNextInSession = !isDuo && session !== null && session.queue.index < session.queue.items.length - 1;
     if (!hasNextInSession) setRunSummary({ ...summary, personalBest, progress });
     // The session keeps what this exercise earned, to show it at the end
-    if (!isDuo) session?.onRunFinished({ title: lanes[0].part.tab.title, stars: progress?.report.stars ?? 0, accuracy: accuracyPercent(finalScores[0]), score: finalScores[0].score });
+    if (!isDuo) session?.onRunFinished({ title: lanes[0].part.tab.title, stars: progress?.report.stars ?? 0, accuracy: accuracyPercent(finalScores[0]), score: finalScores[0].score, ...(endlessRun ? { laps, playedMs: playedMsRef.current } : {}) });
     // The server can only see a run that was too fast, so a slower one must never be sent
     if (!isDuo) ranked.controller.submitRun(finalScores[0], { jumped, speedChanged: speedChanged || speed !== 1 });
   };
@@ -1063,7 +1075,10 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         setIsHeld(held);
         if (held) cancelPendingSynth();
       }
-      if (isTraining && !online) {
+      // After its last lap an endless item lets the song end, which hands over to the next item (see finishRun)
+      const atLapLimit = endlessLapLimit !== null && lapRef.current >= endlessLapLimit;
+      if (atLapLimit && loopRange && finishAtRef.current === null) finishAtRef.current = Math.min(durationMs, loopRange.endMs + HIT_LATE_MS);
+      if (isTraining && !online && !atLapLimit) {
         const wrapped = wrapPosition(next, loopRange, durationMs, HIT_EARLY_MS);
         if (wrapped !== null) {
           next = wrapped;
@@ -1327,6 +1342,14 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     setSpeed(value);
   };
 
+  // "Trocar agora" in an endless run: this item ends where it is and the queue goes on to the next one
+  const skipEndlessItem = () => {
+    if (!session || runFinishedRef.current) return;
+    runFinishedRef.current = true;
+    const score = playersRef.current[0].score;
+    session.onRunFinished({ title: mainTab.title, stars: 0, accuracy: accuracyPercent(score), score: score.score, laps: Math.max(0, lapRef.current - 1), playedMs: playedMsRef.current });
+  };
+
   // Leaving a run in progress loses it: ask first. A run that has not started or already ended leaves at once.
   const runInProgress = () => runStartedRef.current && !runFinishedRef.current;
   const askToLeave = (kind: 'exit' | 'end', fromBack = false) => {
@@ -1340,6 +1363,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     // Online the song follows the shared clock: there is nothing to pause, so nothing to resume either
     resumeAfterLeaveRef.current = !isOnline && (isPlaying || wasResuming);
     if (!isOnline) setIsPlaying(false);
+    if (endless) setLeaveStats(describeEndlessRun(endlessBefore.laps + lapRef.current - 1, endlessBefore.playedMs + playedMsRef.current));
     setLeaveFromBack(fromBack);
     setPendingLeave(kind);
   };
@@ -1458,11 +1482,12 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
             : <LiveTuner />}
           {session && (
             <>
-              <span className="hidden shrink-0 font-mono text-xs text-signal-300 sm:inline">Sessão {session.queue.index + 1}/{session.queue.items.length}</span>
-              {session.queue.index < session.queue.items.length - 1 && (
-                <button onClick={session.onNext} aria-label="Ir para o próximo exercício da sessão" className={toolClass}><SkipForward size={17} aria-hidden="true" /><span>Próximo<span className="hidden lg:inline"> exercício</span></span></button>
+              <span className="hidden shrink-0 font-mono text-xs text-signal-300 sm:inline">{endless ? `Volta ${endlessLap}` : `Sessão ${session.queue.index + 1}/${session.queue.items.length}`}</span>
+              {session.queue.index < session.queue.items.length - 1 && (endless
+                ? <button onClick={skipEndlessItem} aria-label="Trocar agora: ir para o próximo tom ou a próxima frase" className={toolClass}><SkipForward size={17} aria-hidden="true" /><span>Trocar<span className="hidden lg:inline"> agora</span></span></button>
+                : <button onClick={session.onNext} aria-label="Ir para o próximo exercício da sessão" className={toolClass}><SkipForward size={17} aria-hidden="true" /><span>Próximo<span className="hidden lg:inline"> exercício</span></span></button>
               )}
-              <button onClick={() => askToLeave('end')} aria-label="Encerrar a sessão" className={toolClass}><X size={17} /><span className="hidden lg:inline">Encerrar</span></button>
+              <button onClick={() => askToLeave('end')} aria-label={endless ? 'Encerrar as frases infinitas' : 'Encerrar a sessão'} className={toolClass}><X size={17} /><span className="hidden lg:inline">Encerrar</span></button>
             </>
           )}
           {!isOnline && !session && (
@@ -1539,8 +1564,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
             <button onClick={() => { ranked.controller.turnOff(); startPlaying(); }} className={toolClass}>Tocar sem ranking</button>
           )}
           {!isOnline && (
-            <button aria-pressed={isTraining} onClick={toggleTraining} aria-describedby={isTraining ? trainingHelpId : undefined} className={toolClass + (isTraining ? ' border-signal-500! text-signal-300!' : '')}>
-              <Repeat size={16} aria-hidden="true" /><span>Modo treino</span>{isTraining && <span className="font-mono">· volta {lap}</span>}
+            <button aria-pressed={isTraining} onClick={toggleTraining} disabled={endless !== null} title={endless ? 'Nas frases infinitas a frase sempre repete' : undefined} aria-describedby={isTraining ? trainingHelpId : undefined} className={toolClass + (isTraining ? ' border-signal-500! text-signal-300!' : '')}>
+              <Repeat size={16} aria-hidden="true" /><span>Modo treino</span>{isTraining && <span className="font-mono">· volta {endlessLap}</span>}
             </button>
           )}
           <GameScaleControls speed={speed} zoom={zoom} autoZoom={autoZoom} speedLocked={isOnline || ranked.isOn} lockedHint={lockedHint} lockedHelpId={lockedHelp}
@@ -1571,7 +1596,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
           </>}</GameMoreSheet>
         </div>
         {waitForNote && !isOnline && <p role="status" className="text-xs leading-5 text-signal-200">{isHeld ? 'Esperando você tocar a nota certa…' : 'Modo esperar: a música para em cada nota até você acertar. Não conta como recorde.'}</p>}
-        {isTraining && <p id={trainingHelpId} className="text-xs leading-5 text-signal-200">{loopRange ? 'Só o trecho marcado repete. Desligue o modo treino para terminar no fim dele.' : 'A música recomeça sozinha. Desligue o modo treino para terminar no fim desta volta.'} Não conta como recorde.</p>}
+        {isTraining && <p id={trainingHelpId} className="text-xs leading-5 text-signal-200">{endless ? 'Frases infinitas: a frase recomeça sozinha e fica aqui até você encerrar. Não conta como recorde, estrelas nem ranking.' : loopRange ? 'Só o trecho marcado repete. Desligue o modo treino para terminar no fim dele.' : 'A música recomeça sozinha. Desligue o modo treino para terminar no fim desta volta.'}{endless ? '' : ' Não conta como recorde.'}</p>}
         {isTraining && !isOnline && (
           <div role="group" aria-label="Só o trecho" aria-describedby={loopHelpId} className="flex flex-wrap items-center gap-2">
             <ToolButton label="Marcar início aqui" icon={<ArrowRightToLine size={16} />} shortcut="mark-start" hideLabelBelow="sm" onClick={() => markLoop('start')} />
@@ -1602,11 +1627,11 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       )}
       {pendingLeave && (
         <ModalFrame titleId={leaveTitleId} onClose={dismissLeave} selfOpened={leaveFromBack} className="max-w-sm">
-          <h2 id={leaveTitleId} className="font-display text-xl font-bold">{pendingLeave === 'end' ? 'Encerrar a sessão?' : 'Sair da partida?'}</h2>
-          <p className="mt-2 text-sm leading-6 text-ink-300">{pendingLeave === 'end' ? 'Os exercícios já feitos ficam no resumo. A jogada em andamento se perde.' : 'Seu progresso desta jogada se perde.'}</p>
+          <h2 id={leaveTitleId} className="font-display text-xl font-bold">{endless ? 'Encerrar as frases infinitas?' : pendingLeave === 'end' ? 'Encerrar a sessão?' : 'Sair da partida?'}</h2>
+          <p className="mt-2 text-sm leading-6 text-ink-300">{endless ? `Você tocou ${leaveStats}. Nada disso vale recorde, estrelas ou ranking; é só treino.` : pendingLeave === 'end' ? 'Os exercícios já feitos ficam no resumo. A jogada em andamento se perde.' : 'Seu progresso desta jogada se perde.'}</p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row-reverse">
             <button type="button" autoFocus onClick={dismissLeave} className="min-h-11 flex-1 cursor-pointer rounded-xl bg-amp-400 px-4 font-bold text-ink-950 transition hover:bg-amp-300">Continuar tocando</button>
-            <button type="button" onClick={confirmLeave} className="min-h-11 flex-1 cursor-pointer rounded-xl border border-ink-700 px-4 text-sm text-ink-200 transition hover:border-ink-500">{pendingLeave === 'end' ? 'Encerrar sessão' : 'Sair'}</button>
+            <button type="button" onClick={confirmLeave} className="min-h-11 flex-1 cursor-pointer rounded-xl border border-ink-700 px-4 text-sm text-ink-200 transition hover:border-ink-500">{endless ? 'Encerrar' : pendingLeave === 'end' ? 'Encerrar sessão' : 'Sair'}</button>
           </div>
         </ModalFrame>
       )}
