@@ -85,7 +85,7 @@ src/
 ├── components/
 │   ├── PracticeGame.tsx             # ⭐ Canvas game principal (rails de notas, scoring, metrônomo)
 │   ├── GameToolbar.tsx / gameToolbarKit.ts / GameScaleControls.tsx / QuickAppearancePanel.tsx / resumeCountdown.ts  # Barra do jogo, atalhos (Espaço, M, N, A, setas), velocidade e zoom, e a "Aparência rápida" durante a música
-│   ├── guideShadow.ts / countIn.ts / clockView.ts / noteSpacing.ts  # Sombra-guia (nota a tocar), contagem do começo (5 s de pista vazia), o que a tela mostra do relógio (positionRef não é estado) e o espaçamento automático das notas por seção (janela de música fixa, com piso de legibilidade em tela estreita, `S(t)`; rápido diminui, lento aumenta até 1,5; nunca sobrepõe: encurta a cauda, encolhe, vira glifo e só então sobe a escala do trecho) / techniques.ts (blocos de ligados e slides, colchete de palm mute, bend)
+│   ├── guideShadow.ts / countIn.ts / clockView.ts / noteSpacing.ts  # Sombra-guia (nota a tocar), contagem do começo (5 s de pista vazia), o que a tela mostra do relógio (positionRef não é estado) e o espaçamento das notas (janela de música fixa vezes um fator único: 0,5 no Auto; onde não cabem, encurtam, encolhem, viram glifo e podem se encostar) / techniques.ts (blocos de ligados e slides, colchete de palm mute, bend)
 │   ├── laneDraw.ts / synthSchedule.ts / gameScaleKit.ts / appearance/guideSummaries.ts  # Desenho das notas e dos blocos de técnicas fora do componente, notas do som de guia que estão para chegar (busca binária), texto de velocidade e espaçamento, e os resumos das opções da sombra-guia
 │   ├── AudioSettingsModal.tsx       # Modal de configuração de interface de áudio + afinador
 │   ├── BrandMark.tsx                # Logo PRGB
