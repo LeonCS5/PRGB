@@ -9,13 +9,14 @@ export interface SessionSettings {
   metronome: boolean;
   synth: boolean;
   training: boolean;
+  wait: boolean; // "Esperar a nota": the song holds on each note until it is played
   zoom: number; // visual only: how far apart the notes are drawn, never the scoring. ZOOM_AUTO lets the game pick per song
 }
 
 // The zoom that is not a number of times: the game measures the song and spaces the notes so they do not overlap
 export const ZOOM_AUTO = 0;
 
-export const DEFAULT_SESSION_SETTINGS: SessionSettings = { speed: 1, metronome: false, synth: true, training: false, zoom: ZOOM_AUTO };
+export const DEFAULT_SESSION_SETTINGS: SessionSettings = { speed: 1, metronome: false, synth: true, training: false, wait: false, zoom: ZOOM_AUTO };
 
 export const SPEED_OPTIONS: readonly number[] = [0.25, 0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
 // A wider range than before (0,75× to 1,5×): a higher spacing keeps fast notes big, a lower one packs a slow song; past 3× the track is too fast to follow

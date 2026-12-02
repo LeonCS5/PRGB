@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, AudioWaveform, Compass, ListChecks, Drum, Flame, Grid3x3, Hand, Info, Pentagon, Play, Repeat, TrendingUp, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, AudioWaveform, Compass, Infinity as InfinityIcon, ListChecks, Drum, Flame, Grid3x3, Hand, Info, Pentagon, Play, Repeat, TrendingUp, type LucideIcon } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import {
   EXERCISE_CATEGORIES,
@@ -16,6 +16,7 @@ import {
 import { KEYS, keyChipLabel } from '../services/musicTheory';
 import { getPersonalBest } from '../services/records';
 import { expandItem, formatMinutes, KEY_CYCLES, sessionDurationMs, type KeyCycle, type SessionItem } from '../services/practiceSession';
+import { DEFAULT_ENDLESS, ENDLESS_LAP_OPTIONS, ENDLESS_VARIATION_LABELS, type EndlessEvery, type EndlessOptions, type EndlessVariation } from '../services/endlessPhrases';
 
 export interface LibraryView {
   categoryId: ExerciseCategoryId;
@@ -31,6 +32,8 @@ export interface ExerciseLibraryProps {
   onSession?: () => void; // opens the practice session builder
   onPlayAll?: (items: SessionItem[]) => void; // plays every variation of one exercise in a row
   initialPlayAll?: boolean; // starts with the library set to play all the variations (tests)
+  // Frases infinitas: a phrase loops until the player leaves, and may change key or phrase every few laps
+  onPlayEndless?: (start: SessionItem, options: EndlessOptions) => void;
 }
 
 const CATEGORY_ICONS: Record<ExerciseCategoryId, LucideIcon> = {
@@ -42,7 +45,8 @@ const CATEGORY_ICONS: Record<ExerciseCategoryId, LucideIcon> = {
   acordes: Grid3x3,
   progressoes: Repeat,
   ritmo: Drum,
-  braco: Compass
+  braco: Compass,
+  frases: InfinityIcon
 };
 
 export const CategoryIcon: React.FC<{ id: ExerciseCategoryId; size: number; className?: string }> = ({ id, size, className }) => {
@@ -92,6 +96,7 @@ interface ExerciseCardProps {
   showsKey: boolean; // the category has keys, so a card without them must say so
   onPlay: () => void;
   playAll: PlayAll | null; // set while the library plays every variation instead of one
+  endless?: boolean; // a phrase that loops without end
 }
 
 // What a click on a card plays when the library is set to "all the variations": the keys and ways to play it
@@ -100,7 +105,7 @@ interface PlayAll {
   start: (items: SessionItem[]) => void;
 }
 
-const ExerciseCard: React.FC<ExerciseCardProps> = ({ exercise, keyIndex, pattern, showsKey, onPlay, playAll }) => {
+const ExerciseCard: React.FC<ExerciseCardProps> = ({ exercise, keyIndex, pattern, showsKey, onPlay, playAll, endless = false }) => {
   const { seconds, best } = useMemo(() => {
     const tab = buildExerciseTab(exercise, keyIndex, pattern);
     return {
@@ -120,7 +125,7 @@ const ExerciseCard: React.FC<ExerciseCardProps> = ({ exercise, keyIndex, pattern
       <span className="flex items-start justify-between gap-3">
         <span className="font-display text-base font-bold leading-snug text-ink-100">{exercise.title}</span>
         <span className={'flex size-8 shrink-0 items-center justify-center rounded-lg bg-ink-800 transition ' + (sequence ? 'text-signal-300 group-hover:bg-signal-400 group-hover:text-ink-950' : 'text-amp-300 group-hover:bg-amp-400 group-hover:text-ink-950')}>
-          {sequence ? <ListChecks size={15} aria-hidden="true" /> : <Play size={15} className="fill-current" aria-hidden="true" />}
+          {sequence ? <ListChecks size={15} aria-hidden="true" /> : endless ? <InfinityIcon size={16} aria-hidden="true" /> : <Play size={15} className="fill-current" aria-hidden="true" />}
         </span>
       </span>
       <span className="mt-1.5 flex-1 text-sm leading-5 text-ink-300">{exercise.description}</span>
@@ -128,7 +133,7 @@ const ExerciseCard: React.FC<ExerciseCardProps> = ({ exercise, keyIndex, pattern
         <LevelMark level={exercise.level} />
         {sequence
           ? <span className="font-mono font-semibold text-signal-300">Sequência de {variations.length} exercícios · {sequenceMinutes}</span>
-          : <span className="font-mono">{seconds} s · {exercise.bpm} bpm</span>}
+          : <span className="font-mono">{seconds} s{endless ? ' por volta' : ''} · {exercise.bpm} bpm</span>}
         {showsKey && !exercise.keyed && <span>Tom fixo</span>}
         {!sequence && best !== null && <span className="font-mono text-amp-300">Recorde {formatPoints(best)}</span>}
       </span>
@@ -182,15 +187,38 @@ const Controls: React.FC<ControlsProps> = ({ category, view, onViewChange, patte
   );
 };
 
-export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewChange, onPlay, onExit, onSession, onPlayAll, initialPlayAll = false }) => {
+const EVERY_LABELS: Record<EndlessEvery, string> = { 1: 'Toda volta', 2: '2 voltas', 4: '4 voltas', 8: '8 voltas' };
+const VARIATION_HINTS: Record<EndlessVariation, string> = {
+  none: 'A mesma frase, no mesmo tom, até você encerrar.',
+  key: 'O tom muda de quarta em quarta, para treinar a frase no braço todo.',
+  phrase: 'Outra frase do mesmo tipo (blues, rock...) entra no mesmo tom, sem repetir a anterior.'
+};
+
+const EndlessControls: React.FC<{ options: EndlessOptions; onChange: (options: EndlessOptions) => void }> = ({ options, onChange }) => (
+  <div className="mt-4 grid gap-5 rounded-2xl border border-signal-500/30 bg-ink-900/60 p-4">
+    <ChipGroup legend="O que muda entre as voltas" hint={VARIATION_HINTS[options.variation]} name="endless-variation" value={options.variation}
+      options={(Object.keys(ENDLESS_VARIATION_LABELS) as EndlessVariation[]).map((value) => ({ value, label: ENDLESS_VARIATION_LABELS[value] }))}
+      onChange={(value) => onChange({ ...options, variation: value as EndlessVariation })} />
+    {options.variation !== 'none' && (
+      <ChipGroup legend="Mudar a cada" name="endless-every" value={String(options.everyLaps)}
+        options={ENDLESS_LAP_OPTIONS.map((count) => ({ value: String(count), label: EVERY_LABELS[count] }))}
+        onChange={(value) => onChange({ ...options, everyLaps: Number(value) as EndlessEvery })} />
+    )}
+    <p className="text-xs leading-5 text-ink-300">A música espera você tocar cada nota certa. Para sair, use Encerrar na barra de cima.</p>
+  </div>
+);
+
+export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewChange, onPlay, onExit, onSession, onPlayAll, onPlayEndless, initialPlayAll = false }) => {
   const category = EXERCISE_CATEGORIES.find((item) => item.id === view.categoryId) ?? EXERCISE_CATEGORIES[0];
   const pattern = view.patterns[category.id] ?? category.patterns[0];
   const hasKeys = category.groups.some((group) => group.exercises.some((exercise) => exercise.keyed));
   const [playAllMode, setPlayAllMode] = useState(initialPlayAll);
   const [keys, setKeys] = useState<KeyCycle>(3);
+  const [endlessOptions, setEndlessOptions] = useState<EndlessOptions>(DEFAULT_ENDLESS);
   const sequence = onPlayAll ? { all: playAllMode, onAllChange: setPlayAllMode, keys, onKeysChange: setKeys } : undefined;
   const canSequence = sequence !== undefined && (hasKeys || category.patterns.length > 1);
-  const playAll: PlayAll | null = onPlayAll && canSequence && playAllMode ? { keys, start: onPlayAll } : null;
+  const isEndless = category.id === 'frases' && onPlayEndless !== undefined;
+  const playAll: PlayAll | null = onPlayAll && canSequence && playAllMode && !isEndless ? { keys, start: onPlayAll } : null;
 
   return (
     <div className="h-full overflow-y-auto overflow-x-hidden">
@@ -235,14 +263,15 @@ export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewCh
           {category.note && (
             <p className="mt-3 flex max-w-2xl gap-2 text-sm leading-6 text-signal-300"><Info size={16} className="mt-1 shrink-0" aria-hidden="true" /> {category.note}</p>
           )}
-          <Controls category={category} view={view} onViewChange={onViewChange} pattern={pattern} sequence={sequence} />
+          <Controls category={category} view={view} onViewChange={onViewChange} pattern={pattern} sequence={isEndless ? undefined : sequence} />
+          {isEndless && <EndlessControls options={endlessOptions} onChange={setEndlessOptions} />}
           {category.groups.map((group) => (
             <section key={group.title} aria-label={group.title} className="mt-8">
               <h3 className="font-display text-lg font-bold">{group.title}</h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {group.exercises.map((exercise) => (
                   <ExerciseCard key={exercise.code} exercise={exercise} keyIndex={view.key} pattern={pattern} showsKey={hasKeys}
-                    onPlay={() => onPlay(exercise, view.key, pattern)} playAll={playAll} />
+                    onPlay={() => (isEndless ? onPlayEndless({ code: exercise.code, key: view.key }, endlessOptions) : onPlay(exercise, view.key, pattern))} playAll={playAll} endless={isEndless} />
                 ))}
               </div>
             </section>
