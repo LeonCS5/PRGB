@@ -1,4 +1,4 @@
-﻿// The chord trainer's rules, with no React and no audio: which chords can be asked, the order they come in, the run
+// The chord trainer's rules, with no React and no audio: which chords can be asked, the order they come in, the run
 // (a state machine: ready -> playing -> result), the count, the streak and the mean change time. Time comes in as `now`
 // (ms, any monotonic clock) so every rule is testable. The sound side (is this chord being played?) is
 // detection/chordMatch.ts; `ChordRecognizer` only turns its verdicts into "heard it".

@@ -25,7 +25,7 @@ const btnPrimary = `${btn} bg-amp-400 text-ink-950 hover:bg-amp-300 disabled:cur
 const btnGhost = `${btn} border border-ink-600 text-ink-100 hover:border-ink-400 hover:bg-ink-800`;
 
 // Said on the setup screen and in the guide: only what the harness showed (AGENTS.md, Rodada 28)
-export const CHORD_PROOF_TEXT = 'O PRGB escuta as notas do acorde pelo espectro do som: confere se cada nota dele está soando (a terça, que separa maior de menor, e a sétima também) e se não há nota de fora. Isso foi medido só com cordas sintetizadas, não com uma guitarra de verdade. Um acorde que contém todas as notas pedidas mais uma nota grave pode ser aceito (Am7 no lugar de C, G7M no lugar de G). Se um acorde não for reconhecido, ou for aceito errado, use "Pular" e conte pelo "Gravar um teste" (no painel Áudio).';
+export const CHORD_PROOF_TEXT = 'O PRGB escuta as notas do acorde pelo espectro do som: confere se cada nota dele está soando (a terça, que separa maior de menor, e a sétima também) e se não há nota de fora. Isso foi medido só com cordas sintetizadas, não com uma guitarra de verdade. Um acorde que contém todas as notas pedidas mais uma nota grave pode ser aceito (Am7 no lugar de C, G7M no lugar de G). Se um acorde não for reconhecido, ou for aceito errado, use "Pular" e conte em "Reportar problema" (rodapé da página inicial), dizendo o acorde pedido e o que você tocou.';
 
 const formatClock = (ms: number): string => {
   const total = Math.ceil(ms / 1000);
