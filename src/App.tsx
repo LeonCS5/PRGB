@@ -210,16 +210,26 @@ interface ActionRowProps {
   tone: string;
   title: string;
   description: string;
+  badge?: string; // marks the one row a newcomer should take first
   disabled?: boolean;
   onClick: () => void;
 }
 
-const ActionRow: React.FC<ActionRowProps> = ({ icon: Icon, tone, title, description, disabled = false, onClick }) => (
+// The rows of a group share one panel, so the page reads as a few blocks instead of a wall of boxes
+const PANEL = 'flex flex-col divide-y divide-ink-700/70 rounded-2xl border border-ink-700 bg-ink-900';
+const GROUP_TITLE = 'mb-2 text-xs font-bold uppercase tracking-wider text-ink-300';
+const SECTION = 'mx-auto max-w-7xl px-5 pb-12 sm:px-8 lg:px-12 lg:pb-16';
+const SECTION_TITLE = 'font-display text-2xl font-bold tracking-tight';
+
+const ActionRow: React.FC<ActionRowProps> = ({ icon: Icon, tone, title, description, badge, disabled = false, onClick }) => (
   <button type="button" onClick={onClick} disabled={disabled}
-    className="group flex min-h-20 w-full cursor-pointer items-center gap-4 rounded-2xl border border-ink-700 bg-ink-900 px-4 py-3 text-left transition enabled:hover:border-ink-500 enabled:hover:bg-ink-800 disabled:cursor-default">
+    className={'group flex min-h-20 w-full cursor-pointer items-center gap-4 px-4 py-3 text-left transition first:rounded-t-2xl last:rounded-b-2xl focus-visible:-outline-offset-2 enabled:hover:bg-ink-800 disabled:cursor-default' + (badge ? ' bg-amp-500/5' : '')}>
     <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl border ${tone}`}><Icon size={21} aria-hidden="true" /></span>
-    <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-ink-100">{title}</span><span className="mt-0.5 block text-xs text-ink-300">{description}</span></span>
-    {!disabled && <ArrowRight size={16} className="shrink-0 text-ink-300 transition group-hover:text-amp-300" aria-hidden="true" />}
+    <span className="min-w-0 flex-1">
+      <span className="flex flex-wrap items-center gap-x-2 text-sm font-bold text-ink-100">{title}{badge && <span className="rounded-full bg-amp-400 px-2 py-0.5 text-[0.6875rem] text-ink-950">{badge}</span>}</span>
+      <span className="mt-0.5 block text-xs leading-5 text-ink-300">{description}</span>
+    </span>
+    {!disabled && <ArrowRight size={16} className="shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-amp-300" aria-hidden="true" />}
   </button>
 );
 
@@ -789,11 +799,11 @@ const AppContent: React.FC = () => {
                 {isRankingOn && (
                   <button type="button" onClick={openAccount} aria-label={hasAccount ? 'Minha conta do ranking' : 'Entrar no ranking'} title={hasAccount ? 'Minha conta do ranking' : 'Entrar no ranking'}
                     className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 transition hover:bg-ink-800 hover:text-amp-300">
-                    <UserRound size={18} className="shrink-0 text-amp-400" aria-hidden="true" /><span className="hidden 2xl:inline">{hasAccount ? 'Minha conta' : 'Entrar'}</span>
+                    <UserRound size={18} className="shrink-0" aria-hidden="true" /><span className="hidden 2xl:inline">{hasAccount ? 'Minha conta' : 'Entrar'}</span>
                   </button>
                 )}
                 <a href={supportHref} target="_blank" rel="noopener noreferrer" title={supportLabel} className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 transition hover:bg-ink-800 hover:text-amp-300">
-                  <Heart size={18} className="shrink-0 text-amp-400" aria-hidden="true" /><span className="sr-only 2xl:not-sr-only">Apoiar</span>
+                  <Heart size={18} className="shrink-0" aria-hidden="true" /><span className="sr-only 2xl:not-sr-only">Apoiar</span>
                 </a>
               </div>
             </div>
@@ -821,9 +831,9 @@ const AppContent: React.FC = () => {
                   </p>
                   <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                     <button type="button" onClick={handleLoadDemo}
-                      className="flex min-h-16 cursor-pointer items-center justify-center gap-3 rounded-xl bg-amp-400 px-6 py-3 text-ink-950 shadow-glow-amp transition hover:bg-amp-300">
+                      className="flex min-h-16 cursor-pointer items-center justify-center gap-3 rounded-xl bg-amp-400 px-8 py-3 text-ink-950 shadow-glow-amp transition hover:bg-amp-300">
                       <Play size={22} className="fill-current" aria-hidden="true" />
-                      <span className="text-left"><span className="block text-base font-bold">Tocar agora</span><span className="mt-0.5 block text-xs font-medium">Pentatônica em Lá menor · ~20 s</span></span>
+                      <span className="text-left"><span className="block text-lg font-bold">Tocar agora</span><span className="mt-0.5 block text-xs font-medium">Pentatônica em Lá menor · ~20 s</span></span>
                     </button>
                     {isAcervoEnabled() ? (
                       <button type="button" onClick={handleOpenSearch} className="flex min-h-16 cursor-pointer items-center justify-center gap-3 rounded-xl border border-ink-600 bg-ink-900 px-6 py-3 text-ink-100 transition hover:border-ink-400 hover:bg-ink-800">
@@ -845,59 +855,70 @@ const AppContent: React.FC = () => {
                     </button>
                   )}
                   <p className="mt-4 flex items-center gap-2 text-xs text-ink-300"><Check size={14} className="text-hit" aria-hidden="true" /> Sem cadastro para tocar. O ranking é opcional.</p>
-                  <aside aria-label="O que você precisa" className="mt-4 max-w-lg rounded-xl border border-ink-700 bg-ink-900/60 px-4 py-3 text-sm leading-6 text-ink-300">
-                    <p className="font-bold text-ink-100">O que você precisa</p>
-                    <p className="mt-1">Uma guitarra ligada a uma interface de áudio USB e fones de ouvido, no Chrome, Edge ou Firefox. O navegador pede o microfone porque é por essa entrada que o PRGB escuta a guitarra: o áudio fica no seu computador e não é enviado.</p>
+                  <aside aria-label="O que você precisa" className="mt-5 max-w-xl border-t border-ink-700 pt-4">
+                    <p className={GROUP_TITLE}>O que você precisa</p>
+                    <ul className="flex flex-wrap gap-2 text-xs text-ink-100">
+                      {['Guitarra', 'Interface de áudio USB', 'Fones de ouvido', 'Chrome, Edge ou Firefox'].map((item) => (
+                        <li key={item} className="rounded-full border border-ink-700 bg-ink-900 px-2.5 py-1">{item}</li>
+                      ))}
+                    </ul>
+                    <p className="mt-3 text-xs leading-5 text-ink-300">O navegador pede o microfone porque é por essa entrada que o PRGB escuta a guitarra: o áudio fica no seu computador e não é enviado.</p>
                   </aside>
                 </div>
                 <div className="hidden min-w-0 lg:block"><PracticePreview /></div>
               </div>
             </section>
 
-            <section aria-labelledby="pick-title" className="mx-auto max-w-7xl px-5 pb-10 sm:px-8 lg:px-12 lg:pb-14">
-              <h2 id="pick-title" className="font-display text-2xl font-bold tracking-tight">O que você quer tocar?</h2>
+            <section aria-labelledby="pick-title" className={SECTION}>
+              <h2 id="pick-title" className={SECTION_TITLE}>O que você quer tocar?</h2>
               <p className="mt-1 text-sm text-ink-300">Nunca tocou? Comece pela Trilha. Já tem prática? Monte uma sessão ou escolha um exercício.</p>
-              <div className="mt-4 grid gap-5 md:grid-cols-3">
-                <div className="grid content-start gap-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-300">Aprender</h3>
-                  <ActionRow icon={Route} tone={AMP_TONE} title="Trilha" description={`${TRAIL_STEP_COUNT} exercícios em ordem, do primeiro som ao material mais difícil. Nada fica bloqueado.`} onClick={handleOpenTrail} />
-                  <ActionRow icon={Dumbbell} tone={AMP_TONE} title="Exercícios" description="Escalas, acordes e técnicas, em qualquer tom. Funciona sem internet." onClick={() => handleOpenLibrary()} />
+              <div className="mt-5 grid gap-6 md:grid-cols-3 md:gap-4">
+                <div>
+                  <h3 className={GROUP_TITLE}>Aprender</h3>
+                  <div className={PANEL}>
+                    <ActionRow icon={Route} tone={AMP_TONE} title="Trilha" badge="Comece aqui" description={`${TRAIL_STEP_COUNT} exercícios em ordem, do primeiro som ao material mais difícil. Nada fica bloqueado.`} onClick={handleOpenTrail} />
+                    <ActionRow icon={Dumbbell} tone={AMP_TONE} title="Exercícios" description="Escalas, acordes e técnicas, em qualquer tom. Funciona sem internet." onClick={() => handleOpenLibrary()} />
+                  </div>
                 </div>
-                <div className="grid content-start gap-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-300">Praticar</h3>
-                  <ActionRow icon={InfinityIcon} tone={SIGNAL_TONE} title="Frases infinitas" description="Frases de blues e rock que repetem sem parar, esperando você tocar cada nota." onClick={() => handleOpenLibrary('frases')} />
-                  <ActionRow icon={ListChecks} tone={SIGNAL_TONE} title="Sessão de prática" description="Vários exercícios em sequência, por etapa, por tempo ou montada por você." onClick={() => handleOpenSession()} />
-                  <ActionRow icon={Grid3x3} tone={SIGNAL_TONE} title="Treino de acordes" description="Um acorde aparece, você toca e troca para o próximo; no desafio há cronômetro. Experimental." onClick={handleOpenChords} />
+                <div>
+                  <h3 className={GROUP_TITLE}>Praticar</h3>
+                  <div className={PANEL}>
+                    <ActionRow icon={InfinityIcon} tone={SIGNAL_TONE} title="Frases infinitas" description="Frases de blues e rock que repetem sem parar, esperando você tocar cada nota." onClick={() => handleOpenLibrary('frases')} />
+                    <ActionRow icon={ListChecks} tone={SIGNAL_TONE} title="Sessão de prática" description="Vários exercícios em sequência, por etapa, por tempo ou montada por você." onClick={() => handleOpenSession()} />
+                    <ActionRow icon={Grid3x3} tone={SIGNAL_TONE} title="Treino de acordes" description="Toque o acorde pedido e troque para o próximo, com ou sem cronômetro. Experimental." onClick={handleOpenChords} />
+                  </div>
                 </div>
-                <div className="grid content-start gap-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-300">Tocar músicas</h3>
-                  <ActionRow icon={Music} tone={SIGNAL_TONE} title="Repertório" description="Peças de domínio público e originais. Cada peça diz se vale para o ranking." onClick={handleOpenRepertoire} />
-                  {isAcervoEnabled() && (
-                    <ActionRow icon={Search} tone={HIT_TONE} title="Buscar músicas (experimental)" description="Tablaturas de outros artistas, de um banco externo. Sem ranking." onClick={handleOpenSearch} />
-                  )}
+                <div>
+                  <h3 className={GROUP_TITLE}>Tocar músicas</h3>
+                  <div className={PANEL}>
+                    <ActionRow icon={Music} tone={SIGNAL_TONE} title="Repertório" description="Peças de domínio público e originais. Cada peça diz se vale para o ranking." onClick={handleOpenRepertoire} />
+                    {isAcervoEnabled() && (
+                      <ActionRow icon={Search} tone={HIT_TONE} title="Buscar músicas (experimental)" description="Tablaturas de outros artistas, de um banco externo. Sem ranking." onClick={handleOpenSearch} />
+                    )}
+                  </div>
                 </div>
               </div>
             </section>
 
-            <section aria-labelledby="exercises-title" className="mx-auto max-w-7xl px-5 pb-10 sm:px-8 lg:px-12 lg:pb-14">
+            <section aria-labelledby="exercises-title" className={SECTION}>
               <div className="flex items-end justify-between gap-4">
-                <h2 id="exercises-title" className="font-display text-2xl font-bold tracking-tight">Exercícios por categoria</h2>
-                <button type="button" onClick={() => handleOpenLibrary()} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-semibold text-amp-300 transition hover:text-amp-200">Ver todos <ArrowRight size={16} aria-hidden="true" /></button>
+                <h2 id="exercises-title" className={SECTION_TITLE}>Exercícios por categoria</h2>
+                <button type="button" onClick={() => handleOpenLibrary()} className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-2 text-sm font-semibold text-amp-300 transition hover:text-amp-200">Ver todos <ArrowRight size={16} aria-hidden="true" /></button>
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-10">
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
                 {EXERCISE_CATEGORIES.map((category) => (
                   <button key={category.id} type="button" onClick={() => handleOpenLibrary(category.id)}
-                    className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-ink-700 bg-ink-900 px-1 py-2 text-xs font-semibold text-ink-100 transition hover:border-amp-500/60 hover:bg-ink-800">
-                    <CategoryIcon id={category.id} size={20} className="text-amp-300" /> {category.title}
+                    className="lift flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-ink-700 bg-ink-900 px-3 py-2 text-left text-sm font-semibold text-ink-100 transition hover:border-amp-500/60 hover:bg-ink-800">
+                    <CategoryIcon id={category.id} size={20} className="shrink-0 text-amp-300" /> {category.title}
                   </button>
                 ))}
               </div>
             </section>
 
-            <div className="mx-auto grid max-w-7xl gap-10 px-5 pb-12 sm:px-8 lg:grid-cols-2 lg:gap-12 lg:px-12 lg:pb-16">
+            <div className={SECTION + ' grid gap-10 lg:grid-cols-2 lg:gap-4'}>
               <section id="modos" aria-labelledby="modes-title" className="scroll-mt-20">
-                <h2 id="modes-title" className="font-display text-2xl font-bold tracking-tight">Modos de jogo</h2>
-                <div className="mt-4 grid gap-3">
+                <h2 id="modes-title" className={SECTION_TITLE}>Modos de jogo</h2>
+                <div className={PANEL + ' mt-4'}>
                   <ActionRow icon={Guitar} tone={AMP_TONE} title="Play Free" description="Só ouvir a guitarra e ver as notas" onClick={handleOpenFreePlay} />
                   <ActionRow icon={Users} tone={AMP_TONE} title="Jogar em dupla" description="Duas guitarras no mesmo computador. Exige uma interface de áudio com 2 entradas." onClick={() => setIsDuoSetupOpen(true)} />
                   {isRankingOn && <ActionRow icon={Wifi} tone={SIGNAL_TONE} title="Dupla online" description="Toque junto a distância. Exige conta no ranking (18+); vocês não se ouvem, só o placar é compartilhado." onClick={() => setIsRoomModalOpen(true)} />}
@@ -905,8 +926,8 @@ const AppContent: React.FC = () => {
               </section>
 
               <section aria-labelledby="setup-title">
-                <h2 id="setup-title" className="font-display text-2xl font-bold tracking-tight">Prepare a guitarra</h2>
-                <div className="mt-4 grid gap-3">
+                <h2 id="setup-title" className={SECTION_TITLE}>Prepare a guitarra</h2>
+                <div className={PANEL + ' mt-4'}>
                   <ActionRow icon={PlugZap} tone={isAudioRunning ? HIT_TONE : AMP_TONE} title={isAudioRunning ? 'Áudio conectado' : 'Conectar áudio'}
                     description={isAudioRunning ? 'Entrada de áudio ativa' : 'O navegador vai pedir o microfone: é a entrada da sua interface'} disabled={isAudioRunning} onClick={() => void handleStartAudio()} />
                   <ActionRow icon={Sliders} tone={SIGNAL_TONE} title="Áudio e afinador" description="Entrada, saída, buffer e latência" onClick={() => setIsSettingsOpen(true)} />
@@ -925,7 +946,7 @@ const AppContent: React.FC = () => {
             <div className="mx-auto max-w-2xl px-5 pb-12 sm:px-8 lg:hidden"><PracticePreview /></div>
 
             <section aria-labelledby="features-title" className="border-y border-ink-700/70 bg-ink-900/50">
-              <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
+              <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12 lg:py-12">
                 <div className="mb-7 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                   <div><p className="mb-2 font-mono text-xs tracking-[0.16em] text-amp-300">SEU SETUP, SIMPLIFICADO</p><h2 id="features-title" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Menos ajustes. Mais música.</h2></div>
                   <p className="max-w-xs text-sm leading-relaxed text-ink-300">Do primeiro acorde ao riff que não sai da cabeça. Tudo no mesmo lugar.</p>
@@ -948,7 +969,7 @@ const AppContent: React.FC = () => {
               </div>
             </section>
 
-            <section aria-labelledby="steps-title" className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
+            <section aria-labelledby="steps-title" className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12 lg:py-12">
               <p className="mb-2 font-mono text-xs tracking-[0.16em] text-amp-300">COMO FUNCIONA</p>
               <h2 id="steps-title" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Do cabo ao primeiro riff.</h2>
               <ol className="mt-7 grid gap-6 md:grid-cols-3 md:gap-10">

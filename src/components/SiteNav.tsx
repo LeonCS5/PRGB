@@ -60,7 +60,7 @@ export const AudioChip: React.FC<Pick<SiteNavProps, 'isAudioRunning' | 'onAudio'
 export const GuideButton: React.FC<{ onOpen: () => void }> = ({ onOpen }) => (
   <button type="button" onClick={onOpen} aria-label="Guia" title="Guia: o que dá para fazer aqui"
     className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 transition hover:bg-ink-800 hover:text-amp-300">
-    <CircleHelp size={18} className="shrink-0 text-amp-400" aria-hidden="true" /><span className="hidden whitespace-nowrap 2xl:inline">Guia</span>
+    <CircleHelp size={18} className="shrink-0" aria-hidden="true" /><span className="hidden whitespace-nowrap 2xl:inline">Guia</span>
   </button>
 );
 
@@ -68,7 +68,7 @@ export const GuideButton: React.FC<{ onOpen: () => void }> = ({ onOpen }) => (
 export const ProgressButton: React.FC<{ onOpen: () => void }> = ({ onOpen }) => (
   <button type="button" onClick={onOpen} aria-label="Meu progresso" title="Meu progresso"
     className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 transition hover:bg-ink-800 hover:text-amp-300">
-    <Award size={18} className="shrink-0 text-amp-400" aria-hidden="true" /><span className="hidden whitespace-nowrap 2xl:inline">Progresso</span>
+    <Award size={18} className="shrink-0" aria-hidden="true" /><span className="hidden whitespace-nowrap 2xl:inline">Progresso</span>
   </button>
 );
 
@@ -76,7 +76,7 @@ export const ProgressButton: React.FC<{ onOpen: () => void }> = ({ onOpen }) => 
 export const AppearanceButton: React.FC<{ onOpen: () => void }> = ({ onOpen }) => (
   <button type="button" onClick={onOpen} aria-label="Aparência" title="Aparência"
     className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 transition hover:bg-ink-800 hover:text-amp-300">
-    <Palette size={18} className="shrink-0 text-amp-400" aria-hidden="true" /><span className="hidden whitespace-nowrap 2xl:inline">Aparência</span>
+    <Palette size={18} className="shrink-0" aria-hidden="true" /><span className="hidden whitespace-nowrap 2xl:inline">Aparência</span>
   </button>
 );
 
