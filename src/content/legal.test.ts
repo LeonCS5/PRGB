@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CONSENT_COPY, LEGAL_CONTACT, LEGAL_VERSION, PRIVACY_POLICY, TERMS_OF_USE, formatLegalDate, type LegalDocument
+  CONSENT_COPY, CONTACT_MARK, LEGAL_CONTACT, LEGAL_VERSION, PRIVACY_POLICY, TERMS_OF_USE, formatLegalDate, type LegalDocument
 } from './legal';
 
 const DOCUMENTS: LegalDocument[] = [PRIVACY_POLICY, TERMS_OF_USE];
@@ -89,13 +89,13 @@ describe('legal documents', () => {
     expect(LEGAL_VERSION).toBe('2026-11-16');
     const policy = sectionText(PRIVACY_POLICY, 'acervo-externo');
     for (const fact of ['de terceiros', 'não as licencia nem as hospeda', 'experimental', 'a qualquer momento, sem aviso',
-      'O ranking não usa o acervo externo', 'titular de direitos', LEGAL_CONTACT.email, '15 dias']) {
+      'O ranking não usa o acervo externo', 'titular de direitos', CONTACT_MARK, '15 dias']) {
       expect(policy).toContain(fact);
     }
     const terms = sectionText(TERMS_OF_USE, 'conteudo-de-terceiros');
     for (const fact of ['experimental', 'não licencia nem hospeda', 'O ranking não usa o acervo externo']) expect(terms).toContain(fact);
     const takedown = sectionText(TERMS_OF_USE, 'direitos-autorais');
-    expect(takedown).toContain(LEGAL_CONTACT.email);
+    expect(takedown).toContain(CONTACT_MARK);
     expect(takedown).toContain('15 dias');
     expect(PRIVACY_POLICY.summary.join('\n')).toContain('experimental');
     expect(TERMS_OF_USE.summary.join('\n')).toContain('experimental');
@@ -124,15 +124,22 @@ describe('legal documents', () => {
 
   it('name the controller and the channel for data subjects and the ANPD', () => {
     expect(LEGAL_CONTACT.controller.trim()).not.toBe('');
-    expect(LEGAL_CONTACT.email).toMatch(/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/);
     for (const id of ['quem-somos', 'contato']) {
       expect(sectionText(PRIVACY_POLICY, id)).toContain(LEGAL_CONTACT.controller);
-      expect(sectionText(PRIVACY_POLICY, id)).toContain(LEGAL_CONTACT.email);
+      expect(sectionText(PRIVACY_POLICY, id)).toContain(CONTACT_MARK);
     }
     const contact = sectionText(PRIVACY_POLICY, 'contato');
     expect(contact).toContain('encarregado');
     expect(contact).toContain('ANPD');
-    expect(sectionText(TERMS_OF_USE, 'fale-conosco')).toContain(LEGAL_CONTACT.email);
+    expect(sectionText(TERMS_OF_USE, 'fale-conosco')).toContain(CONTACT_MARK);
+  });
+
+  // The address is revealed by a click (contact.ts): no text may carry it, and the mark is the only placeholder
+  it('point to the contact address by the mark only, never by writing it', () => {
+    for (const text of ALL_TEXT) {
+      expect(text, text).not.toContain('@');
+      expect(text.split(CONTACT_MARK).join(''), text).not.toMatch(/[{}]/);
+    }
   });
 
   it('leave no bracketed placeholder behind', () => {

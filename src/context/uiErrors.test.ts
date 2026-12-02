@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LEGAL_CONTACT } from '../content/legal';
 import { RankingError } from '../services/backend/rankingApi';
 import { NICKNAME_ERROR_MESSAGES } from '../services/nickname';
 import { RoomError } from '../services/backend/roomChannel';
@@ -23,7 +22,9 @@ describe('getRankingErrorMessage', () => {
   });
 
   it('says how to ask for a review of a refused score (LGPD art. 20)', () => {
-    expect(getRankingErrorMessage(new RankingError('score_implausible'))).toContain(LEGAL_CONTACT.email);
+    const refused = getRankingErrorMessage(new RankingError('score_implausible'));
+    expect(refused).toContain('e-mail de contato, que está na Política de Privacidade');
+    expect(refused).not.toContain('@');
   });
 });
 
