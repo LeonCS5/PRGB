@@ -11,8 +11,8 @@ const BUDGETS = [
   { name: 'react', test: (file) => file.startsWith('react-'), max: 75 * KB },
   { name: 'supabase client (supabase-*)', test: (file) => file.startsWith('supabase-'), max: 65 * KB },
   // 30 -> 31 kB: the notice that asks to turn a phone and the one line bars of a phone on its side (30.9 kB)
-  // 31 -> 31.2 kB: visual pass on the result panel it carries (summary card with the Perfeito/Bom/Errou bar; 31.1 kB)
-  { name: 'game screen (PracticeGame-*)', test: (file) => file.startsWith('PracticeGame-'), max: 31.2 * KB }
+  // 31 -> 32 kB: redesign of the HUD and of the result panel it carries (stars, accuracy ring, next step; 31.7 kB)
+  { name: 'game screen (PracticeGame-*)', test: (file) => file.startsWith('PracticeGame-'), max: 32 * KB }
 ];
 const OTHER_CHUNK_MAX = 30 * KB; // every other lazy chunk (screens, pieces, engines)
 // Every chunk together: only matters for the offline precache, not for the first visit.
@@ -23,8 +23,8 @@ const OTHER_CHUNK_MAX = 30 * KB; // every other lazy chunk (screens, pieces, eng
 // 366 -> 375 kB for the chord trainer (a lazy chunk of ~8 kB: screen, diagram, spectral chord matcher, rules), merged with the above.
 // 375 -> 376 kB for the shared track cards (guest of the room and local pair got the same list as the search; 375.6 kB).
 // 376 -> 378 kB for the count-in entry animation on top of the shared track picker (376.0 kB).
-// 378 -> 379 kB for the visual pass: one header shared by the screens, grouped landing, result summary (378.9 kB).
-const TOTAL_MAX = 379 * KB;
+// 378 -> 381 kB for the redesign: screen header, landing as a rehearsal room, HUD and result (380.1 kB). The art is CSS.
+const TOTAL_MAX = 381 * KB;
 const FIRST_LOAD_MAX = 140 * KB; // entry + react: what a first visitor downloads before the page works
 
 const files = readdirSync(DIR).filter((file) => file.endsWith('.js'));
