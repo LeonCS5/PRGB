@@ -31,7 +31,8 @@ const navItems = ({ onExercises, onTrail, onRepertoire, onSearch, onRanking }: S
 const NavEntry: React.FC<{ item: NavItem; iconSize: number; className: string; compact?: boolean }> = ({ item, iconSize, className, compact = false }) => {
   const { label, ariaLabel, icon: Icon, onSelect } = item;
   // Compact: below xl the header has no room for every word, so the icon stands in (the name stays for readers and tooltips)
-  const content = <><Icon size={iconSize} className="shrink-0" aria-hidden="true" />{compact ? <span className="hidden xl:inline">{label}</span> : label}</>;
+  // On a wide header the words stand alone; the icons only replace them where the words do not fit
+  const content = <><Icon size={iconSize} className={compact ? 'shrink-0 xl:hidden' : 'shrink-0'} aria-hidden="true" />{compact ? <span className="hidden xl:inline">{label}</span> : label}</>;
   const name = compact ? ariaLabel ?? label : ariaLabel;
   return onSelect
     ? <button type="button" aria-label={name} title={compact ? label : undefined} onClick={onSelect} className={className}>{content}</button>

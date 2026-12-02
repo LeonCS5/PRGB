@@ -1,5 +1,4 @@
 import { isAcervoEnabled } from './services/acervoFlag';
-import { TRAIL_STEP_COUNT } from './services/trail';
 import {
   advance, FIRST_LEAD_IN_MS, isLastItem, itemPart, NEXT_LEAD_IN_MS, startQueue, withResult,
   type PracticeQueue, type SessionItem, type SessionResult
@@ -9,34 +8,13 @@ import { DEFAULT_SESSION_SETTINGS, saveSessionSettings } from './context/session
 import type { SessionMode } from './components/SessionScreen';
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  Music,
-  ListChecks,
-  Grid3x3,
-  Play,
-  Route,
-  Search,
-  Sliders,
-  ArrowRight,
-  AudioLines,
   Check,
-  Dumbbell,
-  Guitar,
   Heart,
-  Headphones,
-  History,
-  PlugZap,
-  Target,
   UserRound,
   Volume2,
-  Zap,
-  Users,
-  Wifi,
   X,
   MessageSquareWarning,
-  CircleHelp,
-  Timer,
-  Infinity as InfinityIcon,
-  type LucideIcon
+  CircleHelp
 } from 'lucide-react';
 import { getDemoSong, DEMO_SONG_ID } from './services/demoSong';
 import { isRepertoireSongId } from './services/songIds';
@@ -44,6 +22,7 @@ import { findSongInfo, findSongPart } from './services/songs';
 import { ErrorNotice } from './components/ErrorNotice';
 import { ChallengeCard } from './components/ChallengeCard';
 import { LocalRecords } from './components/LocalRecords';
+import { Landing } from './components/Landing';
 import { LegalPage } from './components/LegalPage';
 import { NotFound } from './components/NotFound';
 import { readHash, resolveLegalRoute, subscribeToHash } from './context/legalRoute';
@@ -65,7 +44,7 @@ import { TestRecorderBadge } from './components/TestRecorderBadge';
 import { LEGAL_CONTACT } from './content/legal';
 import { AppearanceButton, AudioChip, GuideButton, HeaderNav, ProgressButton, TabBar } from './components/SiteNav';
 import { claimFirstVisitTour, type TourActionId } from './components/tourSteps';
-import { CategoryIcon, ExerciseLibrary, type LibraryView } from './components/ExerciseLibrary';
+import { ExerciseLibrary, type LibraryView } from './components/ExerciseLibrary';
 import { EXERCISE_CATEGORIES, exercisePart, findExercisePart, type Exercise, type ExerciseCategoryId, type ExercisePattern } from './services/exercises';
 import { isExerciseSongId } from './services/exerciseIds';
 import { readPreferences, savePreferences, type SavedSong } from './context/preferences';
@@ -102,52 +81,6 @@ const SITE_TITLE = 'PRGB · Toque guitarra de verdade no navegador'; // same as 
 const currentYear = new Date().getFullYear();
 // Read once per page load (erasing local data reloads the page to confirm it here)
 const localDataWasCleared = consumeLocalDataCleared();
-
-const PracticePreview: React.FC = () => (
-  <figure className="relative min-w-0 lg:-mr-8" aria-label="Ilustração do modo de prática: seis cordas, notas e pontuação em tempo real">
-    <div aria-hidden="true" className="absolute -inset-8 rounded-full bg-signal-500/5 blur-3xl" />
-    <div className="relative overflow-hidden rounded-2xl border border-ink-600 bg-ink-900 shadow-panel">
-      <div className="flex items-center justify-between gap-3 border-b border-ink-700 bg-ink-850 px-4 py-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-lg border border-amp-500/25 bg-amp-500/10 text-amp-400"><Guitar size={20} /></span>
-          <div><p className="text-sm font-bold text-ink-100">Pentatônica em Lá menor</p><p className="mt-1 text-xs text-ink-300">Exercício de boas-vindas</p></div>
-        </div>
-        <span className="rounded-md border border-signal-500/25 bg-signal-500/10 px-2 py-1 font-mono text-xs font-bold tracking-wider text-signal-300">PRÁTICA</span>
-      </div>
-      <div className="flex items-center justify-between px-4 pt-5 font-mono text-xs sm:px-6">
-        <span className="text-ink-300">PONTUAÇÃO <span className="ml-1 text-ink-100">2.450</span></span>
-        <span className="text-amp-300">12× COMBO</span>
-      </div>
-      <svg viewBox="0 0 560 300" fill="none" className="my-2 w-full" aria-hidden="true">
-        <path d="M104 24V276" className="stroke-amp-400" strokeWidth="2" />
-        <path d="M96 24H112V276H96Z" className="fill-amp-500/10" />
-        {[65, 150, 235, 320, 405, 490].map((x) => <path key={x} d={`M${x} 40V268`} className="stroke-ink-700" strokeDasharray="3 7" />)}
-        {[60, 98, 136, 174, 212, 250].map((y, index) => (
-          <g key={y}>
-            <text x="26" y={y + 4} className="fill-ink-300 font-mono text-[0.75rem]">{['e', 'B', 'G', 'D', 'A', 'E'][index]}</text>
-            <path d={`M52 ${y}H540`} className="stroke-signal-500/30" strokeWidth={1 + index * 0.25} />
-          </g>
-        ))}
-        {[[104, 212, '5'], [104, 250, '0'], [203, 250, '0'], [271, 250, '0'], [339, 212, '7'], [339, 174, '9'], [437, 250, '0'], [505, 212, '5']].map(([x, y, fret], index) => (
-          <g key={index}>
-            <rect x={Number(x) - 16} y={Number(y) - 13} width="32" height="26" rx="6" className={index < 2 ? 'fill-amp-400' : 'fill-signal-300'} />
-            <text x={x} y={Number(y) + 5} textAnchor="middle" className="fill-ink-950 font-mono text-[0.875rem] font-bold">{fret}</text>
-          </g>
-        ))}
-        <text x="104" y="22" textAnchor="middle" className="fill-amp-300 font-mono text-[0.75rem]">TOQUE AQUI</text>
-        <text x="206" y="194" className="fill-hit font-display text-[1.0625rem] font-bold">Perfeito!</text>
-      </svg>
-      <div className="flex items-center justify-between gap-3 border-t border-ink-700 px-4 py-4 text-xs text-ink-300 sm:px-6">
-        <span className="flex items-center gap-2"><AudioLines size={16} className="text-signal-400" /> Sua guitarra. Suas notas.</span>
-        <span className="font-mono text-ink-300">01:24 / 06:36</span>
-      </div>
-    </div>
-    <figcaption className="mt-4 text-center font-mono text-xs tracking-widest text-ink-300">UMA PRÉVIA DO SEU PRÓXIMO RIFF</figcaption>
-    <p className="mx-auto mt-2 max-w-md text-center text-sm leading-6 text-ink-300">
-      Cada linha é uma corda (a de baixo é a mais grossa). O número é a casa: 0 é a corda solta. Toque a nota quando ela cruzar a linha laranja.
-    </p>
-  </figure>
-);
 
 const demoPart = (): GamePart => ({ tab: getDemoSong(), partId: 0, revisionId: null });
 
@@ -200,38 +133,6 @@ const LandingPitch: React.FC = () => {
     </div>
   );
 };
-
-const AMP_TONE = 'border-amp-500/25 bg-amp-500/10 text-amp-300';
-const SIGNAL_TONE = 'border-signal-500/25 bg-signal-500/10 text-signal-300';
-const HIT_TONE = 'border-hit/25 bg-hit/10 text-hit';
-
-interface ActionRowProps {
-  icon: LucideIcon;
-  tone: string;
-  title: string;
-  description: string;
-  badge?: string; // marks the one row a newcomer should take first
-  disabled?: boolean;
-  onClick: () => void;
-}
-
-// The rows of a group share one panel, so the page reads as a few blocks instead of a wall of boxes
-const PANEL = 'flex flex-col divide-y divide-ink-700/70 rounded-2xl border border-ink-700 bg-ink-900';
-const GROUP_TITLE = 'mb-2 text-xs font-bold uppercase tracking-wider text-ink-300';
-const SECTION = 'mx-auto max-w-7xl px-5 pb-12 sm:px-8 lg:px-12 lg:pb-16';
-const SECTION_TITLE = 'font-display text-2xl font-bold tracking-tight';
-
-const ActionRow: React.FC<ActionRowProps> = ({ icon: Icon, tone, title, description, badge, disabled = false, onClick }) => (
-  <button type="button" onClick={onClick} disabled={disabled}
-    className={'group flex min-h-20 w-full cursor-pointer items-center gap-4 px-4 py-3 text-left transition first:rounded-t-2xl last:rounded-b-2xl focus-visible:-outline-offset-2 enabled:hover:bg-ink-800 disabled:cursor-default' + (badge ? ' bg-amp-500/5' : '')}>
-    <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl border ${tone}`}><Icon size={21} aria-hidden="true" /></span>
-    <span className="min-w-0 flex-1">
-      <span className="flex flex-wrap items-center gap-x-2 text-sm font-bold text-ink-100">{title}{badge && <span className="rounded-full bg-amp-400 px-2 py-0.5 text-[0.6875rem] text-ink-950">{badge}</span>}</span>
-      <span className="mt-0.5 block text-xs leading-5 text-ink-300">{description}</span>
-    </span>
-    {!disabled && <ArrowRight size={16} className="shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-amp-300" aria-hidden="true" />}
-  </button>
-);
 
 const AppContent: React.FC = () => {
   const {
@@ -793,7 +694,8 @@ const AppContent: React.FC = () => {
               <div className="flex items-center gap-1 lg:gap-2">
                 <span role="status" className="sr-only">Áudio {isAudioRunning ? 'conectado' : 'desconectado'}</span>
                 <AudioChip isAudioRunning={isAudioRunning} onAudio={handleOpenAudio} />
-                <GuideButton onOpen={navProps.onGuide} />
+                <div className="flex items-center rounded-xl border border-ink-700 bg-ink-900">
+                <span className="hidden lg:contents"><GuideButton onOpen={navProps.onGuide} /></span>
                 <ProgressButton onOpen={handleOpenProgress} />
                 <AppearanceButton onOpen={handleOpenAppearance} />
                 {isRankingOn && (
@@ -805,191 +707,31 @@ const AppContent: React.FC = () => {
                 <a href={supportHref} target="_blank" rel="noopener noreferrer" title={supportLabel} className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 transition hover:bg-ink-800 hover:text-amp-300">
                   <Heart size={18} className="shrink-0" aria-hidden="true" /><span className="sr-only 2xl:not-sr-only">Apoiar</span>
                 </a>
+                </div>
               </div>
             </div>
           </header>
           <TabBar {...navProps} />
           <StorageNotice />
 
-          <main id="main-content" className="scroll-mt-16">
-            <section aria-labelledby="hero-title" className="relative isolate mx-auto max-w-7xl px-5 pb-10 pt-8 sm:px-8 sm:pt-12 lg:px-12 lg:pb-14">
-              <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-0 -z-10 size-96 rounded-full bg-amp-500/5 blur-3xl" />
-              {pendingChallenge && (isAcervoEnabled() || pendingChallenge.songId <= 0) && (
-                <ChallengeCard challenge={pendingChallenge} isLoading={isLoadingChallenge}
-                  onAccept={() => void handleAcceptChallenge(pendingChallenge)} onDismiss={handleDismissChallenge} />
-              )}
-              <div className="grid items-center gap-12 lg:grid-cols-[1.2fr_1fr]">
-                <div>
-                  <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-amp-500/25 bg-amp-500/5 px-3 py-1.5 text-xs font-medium text-amp-300">
-                    <span className="size-1.5 rounded-full bg-amp-400" aria-hidden="true" /> Grátis. Sem instalar. Só tocar.
-                  </p>
-                  <h1 id="hero-title" className="max-w-2xl font-display text-[2.5rem] leading-[1.08] font-bold tracking-[-0.045em] sm:text-5xl md:text-6xl lg:text-[2.75rem] xl:text-[3.5rem]">
-                    Guitarra de verdade.<br /><span className="text-amp-400">Direto no navegador.</span>
-                  </h1>
-                  <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-300 sm:text-lg">
-                    Conecte sua guitarra, encontre seu timbre e toque suas músicas favoritas. Cada nota é um passo no seu próximo riff.
-                  </p>
-                  <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                    <button type="button" onClick={handleLoadDemo}
-                      className="flex min-h-16 cursor-pointer items-center justify-center gap-3 rounded-xl bg-amp-400 px-8 py-3 text-ink-950 shadow-glow-amp transition hover:bg-amp-300">
-                      <Play size={22} className="fill-current" aria-hidden="true" />
-                      <span className="text-left"><span className="block text-lg font-bold">Tocar agora</span><span className="mt-0.5 block text-xs font-medium">Pentatônica em Lá menor · ~20 s</span></span>
-                    </button>
-                    {isAcervoEnabled() ? (
-                      <button type="button" onClick={handleOpenSearch} className="flex min-h-16 cursor-pointer items-center justify-center gap-3 rounded-xl border border-ink-600 bg-ink-900 px-6 py-3 text-ink-100 transition hover:border-ink-400 hover:bg-ink-800">
-                        <Search size={20} className="text-signal-300" aria-hidden="true" />
-                        <span className="text-left"><span className="block text-base font-bold">Buscar músicas</span><span className="mt-0.5 block text-xs font-medium text-ink-300">Pelo nome ou pelo artista</span></span>
-                      </button>
-                    ) : (
-                      <button type="button" onClick={handleOpenRepertoire} className="flex min-h-16 cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink-600 bg-ink-900 px-6 py-3 text-sm font-semibold text-ink-100 transition hover:border-ink-400 hover:bg-ink-800">
-                        <Music size={18} aria-hidden="true" /> Repertório
-                      </button>
-                    )}
-                  </div>
-                  {savedSong && (isAcervoEnabled() || savedSong.songId <= 0) && (
-                    <button type="button" onClick={() => void handleContinue()} disabled={isRestoring}
-                      className="mt-3 flex min-h-14 w-full max-w-lg cursor-pointer items-center gap-3 rounded-xl border border-amp-500/30 bg-amp-500/5 px-4 py-2 text-left transition hover:bg-amp-500/10 disabled:cursor-wait disabled:opacity-70">
-                      <History size={18} className="shrink-0 text-amp-300" aria-hidden="true" />
-                      <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{isRestoring ? 'Abrindo…' : 'Continuar'}</span><span className="block truncate text-xs text-ink-300">{savedSong.title ?? 'Sua última música'}</span></span>
-                      <ArrowRight size={16} className="shrink-0 text-amp-300" aria-hidden="true" />
-                    </button>
-                  )}
-                  <p className="mt-4 flex items-center gap-2 text-xs text-ink-300"><Check size={14} className="text-hit" aria-hidden="true" /> Sem cadastro para tocar. O ranking é opcional.</p>
-                  <aside aria-label="O que você precisa" className="mt-5 max-w-xl border-t border-ink-700 pt-4">
-                    <p className={GROUP_TITLE}>O que você precisa</p>
-                    <ul className="flex flex-wrap gap-2 text-xs text-ink-100">
-                      {['Guitarra', 'Interface de áudio USB', 'Fones de ouvido', 'Chrome, Edge ou Firefox'].map((item) => (
-                        <li key={item} className="rounded-full border border-ink-700 bg-ink-900 px-2.5 py-1">{item}</li>
-                      ))}
-                    </ul>
-                    <p className="mt-3 text-xs leading-5 text-ink-300">O navegador pede o microfone porque é por essa entrada que o PRGB escuta a guitarra: o áudio fica no seu computador e não é enviado.</p>
-                  </aside>
-                </div>
-                <div className="hidden min-w-0 lg:block"><PracticePreview /></div>
-              </div>
-            </section>
-
-            <section aria-labelledby="pick-title" className={SECTION}>
-              <h2 id="pick-title" className={SECTION_TITLE}>O que você quer tocar?</h2>
-              <p className="mt-1 text-sm text-ink-300">Nunca tocou? Comece pela Trilha. Já tem prática? Monte uma sessão ou escolha um exercício.</p>
-              <div className="mt-5 grid gap-6 md:grid-cols-3 md:gap-4">
-                <div>
-                  <h3 className={GROUP_TITLE}>Aprender</h3>
-                  <div className={PANEL}>
-                    <ActionRow icon={Route} tone={AMP_TONE} title="Trilha" badge="Comece aqui" description={`${TRAIL_STEP_COUNT} exercícios em ordem, do primeiro som ao material mais difícil. Nada fica bloqueado.`} onClick={handleOpenTrail} />
-                    <ActionRow icon={Dumbbell} tone={AMP_TONE} title="Exercícios" description="Escalas, acordes e técnicas, em qualquer tom. Funciona sem internet." onClick={() => handleOpenLibrary()} />
-                  </div>
-                </div>
-                <div>
-                  <h3 className={GROUP_TITLE}>Praticar</h3>
-                  <div className={PANEL}>
-                    <ActionRow icon={InfinityIcon} tone={SIGNAL_TONE} title="Frases infinitas" description="Frases de blues e rock que repetem sem parar, esperando você tocar cada nota." onClick={() => handleOpenLibrary('frases')} />
-                    <ActionRow icon={ListChecks} tone={SIGNAL_TONE} title="Sessão de prática" description="Vários exercícios em sequência, por etapa, por tempo ou montada por você." onClick={() => handleOpenSession()} />
-                    <ActionRow icon={Grid3x3} tone={SIGNAL_TONE} title="Treino de acordes" description="Toque o acorde pedido e troque para o próximo, com ou sem cronômetro. Experimental." onClick={handleOpenChords} />
-                  </div>
-                </div>
-                <div>
-                  <h3 className={GROUP_TITLE}>Tocar músicas</h3>
-                  <div className={PANEL}>
-                    <ActionRow icon={Music} tone={SIGNAL_TONE} title="Repertório" description="Peças de domínio público e originais. Cada peça diz se vale para o ranking." onClick={handleOpenRepertoire} />
-                    {isAcervoEnabled() && (
-                      <ActionRow icon={Search} tone={HIT_TONE} title="Buscar músicas (experimental)" description="Tablaturas de outros artistas, de um banco externo. Sem ranking." onClick={handleOpenSearch} />
-                    )}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section aria-labelledby="exercises-title" className={SECTION}>
-              <div className="flex items-end justify-between gap-4">
-                <h2 id="exercises-title" className={SECTION_TITLE}>Exercícios por categoria</h2>
-                <button type="button" onClick={() => handleOpenLibrary()} className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-2 text-sm font-semibold text-amp-300 transition hover:text-amp-200">Ver todos <ArrowRight size={16} aria-hidden="true" /></button>
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
-                {EXERCISE_CATEGORIES.map((category) => (
-                  <button key={category.id} type="button" onClick={() => handleOpenLibrary(category.id)}
-                    className="lift flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-ink-700 bg-ink-900 px-3 py-2 text-left text-sm font-semibold text-ink-100 transition hover:border-amp-500/60 hover:bg-ink-800">
-                    <CategoryIcon id={category.id} size={20} className="shrink-0 text-amp-300" /> {category.title}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <div className={SECTION + ' grid gap-10 lg:grid-cols-2 lg:gap-4'}>
-              <section id="modos" aria-labelledby="modes-title" className="scroll-mt-20">
-                <h2 id="modes-title" className={SECTION_TITLE}>Modos de jogo</h2>
-                <div className={PANEL + ' mt-4'}>
-                  <ActionRow icon={Guitar} tone={AMP_TONE} title="Play Free" description="Só ouvir a guitarra e ver as notas" onClick={handleOpenFreePlay} />
-                  <ActionRow icon={Users} tone={AMP_TONE} title="Jogar em dupla" description="Duas guitarras no mesmo computador. Exige uma interface de áudio com 2 entradas." onClick={() => setIsDuoSetupOpen(true)} />
-                  {isRankingOn && <ActionRow icon={Wifi} tone={SIGNAL_TONE} title="Dupla online" description="Toque junto a distância. Exige conta no ranking (18+); vocês não se ouvem, só o placar é compartilhado." onClick={() => setIsRoomModalOpen(true)} />}
-                </div>
-              </section>
-
-              <section aria-labelledby="setup-title">
-                <h2 id="setup-title" className={SECTION_TITLE}>Prepare a guitarra</h2>
-                <div className={PANEL + ' mt-4'}>
-                  <ActionRow icon={PlugZap} tone={isAudioRunning ? HIT_TONE : AMP_TONE} title={isAudioRunning ? 'Áudio conectado' : 'Conectar áudio'}
-                    description={isAudioRunning ? 'Entrada de áudio ativa' : 'O navegador vai pedir o microfone: é a entrada da sua interface'} disabled={isAudioRunning} onClick={() => void handleStartAudio()} />
-                  <ActionRow icon={Sliders} tone={SIGNAL_TONE} title="Áudio e afinador" description="Entrada, saída, buffer e latência" onClick={() => setIsSettingsOpen(true)} />
-                  <ActionRow icon={Zap} tone={AMP_TONE} title="Timbre do amp" description="Simulador PRGB Amp: ganho, gabinete e reverb" onClick={() => {
-                    if (!isAudioRunning) void handleStartAudio();
-                    setIsAmpRackOpen(true);
-                  }} />
-                  <ActionRow icon={Timer} tone={SIGNAL_TONE} title="Teste de latência" description={latencyAdjustMs > 0 ? `Ajuste salvo: ${latencyAdjustMs} ms` : 'Ajusta a pontuação ao seu equipamento'} onClick={() => setIsLatencyTestOpen(true)} />
-                </div>
-                <div className="mt-3"><LandingPitch /></div>
-              </section>
-            </div>
-
-            <LocalRecords />
-
-            <div className="mx-auto max-w-2xl px-5 pb-12 sm:px-8 lg:hidden"><PracticePreview /></div>
-
-            <section aria-labelledby="features-title" className="border-y border-ink-700/70 bg-ink-900/50">
-              <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12 lg:py-12">
-                <div className="mb-7 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-                  <div><p className="mb-2 font-mono text-xs tracking-[0.16em] text-amp-300">SEU SETUP, SIMPLIFICADO</p><h2 id="features-title" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Menos ajustes. Mais música.</h2></div>
-                  <p className="max-w-xs text-sm leading-relaxed text-ink-300">Do primeiro acorde ao riff que não sai da cabeça. Tudo no mesmo lugar.</p>
-                </div>
-                <div className="grid gap-3 md:grid-cols-3 md:gap-4">
-                  {[
-                    { icon: Zap, label: '01 / TIMBRE', title: 'Encontre o seu timbre.', description: 'Simulador de amplificador em tempo real, o PRGB Amp. Ajuste o ganho, o gabinete e o reverb até achar o seu som.', detail: 'PRGB Amp · Simulador + gabinete + reverb', color: 'text-amp-300', surface: 'bg-amp-500/10 border-amp-500/20' },
-                    { icon: AudioLines, label: '02 / ENTRADA', title: 'Plugue. Afine. Toque.', description: 'Escolha sua interface, monte a rota de áudio e use o afinador integrado. A latência depende do seu navegador e do seu equipamento.', detail: 'Sua guitarra no centro de tudo', color: 'text-signal-300', surface: 'bg-signal-500/10 border-signal-500/20' },
-                    { icon: Target, label: '03 / PRÁTICA', title: 'Cada nota conta.', description: 'Acompanhe as tablaturas, acerte as notas e construa seu combo. Perfeito, Bom ou Errou: veja seu progresso enquanto toca.', detail: isAcervoEnabled() ? 'Exercícios próprios e busca em banco de tablaturas externo' : 'Exercícios próprios do PRGB', color: 'text-hit', surface: 'bg-hit/10 border-hit/20' }
-                  ].map(({ icon: Icon, label, title, description, detail, color, surface }) => (
-                    <article key={label} className="grid grid-cols-[auto_1fr] items-center gap-x-3 rounded-2xl border border-ink-700 bg-ink-850 p-5 sm:p-6 md:grid-rows-[auto_auto_1fr_auto]">
-                      <span className={`flex size-10 items-center justify-center rounded-xl border ${color} ${surface}`}><Icon size={20} aria-hidden="true" /></span>
-                      <p className={`hidden font-mono text-xs tracking-widest md:block ${color}`}>{label}</p>
-                      <h3 className="font-display text-xl font-bold tracking-tight md:col-span-2 md:mt-4">{title}</h3>
-                      <p className="col-span-2 mt-2 self-start text-sm leading-6 text-ink-300 md:mb-4">{description}</p>
-                      <p className="col-span-2 hidden border-t border-ink-700 pt-3 text-xs text-ink-300 md:block">{detail}</p>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            <section aria-labelledby="steps-title" className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12 lg:py-12">
-              <p className="mb-2 font-mono text-xs tracking-[0.16em] text-amp-300">COMO FUNCIONA</p>
-              <h2 id="steps-title" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Do cabo ao primeiro riff.</h2>
-              <ol className="mt-7 grid gap-6 md:grid-cols-3 md:gap-10">
-                {[
-                  { icon: PlugZap, title: 'Plugue a interface', description: 'Conecte a guitarra à sua interface USB e permita o acesso ao áudio no navegador.' },
-                  { icon: Music, title: 'Escolha a música', description: 'Escolha uma peça do repertório do PRGB ou um exercício para praticar.' },
-                  { icon: Headphones, title: 'Dê o play. Toque.', description: 'Coloque os fones, ajuste seu timbre e siga as notas. Repita aquele trecho até sair.' }
-                ].map(({ icon: Icon, title, description }, index) => (
-                  <li key={title} className="relative border-t border-ink-600 pt-4">
-                    <div className="mb-2 flex items-center justify-between"><span className="font-display text-2xl font-medium text-amp-300">0{index + 1}</span><Icon size={20} className="text-ink-300" aria-hidden="true" /></div>
-                    <h3 className="font-display text-lg font-bold">{title}</h3><p className="mt-1 max-w-sm text-sm leading-6 text-ink-300">{description}</p>
-                  </li>
-                ))}
-              </ol>
-              <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl border border-amp-500/20 bg-amp-500/5 p-5 sm:flex-row sm:items-center sm:p-7">
-                <div><p className="font-display text-xl font-bold">Feito para quem quer tocar.</p><p className="mt-2 text-sm text-ink-300">PRGB é grátis. Seu apoio ajuda o projeto a seguir em frente.</p></div>
-                <a href={supportHref} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-2 rounded-lg py-2 text-sm font-semibold text-amp-300 hover:text-amp-200"><Heart size={17} className="shrink-0" aria-hidden="true" /><span>{supportLabel}</span><ArrowRight size={16} className="shrink-0" aria-hidden="true" /></a>
-              </div>
-            </section>
-          </main>
+          <Landing
+            challenge={pendingChallenge && (isAcervoEnabled() || pendingChallenge.songId <= 0) && (
+              <ChallengeCard challenge={pendingChallenge} isLoading={isLoadingChallenge}
+                onAccept={() => void handleAcceptChallenge(pendingChallenge)} onDismiss={handleDismissChallenge} />
+            )}
+            continueTitle={savedSong && (isAcervoEnabled() || savedSong.songId <= 0) ? savedSong.title ?? 'Sua última música' : null}
+            isRestoring={isRestoring} onContinue={() => void handleContinue()}
+            onPlayDemo={handleLoadDemo} onSearch={isAcervoEnabled() ? handleOpenSearch : null} onRepertoire={handleOpenRepertoire}
+            onTrail={handleOpenTrail} onLibrary={handleOpenLibrary} onSession={() => handleOpenSession()} onChords={handleOpenChords}
+            onFreePlay={handleOpenFreePlay} onDuo={() => setIsDuoSetupOpen(true)} onOnline={isRankingOn ? () => setIsRoomModalOpen(true) : null}
+            isAudioRunning={isAudioRunning} onConnect={() => void handleStartAudio()} onAudio={() => setIsSettingsOpen(true)}
+            onAmp={() => {
+              if (!isAudioRunning) void handleStartAudio();
+              setIsAmpRackOpen(true);
+            }}
+            onLatency={() => setIsLatencyTestOpen(true)} latencyAdjustMs={latencyAdjustMs}
+            heard={<LandingPitch />} records={<LocalRecords />}
+            supportHref={supportHref} supportLabel={supportLabel} />
 
           <footer className="border-t border-ink-700 bg-ink-900">
             <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-9 sm:px-8 lg:px-12">
