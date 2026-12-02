@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, FlaskConical, Grid3x3, Pause, Play, SkipForward, Square, Timer, Trophy } from 'lucide-react';
+import { Check, FlaskConical, Grid3x3, Pause, Play, SkipForward, Square, Timer, Trophy } from 'lucide-react';
 import { ChordDiagram } from './ChordDiagram';
 import { useAudioSession } from '../context/AudioSessionContext';
 import { GUIDED_GATE_RMS } from '../services/detection/guidedDetector';
@@ -10,6 +10,7 @@ import {
   pauseRun, resumeRun, skipChord, summarize, tickRun, timeLeftMs,
   type ChordGroup, type TrainerConfig, type TrainerRun
 } from '../services/chordTrainer';
+import { ScreenHeader } from './ScreenHeader';
 
 // "Treino de acordes": a chord appears with its diagram, the player plays it, and the next one comes. Two ways: training
 // (no clock) and a timed challenge. What the sound can prove about a chord is said on the screen (CHORD_PROOF_TEXT).
@@ -140,38 +141,34 @@ export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioS
   const difficultyId = DIFFICULTIES.find((d) => d.chordIds.length === chosenCount && d.chordIds.every((id) => config.chordIds.includes(id)))?.id;
   const canStart = chosenCount >= 2 && isAudioRunning && audioOptions.guidedDetection;
 
-  const header = (
-    <>
-      <button type="button" onClick={() => { leaveRun(); onExit(); }} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-ink-200 hover:bg-ink-800">
-        <ArrowLeft size={18} aria-hidden="true" /> Voltar ao início
-      </button>
-      <h1 ref={headingRef} tabIndex={-1} className="mt-4 flex flex-wrap items-center gap-3 font-display text-3xl font-bold">
-        <Grid3x3 size={28} className="shrink-0 text-amp-400" aria-hidden="true" /> Treino de acordes
-        <span className="flex items-center gap-1 rounded-full bg-near/15 px-2.5 py-1 text-xs font-bold text-near"><FlaskConical size={13} aria-hidden="true" /> Experimental</span>
-      </h1>
-    </>
+  const header = (lead?: React.ReactNode) => (
+    <ScreenHeader title="Treino de acordes" icon={Grid3x3} onExit={() => { leaveRun(); onExit(); }} width={lead ? 'max-w-4xl' : 'max-w-3xl'} titleRef={headingRef}
+      badge={<span className="flex items-center gap-1 rounded-full bg-near/15 px-2.5 py-1 text-xs font-bold tracking-normal text-near"><FlaskConical size={13} aria-hidden="true" /> Experimental</span>}>
+      {lead}
+    </ScreenHeader>
   );
 
   if (run === null) {
     return (
       <main className="h-full overflow-y-auto overflow-x-hidden" aria-label="Treino de acordes">
-        <div className="mx-auto max-w-4xl px-4 pb-10 pt-6 sm:px-8">
-          {header}
+        {header(<>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300">
             Um acorde aparece na tela, com o desenho no braço. Toque o acorde e, quando o PRGB o reconhecer, vem o próximo. No Treino você vai no seu ritmo; no Desafio há um cronômetro e o jogo conta quantos acordes você acerta.
           </p>
           <p className="mt-2 max-w-2xl text-xs leading-5 text-ink-300">{CHORD_PROOF_TEXT}</p>
+        </>)}
+        <div className="mx-auto max-w-4xl px-5 pb-6 sm:px-8">
 
           {!isAudioRunning && (
             <div className={`${card} mt-5 flex flex-wrap items-center gap-3 p-4`} role="status">
-              <p className="min-w-0 flex-1 text-sm text-ink-200">A guitarra ainda não está conectada. {audioError ?? 'Conecte para o PRGB poder ouvir os acordes.'}</p>
+              <p className="min-w-0 flex-1 text-sm text-ink-200 max-sm:basis-full">A guitarra ainda não está conectada. {audioError ?? 'Conecte para o PRGB poder ouvir os acordes.'}</p>
               <button type="button" className={btnPrimary} onClick={() => void startAudio()}>Conectar guitarra</button>
               <button type="button" className={btnGhost} onClick={onOpenAudioSettings}>Painel de áudio</button>
             </div>
           )}
           {isAudioRunning && !audioOptions.guidedDetection && (
             <div className={`${card} mt-5 flex flex-wrap items-center gap-3 p-4`} role="status">
-              <p className="min-w-0 flex-1 text-sm text-ink-200">O Treino de acordes usa a "Detecção guiada", que está desligada em Áudio.</p>
+              <p className="min-w-0 flex-1 text-sm text-ink-200 max-sm:basis-full">O Treino de acordes usa a "Detecção guiada", que está desligada em Áudio.</p>
               <button type="button" className={btnPrimary} onClick={() => void changeAudioOptions({ guidedDetection: true })}>Ligar a detecção guiada</button>
             </div>
           )}
@@ -227,7 +224,8 @@ export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioS
             <p className="mt-3 text-xs text-ink-300">{chosenCount} {chosenCount === 1 ? 'acorde escolhido' : 'acordes escolhidos'}{chosenCount < 2 ? ': escolha pelo menos 2.' : '.'}</p>
           </section>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          {/* Stays at hand while the player picks chords: the list is taller than the screen */}
+          <div className="sticky bottom-0 z-10 -mx-2 mt-5 flex flex-wrap items-center gap-3 border-t border-ink-700 bg-ink-950/95 px-2 py-3 backdrop-blur">
             <button type="button" className={btnPrimary} disabled={!canStart} onClick={begin}>
               <Play size={16} className="fill-current" aria-hidden="true" /> {config.mode === 'desafio' ? `Começar o desafio de ${config.seconds} s` : 'Começar o treino'}
             </button>
@@ -264,8 +262,8 @@ export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioS
     const summary = summarize(run);
     return (
       <main className="h-full overflow-y-auto overflow-x-hidden" aria-label="Resultado do treino de acordes">
-        <div className="mx-auto max-w-3xl px-4 pb-10 pt-6 sm:px-8">
-          {header}
+        {header()}
+        <div className="mx-auto max-w-3xl px-5 pb-10 sm:px-8">
           <section className={`${card} mt-6 p-5`} aria-labelledby="resultado">
             <h2 id="resultado" className="font-display text-2xl font-bold text-ink-100">{run.config.mode === 'desafio' ? 'Tempo esgotado' : 'Treino encerrado'}</h2>
             {newRecord && <p className="mt-2 flex items-center gap-2 text-sm font-bold text-hit" role="status"><Trophy size={16} aria-hidden="true" /> Nova melhor marca para {run.config.seconds} s.</p>}

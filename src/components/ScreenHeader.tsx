@@ -1,0 +1,39 @@
+import React from 'react';
+import { ArrowLeft, type LucideIcon } from 'lucide-react';
+import { BrandMark } from './BrandMark';
+
+export interface ScreenHeaderProps {
+  title: string;
+  icon: LucideIcon;
+  onExit: () => void;
+  width: string; // the max-width class of the screen's content, so the header lines up with it
+  exitLabel?: string;
+  sticky?: boolean;
+  titleRef?: React.Ref<HTMLHeadingElement>;
+  titleId?: string;
+  badge?: React.ReactNode;
+  children?: React.ReactNode; // the lead paragraphs under the title
+}
+
+// One header for every screen outside the game: the way back and the brand in a thin bar, then the title block
+export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
+  title, icon: Icon, onExit, width, exitLabel = 'Voltar ao início', sticky = true, titleRef, titleId, badge, children
+}) => (
+  <>
+    <header className={'border-b border-ink-700/70 bg-ink-950/95' + (sticky ? ' sticky top-0 z-30 backdrop-blur-xl' : '')}>
+      <div className={'mx-auto flex min-h-14 items-center justify-between gap-3 px-3 sm:px-6 ' + width}>
+        <button type="button" onClick={onExit} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 transition hover:bg-ink-800 hover:text-amp-300">
+          <ArrowLeft size={18} aria-hidden="true" /> {exitLabel}
+        </button>
+        <BrandMark size={24} className="pr-2 [&>span]:text-lg" />
+      </div>
+    </header>
+    <div className={'mx-auto flex items-start gap-4 px-5 pt-6 sm:px-8 sm:pt-8 ' + width}>
+      <span className="hidden size-12 shrink-0 items-center justify-center rounded-2xl border border-amp-500/30 bg-amp-500/10 text-amp-300 sm:flex"><Icon size={24} aria-hidden="true" /></span>
+      <div className="min-w-0 flex-1">
+        <h1 id={titleId} ref={titleRef} tabIndex={-1} className={'font-display text-3xl font-bold tracking-tight' + (badge ? ' flex flex-wrap items-center gap-3' : '')}>{title}{badge}</h1>
+        {children}
+      </div>
+    </div>
+  </>
+);

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Circle, Dumbbell, Star } from 'lucide-react';
+import { Award, Check, Circle, Dumbbell, Star } from 'lucide-react';
 import { saveWeeklyGoal } from '../context/progressStore';
 import { ACHIEVEMENTS } from '../services/achievements';
 import {
@@ -11,6 +11,7 @@ import {
   CONTENT_PAGE_SIZE, contentTitle, formatDate, hasProgress, playedContents, plural, starsText, weekDays
 } from './progress/viewModel';
 import { ACCURACY_TEXT, PICKS_TEXT, STARS_RULE_TEXT } from './progress/starRules';
+import { ScreenHeader } from './ScreenHeader';
 
 // Everything here is read from this browser. The wording says what the player did, never what is missing.
 
@@ -54,13 +55,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({ progress, now, onGoa
 
   return (
     <main className="h-full overflow-y-auto overflow-x-hidden">
-      <div className="mx-auto max-w-5xl px-4 pb-10 pt-6 sm:px-8">
-        <button type="button" onClick={onExit} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-ink-200 hover:bg-ink-800">
-          <ArrowLeft size={18} aria-hidden="true" /> Voltar ao início
-        </button>
-        <h1 ref={heading} tabIndex={-1} className="mt-4 font-display text-3xl font-bold">Meu progresso</h1>
+      <ScreenHeader title="Meu progresso" icon={Award} onExit={onExit} width="max-w-5xl" titleRef={heading}>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300">Estrelas, palhetas e dias de ensaio ficam guardados só neste navegador.</p>
         <p className="mt-2 max-w-2xl text-xs leading-5 text-ink-300">{STARS_RULE_TEXT} {ACCURACY_TEXT}</p>
+      </ScreenHeader>
+      <div className="mx-auto max-w-5xl px-5 pb-10 sm:px-8">
         <p role="status" className="sr-only">{announcement}</p>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-2">

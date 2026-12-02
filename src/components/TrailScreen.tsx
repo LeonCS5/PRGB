@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ListChecks, Play, Route, Star } from 'lucide-react';
+import { ListChecks, Play, Route, Star } from 'lucide-react';
 import { LEVEL_NAMES, type Exercise, type ExercisePattern } from '../services/exercises';
 import { loadProgress, MAX_STARS } from '../services/progress';
 import { summarizeTrail, TRAIL_STEP_COUNT, type ResolvedStep, type StageSummary, type TrailSummary } from '../services/trail';
 import { ACCURACY_TEXT, STARS_RULE_TEXT } from './progress/starRules';
 import { plural, starsText } from './progress/viewModel';
+import { ScreenHeader } from './ScreenHeader';
 
 // A path through the exercise library, easiest first. Everything is read from this browser, nothing is locked and the
 // wording says what the player has done, never what is missing.
@@ -66,17 +67,13 @@ export const TrailView: React.FC<TrailViewProps> = ({ summary, onPlay, onExit, o
 
   return (
     <main className="h-full overflow-y-auto overflow-x-hidden">
-      <div className="mx-auto max-w-4xl px-4 pb-10 pt-6 sm:px-8">
-        <button type="button" onClick={onExit} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-ink-200 hover:bg-ink-800">
-          <ArrowLeft size={18} aria-hidden="true" /> Voltar ao início
-        </button>
-        <h1 ref={heading} tabIndex={-1} className="mt-4 flex items-center gap-3 font-display text-3xl font-bold">
-          <Route size={28} className="shrink-0 text-amp-400" aria-hidden="true" /> Trilha
-        </h1>
+      <ScreenHeader title="Trilha" icon={Route} onExit={onExit} width="max-w-4xl" titleRef={heading}>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300">
           {TRAIL_STEP_COUNT} exercícios em {summary.stages.length} etapas, do primeiro som até o material mais difícil. Siga a ordem ou toque o que quiser: nada fica bloqueado. As estrelas ficam só neste navegador.
         </p>
         <p className="mt-2 max-w-2xl text-xs leading-5 text-ink-300">{STARS_RULE_TEXT} {ACCURACY_TEXT}</p>
+      </ScreenHeader>
+      <div className="mx-auto max-w-4xl px-5 pb-10 sm:px-8">
 
         <section aria-labelledby="trail-summary" className={`${card} mt-5 p-4 sm:p-5`}>
           <h2 id="trail-summary" className="font-display text-lg font-bold text-ink-100">Seu caminho</h2>

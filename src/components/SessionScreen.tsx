@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, ListChecks, Play, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ListChecks, Play, Plus, Trash2 } from 'lucide-react';
 import { categoryOf, EXERCISE_CATEGORIES, exerciseByCode, LEVEL_NAMES, patternName, type ExerciseCategory } from '../services/exercises';
 import { KEYS, keyName } from '../services/musicTheory';
 import { loadProgress, type Progress } from '../services/progress';
@@ -10,6 +10,7 @@ import {
 import { RESOLVED_TRAIL, summarizeTrail } from '../services/trail';
 import { OptionGroup } from './appearance/controls';
 import type { Option } from './appearance/options';
+import { ScreenHeader } from './ScreenHeader';
 
 // Builds the list of exercises for a practice session: from a trail stage, by time or by hand. Nothing here is saved:
 // the list lives while the screen is open.
@@ -108,16 +109,12 @@ export const SessionView: React.FC<SessionViewProps> = ({ progress, now, onStart
 
   return (
     <main className="h-full overflow-y-auto overflow-x-hidden">
-      <div className="mx-auto max-w-4xl px-4 pb-10 pt-6 sm:px-8">
-        <button type="button" onClick={onExit} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-ink-200 hover:bg-ink-800">
-          <ArrowLeft size={18} aria-hidden="true" /> Voltar ao início
-        </button>
-        <h1 ref={heading} tabIndex={-1} className="mt-4 flex items-center gap-3 font-display text-3xl font-bold">
-          <ListChecks size={28} className="shrink-0 text-signal-300" aria-hidden="true" /> Sessão de prática
-        </h1>
+      <ScreenHeader title="Sessão de prática" icon={ListChecks} onExit={onExit} width="max-w-4xl" titleRef={heading}>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300">
           Vários exercícios um depois do outro, sem voltar ao menu. Cada um começa assim que o anterior termina; o resultado de todos aparece no fim. Para parar antes, use Encerrar.
         </p>
+      </ScreenHeader>
+      <div className="mx-auto max-w-4xl px-5 pb-10 sm:px-8">
         <p role="status" className="sr-only">{announcement}</p>
 
         <div className="mt-5 grid gap-5">
