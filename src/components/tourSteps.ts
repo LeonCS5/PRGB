@@ -55,7 +55,7 @@ const STEPS: readonly StepDef[] = [
   {
     id: 'chords',
     title: 'Treino de acordes (experimental)',
-    text: 'Um acorde aparece na tela com o desenho no braço; você toca e, quando o PRGB o reconhece, vem o próximo. O Treino não tem cronômetro; o Desafio tem (30, 60 ou 90 segundos) e guarda a sua melhor marca só neste navegador. O reconhecimento de acordes foi medido só com cordas sintetizadas, não com guitarra de verdade, e pode aceitar um acorde que tenha as notas pedidas mais uma nota grave: se errar, use "Pular" e conte pelo Gravar teste.',
+    text: 'Um acorde aparece na tela com o desenho no braço; você toca e, quando o PRGB o reconhece, vem o próximo. O Treino não tem cronômetro; o Desafio tem (30, 60 ou 90 segundos) e guarda a sua melhor marca só neste navegador. O reconhecimento de acordes foi medido só com cordas sintetizadas, não com guitarra de verdade, e pode aceitar um acorde que tenha as notas pedidas mais uma nota grave: se errar, use "Pular" e conte em "Reportar problema", no rodapé.',
     action: { id: 'chords', label: 'Abrir o Treino de acordes' }
   },
   {
