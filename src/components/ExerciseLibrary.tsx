@@ -121,7 +121,7 @@ const ExerciseCard: React.FC<ExerciseCardProps> = ({ exercise, keyIndex, pattern
 
   return (
     <button type="button" onClick={sequence && playAll ? () => playAll.start(variations) : onPlay}
-      className={'group flex min-h-32 w-full cursor-pointer flex-col rounded-2xl border bg-ink-900 p-4 text-left transition hover:bg-ink-800 ' + (sequence ? 'border-signal-500/50 hover:border-signal-400' : 'border-ink-700 hover:border-amp-500/60')}>
+      className={'lift group flex min-h-32 w-full cursor-pointer flex-col rounded-2xl border bg-ink-900 p-4 text-left transition hover:bg-ink-800 ' + (sequence ? 'border-signal-500/50 hover:border-signal-400' : 'border-ink-700 hover:border-amp-500/60')}>
       <span className="flex items-start justify-between gap-3">
         <span className="font-display text-base font-bold leading-snug text-ink-100">{exercise.title}</span>
         <span className={'flex size-8 shrink-0 items-center justify-center rounded-lg bg-ink-800 transition ' + (sequence ? 'text-signal-300 group-hover:bg-signal-400 group-hover:text-ink-950' : 'text-amp-300 group-hover:bg-amp-400 group-hover:text-ink-950')}>
@@ -223,7 +223,7 @@ export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewCh
   return (
     <div className="h-full overflow-y-auto overflow-x-hidden">
       <header className="sticky top-0 z-30 border-b border-ink-700/70 bg-ink-950/95 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-4 px-5 sm:px-8 lg:px-12">
+        <div className="mx-auto flex min-h-14 max-w-7xl items-center gap-4 px-5 sm:px-8 lg:px-12">
           <button type="button" onClick={onExit} aria-label="PRGB: voltar ao início" className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg">
             <ArrowLeft size={18} aria-hidden="true" /><BrandMark size={28} className="[&>span]:hidden [&>span]:text-lg sm:[&>span]:inline" />
           </button>
@@ -237,7 +237,7 @@ export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewCh
       </header>
 
       <div className="mx-auto grid max-w-7xl gap-6 px-5 py-6 sm:px-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 lg:px-12 lg:py-8">
-        <nav aria-label="Categorias de exercício" className="lg:sticky lg:top-24 lg:self-start">
+        <nav aria-label="Categorias de exercício" className="lg:sticky lg:top-20 lg:self-start">
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-1 lg:gap-1">
             {EXERCISE_CATEGORIES.map((item) => {
               const isCurrent = item.id === category.id;
@@ -256,8 +256,8 @@ export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewCh
         </nav>
 
         <main className="min-w-0">
-          <h2 className="flex items-center gap-3 font-display text-3xl font-bold tracking-tight">
-            <CategoryIcon id={category.id} size={26} className="shrink-0 text-amp-400" /> {category.title}
+          <h2 className="flex items-center gap-4 font-display text-3xl font-bold tracking-tight">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-amp-500/30 bg-amp-500/10 text-amp-300"><CategoryIcon id={category.id} size={24} /></span> {category.title}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300 sm:text-base">{category.summary}</p>
           {category.note && (

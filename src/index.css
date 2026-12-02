@@ -184,6 +184,17 @@
 @media (min-width: 150rem) { html { font-size: 125%; } }
 @media (min-width: 200rem) { html { font-size: 150%; } }
 
+/* Native pieces (selects, checkboxes, scrollbars) in the dark version, like the rest of the page */
+html {
+  color-scheme: dark;
+  scrollbar-color: var(--color-ink-600) transparent;
+}
+
+@layer base {
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+}
+
 html, body, #root {
   margin: 0;
   padding: 0;
@@ -205,6 +216,31 @@ html, body, #root {
 :focus-visible {
   outline: 2px solid var(--color-signal-400);
   outline-offset: 2px;
+}
+
+/* Game HUD: a hairline between the readings, only where the screen has the room (no change of height) */
+@media (min-width: 40rem) and (min-height: 37.5rem) {
+  .hud-cell + .hud-cell {
+    border-left: 1px solid var(--color-ink-700);
+    padding-left: 0.75rem;
+  }
+}
+
+/* ---- Small motion: dialogs arrive, screens fade in, cards that lead somewhere rise a little under the pointer.
+   None of it runs with reduced motion, and "reduzir efeitos" in Appearance turns it off too. Opacity only on the
+   screens: a transform there would move their fixed and sticky parts ---- */
+@keyframes prgb-dialog { from { opacity: 0; scale: 0.98; } }
+@keyframes prgb-fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-effects="off"]) dialog[open] { animation: prgb-dialog 160ms ease-out; }
+  html:not([data-effects="off"]) main { animation: prgb-fade 200ms ease-out; }
+  html:not([data-effects="off"]) .lift { transition: translate 150ms ease-out, border-color 150ms, background-color 150ms; }
+  @media (hover: hover) {
+    html:not([data-effects="off"]) .lift:hover { translate: 0 -2px; }
+  }
+  /* A press that can be felt on the main buttons (the arcade style has its own) */
+  html:not([data-effects="off"]):not([data-ui="arcade"]) button[class*="bg-amp-"]:enabled:active { scale: 0.985; }
 }
 
 @media (prefers-reduced-motion: reduce) {

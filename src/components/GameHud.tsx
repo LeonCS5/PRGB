@@ -22,7 +22,7 @@ export const SoloHud: React.FC<SoloHudProps> = ({ score, goal }) => {
         { label: 'COMBO', value: comboText(score.combo), color: 'text-near' },
         { label: 'PRECISÃO', value: accuracyPercent(score) + '%', color: 'text-hit' },
         { label: 'MAX COMBO', value: score.maxCombo, color: 'text-signal-300' }
-      ].map(item => <div key={item.label}>
+      ].map(item => <div key={item.label} className="hud-cell">
         <p className="text-[0.6875rem] tracking-wider text-ink-300 phone-land:text-[0.5625rem] phone-land:tracking-normal">{item.label}</p>
         <p className={'mt-0.5 text-xl font-bold sm:text-2xl [@media(max-height:45rem)]:sm:text-xl phone-land:text-base! phone-land:leading-5 ' + item.color} style={item.label === 'COMBO' ? comboGlowStyle(score.combo, effects) : undefined}>{item.value}</p>
         {item.label === 'PONTUAÇÃO' && goal != null && <p className="truncate text-xs text-amp-200">Meta: {formatPoints(goal)}</p>}
