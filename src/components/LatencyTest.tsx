@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { PickBadge } from './poster';
 import { Check, Timer, X } from 'lucide-react';
 import { InputLevelMeter } from './AudioRouting';
 import { ModalFrame } from './ModalFrame';
@@ -267,7 +268,7 @@ export const LatencyTest: React.FC<LatencyTestProps> = ({ isOpen, onClose }) => 
         <X size={20} aria-hidden="true" />
       </button>
       <div className="mb-5 flex items-center gap-3 pr-10">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-amp-500/30 bg-amp-500/10 text-amp-300"><Timer size={22} aria-hidden="true" /></span>
+        <PickBadge className="size-12 text-amp-400"><Timer size={22} aria-hidden="true" /></PickBadge>
         <div>
           <h2 id={TITLE_ID} className="font-display text-xl font-bold">Teste de latência</h2>
           <p className="text-xs text-ink-300">Mede quanto o PRGB demora para ouvir a sua nota</p>

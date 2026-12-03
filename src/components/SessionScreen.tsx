@@ -38,7 +38,7 @@ const MINUTE_OPTIONS: readonly Option<SessionMinutes>[] = SESSION_MINUTES.map((m
 const PREVIEW_LIMIT = 40;
 
 const field = 'min-h-11 w-full min-w-0 rounded-lg border border-ink-600 bg-ink-900 px-3 text-sm text-ink-100';
-const card = 'rounded-2xl border border-ink-700 bg-ink-900 p-4 sm:p-5';
+const card = 'poster p-4 sm:p-6';
 const iconButton = 'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-ink-600 text-ink-100 hover:bg-ink-800 disabled:cursor-default disabled:opacity-40';
 
 const itemLabel = (item: SessionItem): string => {
@@ -186,7 +186,7 @@ export const SessionView: React.FC<SessionViewProps> = ({ progress, now, onStart
           </section>
 
           <section aria-labelledby={`${ids}-long`} className={card}>
-            <h2 id={`${ids}-long`} className="font-display text-lg font-bold text-ink-100">Deixar mais longa</h2>
+            <h2 id={`${ids}-long`} className="title-poster text-2xl text-ink-100">Deixar mais longa</h2>
             <p className="mt-1 text-sm text-ink-300">Cada exercício rende mais sem virar uma repetição da mesma coisa.</p>
             <div className="mt-4 grid gap-4">
               <OptionGroup legend="Tons por exercício" name={`${ids}-keys`} options={KEY_OPTIONS} value={keys} onChange={setKeys} columns="grid-cols-2 sm:grid-cols-4" />
@@ -202,7 +202,7 @@ export const SessionView: React.FC<SessionViewProps> = ({ progress, now, onStart
 
           {mode === 'minha' && (
             <section ref={listRef} aria-labelledby={`${ids}-mine`} className={card}>
-              <h2 id={`${ids}-mine`} className="font-display text-lg font-bold text-ink-100">Sua lista</h2>
+              <h2 id={`${ids}-mine`} className="title-poster text-2xl text-ink-100">Sua lista</h2>
               {entries.length === 0 ? (
                 <p className="mt-2 text-sm text-ink-300">Nada por aqui ainda. Escolha exercícios acima e toque em Adicionar.</p>
               ) : (
@@ -225,7 +225,7 @@ export const SessionView: React.FC<SessionViewProps> = ({ progress, now, onStart
           )}
 
           <section aria-labelledby={`${ids}-preview`} className={card}>
-            <h2 id={`${ids}-preview`} className="font-display text-lg font-bold text-ink-100">Sua sessão</h2>
+            <h2 id={`${ids}-preview`} className="title-poster text-2xl text-ink-100">Sua sessão</h2>
             {items.length === 0 ? (
               <p className="mt-2 text-sm text-ink-300">{mode === 'minha' ? 'Adicione ao menos um exercício para começar.' : 'Não há exercícios para esta escolha.'}</p>
             ) : (

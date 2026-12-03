@@ -9,7 +9,7 @@ export const CrashScreen: React.FC = () => (
     <BrandMark size={32} />
     <TriangleAlert size={36} aria-hidden="true" className="text-amp-300" />
     <div role="alert" className="max-w-md">
-      <h1 className="font-display text-xl font-bold">Algo deu errado por aqui</h1>
+      <h1 className="title-poster text-4xl">Algo deu errado por aqui</h1>
       <p className="mt-2 text-sm leading-6 text-ink-300">
         O PRGB encontrou um erro e precisou parar esta tela. Seus recordes ficam guardados neste navegador. Recarregue a página para voltar a tocar.
       </p>
@@ -69,12 +69,12 @@ export const LoadFailureView: React.FC<LoadFailureViewProps> = ({ overlay, updat
   const Heading = overlay ? 'h2' : 'h1';
   const box = updating ? (
     <div role="status" className="max-w-md rounded-2xl border border-ink-700 bg-ink-900 p-5 text-left text-ink-100 shadow-panel">
-      <Heading className="font-display text-lg font-bold">Atualizando o PRGB…</Heading>
+      <Heading className="title-poster text-2xl">Atualizando o PRGB…</Heading>
       <p className="mt-2 text-sm leading-6 text-ink-300">Saiu uma versão nova. A página recarrega sozinha em instantes.</p>
     </div>
   ) : (
     <div role="alert" className="max-w-md rounded-2xl border border-ink-700 bg-ink-900 p-5 text-left text-ink-100 shadow-panel">
-      <Heading className="font-display text-lg font-bold">Não deu para carregar esta parte</Heading>
+      <Heading className="title-poster text-2xl">Não deu para carregar esta parte</Heading>
       <p className="mt-2 text-sm leading-6 text-ink-300">
         Confira a conexão e tente de novo. Se o PRGB acabou de ser atualizado, recarregar a página resolve.
       </p>

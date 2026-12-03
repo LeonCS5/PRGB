@@ -9,6 +9,7 @@ import { isRankableSongId } from '../services/rankable';
 import { songSongId } from '../services/songIds';
 import { findSongPart, ORIGINAL_COMPOSER } from '../services/songs';
 import { ScreenHeader } from './ScreenHeader';
+import { CoverArt } from './poster';
 
 export interface RepertoireLibraryProps {
   onPlay: (part: GamePart) => void;
@@ -55,11 +56,14 @@ export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, on
       <div className="mx-auto max-w-7xl px-5 pb-10 sm:px-8">
         {error && <p role="alert" className="mt-4 rounded-xl border border-miss/40 bg-miss/10 px-4 py-3 text-sm text-ink-100">{error}</p>}
         <p role="status" className="mt-3 min-h-5 text-sm text-ink-300">{loadingId !== null ? 'Carregando peça…' : ''}</p>
-        <div className="mt-2 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-2 grid gap-7 sm:grid-cols-2 xl:grid-cols-3">
           {SONG_CATALOG.map(({ info }, index) => (
-            <article key={info.code} className="lift flex min-w-0 flex-col overflow-hidden rounded-3xl border border-ink-700 bg-ink-900 p-5">
-              <p aria-hidden="true" className={`sleeve ${SLEEVES[index % SLEEVES.length]} -mx-5 -mt-5 mb-4`}><span>{String(index + 1).padStart(2, '0')}</span></p>
-              <h2 className="font-display text-2xl font-bold leading-tight tracking-tight">{info.title}</h2>
+            <article key={info.code} className="poster flex min-w-0 flex-col p-5">
+              <p aria-hidden="true" className={`sleeve ${SLEEVES[index % SLEEVES.length]} -mx-5 -mt-5 mb-4 rounded-t-[inherit]`}>
+                <CoverArt variant={index} />
+                <span>{String(index + 1).padStart(2, '0')}</span>
+              </p>
+              <h2 className="title-poster text-3xl">{info.title}</h2>
               <p className="mt-1 text-sm text-ink-200">{info.composer}</p>
               <p className="mt-1 text-xs text-ink-300">{info.composerDeathYear === null ? (info.composer === ORIGINAL_COMPOSER ? 'Obra original do PRGB' : 'Melodia tradicional, domínio público') : `Domínio público (autor faleceu em ${info.composerDeathYear})`}</p>
               <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
@@ -78,7 +82,7 @@ export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, on
                     {bests.map((best) => <p key={best.speed} className="mb-2 font-mono text-sm text-amp-300">Recorde a {best.speed.toLocaleString('pt-BR')}×: {best.score.toLocaleString('pt-BR')} pontos</p>)}
                     <button type="button" disabled={loadingId !== null} onClick={() => void play(songId)}
                       aria-label={`Tocar ${info.title} — ${part.name}`}
-                      className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amp-400 px-4 py-3 text-sm font-bold text-ink-950 transition hover:bg-amp-300 disabled:cursor-wait disabled:opacity-70">
+                      className="btn-ink w-full">
                       <Play size={16} className="fill-current" aria-hidden="true" /> {loadingId === songId ? 'Carregando…' : `Tocar ${part.name}`}
                     </button>
                   </div>
@@ -88,7 +92,7 @@ export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, on
           ))}
         </div>
         {isAcervoEnabled() && <button type="button" onClick={onSearch} disabled={loadingId !== null}
-          className="mt-8 flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-ink-600 px-4 py-3 text-left text-sm font-semibold text-ink-100 transition hover:border-ink-400 hover:bg-ink-800 disabled:opacity-70">
+          className="btn-line mt-10 justify-start! text-left disabled:opacity-70">
           <Search size={18} className="shrink-0 text-signal-300" aria-hidden="true" /> Buscar músicas (experimental)
         </button>}
       </div>

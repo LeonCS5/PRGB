@@ -1,4 +1,5 @@
 import { isAcervoEnabled } from '../services/acervoFlag';
+import { PickBadge, StringWaves } from './poster';
 import { ModalFrame } from './ModalFrame';
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { TriangleAlert, Search, Music, Disc, ListOrdered, Loader2, X, ChevronRight, User, Users } from 'lucide-react';
@@ -180,9 +181,9 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
         </button>
 
         <div className="flex items-center gap-3 pr-10 mb-5 short:mb-2">
-          <div className="flex size-11 shrink-0 short:hidden items-center justify-center rounded-xl border border-amp-500/30 bg-amp-500/10 text-amp-300">
+          <PickBadge className="size-12 text-amp-400 short:hidden">
             <Music size={22} aria-hidden="true" />
-          </div>
+          </PickBadge>
           <div>
             <h2 id="SongSearchModal-title" className="font-display text-xl font-bold short:text-base">Acervo externo (experimental)</h2>
             <p className="text-xs text-ink-300 short:hidden">
@@ -316,7 +317,7 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
           ) : results.length > 0 ? (
             /* Search Results */
             <div className="space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-wider text-ink-300 mb-2">
+              <div className="eyebrow text-ink-300 mb-2">
                 Resultados ({results.length}):
               </div>
               {results.map((song) => (
@@ -324,12 +325,12 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
                   key={song.songId}
                   onClick={() => handleSelectSong(song.songId)}
                   disabled={isLoadingTab || isSearching}
-                  className="group w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-ink-700 bg-ink-850 hover:border-amp-500/60 hover:bg-ink-800 transition text-left cursor-pointer disabled:cursor-wait"
+                  className="group w-full flex items-center justify-between gap-3 p-3 rounded-xl border-2 border-ink-700 border-l-4 border-l-amp-500 bg-ink-850 hover:border-amp-400 hover:bg-ink-800 transition text-left cursor-pointer disabled:cursor-wait"
                 >
                   <div className="flex items-center gap-3">
-                    <Disc className="shrink-0 text-ink-400 group-hover:text-amp-300" size={20} aria-hidden="true" />
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-ink-600 bg-ink-950"><Disc className="text-amp-300 group-hover:rotate-45 motion-safe:transition-transform" size={20} aria-hidden="true" /></span>
                     <div>
-                      <div className="text-sm font-semibold text-ink-100">{song.title}</div>
+                      <div className="font-display text-base font-bold text-ink-100">{song.title}</div>
                       <div className="text-xs text-ink-300">{song.artist}</div>
                     </div>
                   </div>
@@ -340,7 +341,12 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
               ))}
             </div>
           ) : (
-            !error && <p className="rounded-xl border border-dashed border-ink-700 px-4 py-6 text-center text-sm leading-6 text-ink-300">{isSearching ? 'Buscando…' : 'Digite o nome de uma música ou banda para começar.'}</p>
+            !error && (
+              <div className="rounded-xl border-2 border-dashed border-ink-700 px-4 py-5 text-center">
+                <StringWaves className={'mx-auto mb-2 h-12 w-48 short:hidden' + (isSearching ? ' wave-loading' : '')} />
+                <p className="text-sm leading-6 text-ink-300">{isSearching ? 'Buscando…' : 'Digite o nome de uma música ou banda para começar.'}</p>
+              </div>
+            )
           )}
         </div>
     </ModalFrame>

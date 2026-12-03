@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { PickBadge, StringWaves } from './poster';
 import { ArrowRight, X } from 'lucide-react';
 import { ModalFrame } from './ModalFrame';
 import { clampStep, tourSteps, type TourActionId, type TourOptions } from './tourSteps';
@@ -25,7 +26,7 @@ const Tour: React.FC<Omit<WelcomeTourProps, 'isOpen'>> = ({ rankingOn, acervoOn,
     <ModalFrame titleId="WelcomeTour-title" onClose={onClose} selfOpened={selfOpened} className="max-w-lg overflow-y-auto">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 id="WelcomeTour-title" className="font-mono text-xs tracking-widest text-amp-300">GUIA DO PRGB</h2>
+          <h2 id="WelcomeTour-title" className="eyebrow text-amp-300">GUIA DO PRGB</h2>
           <p className="mt-1 text-xs text-ink-300">Passo {current + 1} de {steps.length}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Fechar o guia" className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg text-ink-300 hover:text-ink-100"><X size={20} aria-hidden="true" /></button>
@@ -34,8 +35,13 @@ const Tour: React.FC<Omit<WelcomeTourProps, 'isOpen'>> = ({ rankingOn, acervoOn,
         <div className="h-full bg-amp-400 transition-[width] motion-reduce:transition-none" style={{ width: `${((current + 1) / steps.length) * 100}%` }} />
       </div>
 
-      <div aria-live="polite" className="mt-5">
-        <h3 className="font-display text-xl font-bold">{step.title}</h3>
+      <div aria-hidden="true" className="relative mt-4 flex h-24 items-center overflow-hidden rounded-lg border border-ink-700 bg-ink-950 short:hidden">
+        <StringWaves className="absolute inset-0 h-full w-full" />
+        <PickBadge filled className="relative ml-4 size-16 text-amp-400">{current + 1}</PickBadge>
+      </div>
+
+      <div aria-live="polite" className="mt-4">
+        <h3 className="title-poster text-3xl">{step.title}</h3>
         <p className="mt-2 text-sm leading-6 text-ink-200">{step.text}</p>
       </div>
 

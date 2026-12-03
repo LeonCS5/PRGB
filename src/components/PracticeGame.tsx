@@ -1548,7 +1548,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         <div className="flex items-center justify-between gap-3 short:min-w-0 short:flex-1 phone-land:gap-2">
           <button onClick={() => askToLeave('exit')} aria-label="PRGB: voltar ao início" className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg"><ArrowLeft size={18} aria-hidden="true" /><BrandMark size={26} className="[&>span]:hidden sm:[&>span]:inline [&>span]:text-lg phone-land:[&>span]:hidden!" /></button>
           <div className="min-w-0 flex-1 font-display">
-            <h1 className="truncate text-base font-bold sm:text-xl phone-land:text-sm!">{mainTab.title}</h1>
+            <h1 className="truncate font-poster text-base font-normal tracking-wide uppercase sm:text-xl phone-land:text-sm!">{mainTab.title}</h1>
             <p className="truncate text-xs text-ink-300">{isDuo ? `Dupla · ${duoParts}` : `${mainTab.artist} · ${mainTab.trackName}`}</p>
           </div>
           <AudioRouteBadge />
@@ -1703,7 +1703,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       )}
       {pendingLeave && (
         <ModalFrame titleId={leaveTitleId} onClose={dismissLeave} selfOpened={leaveFromBack} className="max-w-sm">
-          <h2 id={leaveTitleId} className="font-display text-xl font-bold">{endless ? 'Encerrar as frases infinitas?' : pendingLeave === 'end' ? 'Encerrar a sessão?' : 'Sair da partida?'}</h2>
+          <h2 id={leaveTitleId}>{endless ? 'Encerrar as frases infinitas?' : pendingLeave === 'end' ? 'Encerrar a sessão?' : 'Sair da partida?'}</h2>
           <p className="mt-2 text-sm leading-6 text-ink-300">{endless ? `Você tocou ${leaveStats}. Nada disso vale recorde, estrelas ou ranking; é só treino.` : pendingLeave === 'end' ? 'Os exercícios já feitos ficam no resumo. A jogada em andamento se perde.' : 'Seu progresso desta jogada se perde.'}</p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row-reverse">
             <button type="button" autoFocus onClick={dismissLeave} className="min-h-11 flex-1 cursor-pointer rounded-xl bg-amp-400 px-4 font-bold text-ink-950 transition hover:bg-amp-300">Continuar tocando</button>

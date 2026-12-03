@@ -1,4 +1,5 @@
 import { ModalFrame } from './ModalFrame';
+import { PickBadge } from './poster';
 import React, { useEffect, useState } from 'react';
 import {
   Volume2,
@@ -81,9 +82,9 @@ export const AmpRack: React.FC<AmpRackProps> = ({
         {/* Header with PRGB Amp Branding and Master Monitor Toggle */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-8 border-b border-ink-800 pb-5">
           <div className="flex items-center gap-3.5">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-amp-500/30 bg-amp-500/10 text-amp-300">
+            <PickBadge className="size-12 text-amp-400">
               <Zap size={22} aria-hidden="true" />
-            </div>
+            </PickBadge>
             <div>
               <div className="flex items-center gap-2">
                 <h2 id="AmpRack-title" className="font-display text-xl font-bold text-ink-100">

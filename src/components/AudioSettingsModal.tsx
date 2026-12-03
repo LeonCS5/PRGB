@@ -1,4 +1,5 @@
 import { ModalFrame } from './ModalFrame';
+import { PickBadge } from './poster';
 import React, { useEffect, useState } from 'react';
 import {
   Mic,
@@ -73,9 +74,9 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
         </button>
 
         <div className="flex items-center gap-3 pr-10 mb-6">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-amp-500/30 bg-amp-500/10 text-amp-300">
+          <PickBadge className="size-12 text-amp-400">
             <Mic size={22} aria-hidden="true" />
-          </div>
+          </PickBadge>
           <div>
             <h2 id="AudioSettingsModal-title" className="font-display text-xl font-bold">Áudio</h2>
             <p className="text-xs text-ink-300">

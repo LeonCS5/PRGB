@@ -1,4 +1,5 @@
 import { isAcervoEnabled } from '../services/acervoFlag';
+import { PickBadge } from './poster';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Cable, Check, Music, Play, Users, X } from 'lucide-react';
 import { ModalFrame } from './ModalFrame';
@@ -239,9 +240,9 @@ export const DuoSetupModal: React.FC<DuoSetupModalProps> = ({ onCancel, onPlayDe
         className="absolute right-3 top-3 flex size-10 cursor-pointer items-center justify-center rounded-xl text-ink-300 transition hover:bg-ink-800 hover:text-ink-100">
         <X size={20} aria-hidden="true" />
       </button>
-      <div className="mb-4 flex size-11 items-center justify-center rounded-xl border border-amp-500/30 bg-amp-500/10 text-amp-300">
+      <PickBadge className="size-12 text-amp-400 mb-4">
         <Users size={22} aria-hidden="true" />
-      </div>
+      </PickBadge>
       {step === 1 && <ConnectStep onCancel={onCancel} onNext={() => setStep(2)} />}
       {step === 2 && <NamesStep names={names} onChange={setNames} onBack={() => setStep(1)} onNext={() => setStep(3)} />}
       {step === 3 && <SongStep onBack={() => setStep(2)} onSearch={() => onSearchSong(resolvedNames())} onDemo={() => onPlayDemo(resolvedNames())} />}

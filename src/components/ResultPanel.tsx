@@ -184,8 +184,8 @@ const SoloResult: React.FC<ResultPanelProps> = ({ titleId, summary, parts, chall
   return (
     <>
       <div className="result-stage">
-        <p className="font-mono text-xs font-bold tracking-[0.2em] text-amp-300 short:hidden">MAIS UM RIFF NO CAMINHO</p>
-        <h2 id={titleId} className="mt-2 font-display text-3xl font-bold short:mt-0 short:text-xl">Prática concluída</h2>
+        <p className="short:hidden"><span className="stamp stamp-in text-amp-300">MAIS UM RIFF NO CAMINHO</span></p>
+        <h2 id={titleId} className="mt-2 short:mt-0">Prática concluída</h2>
         <p className="mt-1 text-sm text-ink-300">{tab.title} · {tab.trackName}{summary.speed !== 1 ? ` · ${formatSpeed(summary.speed)}` : ''}</p>
         {tab.songId > 0 && <p className="mt-2 text-sm text-near">Música do acervo experimental: não vale para o ranking.</p>}
         {/* The same stars "Seu progresso" spells out below */}
