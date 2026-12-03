@@ -51,22 +51,22 @@ const TicketContent: React.FC<{ icon: LucideIcon; title: string; detail: string;
 const Hero: React.FC<LandingProps> = (props) => {
   const { continueTitle, acervoOn, rankingOn, onNavigate } = props;
   const hasContinue = continueTitle !== null;
-  const half = hasContinue ? '' : 'col-span-2';
-  const stub = hasContinue ? 'max-sm:hidden' : '';
+  const half = hasContinue ? '' : 'col-span-2 phone-land:col-span-1';
+  const stub = (hasContinue ? 'max-sm:hidden ' : '') + 'phone-land:hidden';
   return (
     <section aria-labelledby="hero-title" className="wall paper relative isolate overflow-hidden border-b-2 border-ink-800">
-      <div className={WRAP + ' pb-12 pt-5 sm:pt-6'}>
+      <div className={WRAP + ' pb-12 pt-5 sm:pt-6 phone-land:pt-2'}>
         {props.challenge}
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[1.08fr_1fr] lg:gap-12">
           <div className="flex min-w-0 flex-col">
-            <p><span className="stamp text-amp-300">Grátis · sem instalar · só tocar</span></p>
-            <h1 id="hero-title" className="hero-title title-poster mt-4 text-[2.7rem] min-[26rem]:text-[3rem] sm:text-[4.25rem] lg:text-[3.2rem] xl:text-[3.9rem]">
-              Guitarra de verdade. <span className="misprint block text-amp-400">Direto no navegador.</span>
+            <p className="phone-land:order-last phone-land:mt-4"><span className="stamp text-amp-300">Grátis · sem instalar · só tocar</span></p>
+            <h1 id="hero-title" className="hero-title title-poster mt-4 text-[2.7rem] min-[26rem]:text-[3rem] sm:text-[4.25rem] lg:text-[3.2rem] xl:text-[3.9rem] short:lg:text-[2.7rem] phone-land:mt-0 phone-land:text-[1.75rem]!">
+              Guitarra de verdade. <span className="misprint block text-amp-400 phone-land:inline">Direto no navegador.</span>
             </h1>
-            <p className="mt-3 max-w-lg text-base leading-7 text-ink-200 max-sm:order-last max-sm:mt-6">Conecte sua guitarra, encontre seu timbre e toque suas músicas favoritas. Cada nota é um passo no seu próximo riff.</p>
-            <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3.5">
+            <p className="mt-3 max-w-lg text-base leading-7 text-ink-200 max-sm:order-last max-sm:mt-6 phone-land:order-last short:lg:order-last short:lg:mt-4">Conecte sua guitarra, encontre seu timbre e toque suas músicas favoritas. Cada nota é um passo no seu próximo riff.</p>
+            <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3.5 phone-land:mt-2 phone-land:grid-cols-3">
               {hasContinue && (
-                <button type="button" onClick={() => onNavigate('continue')} disabled={props.isRestoring} className="ticket ticket-primary col-span-2">
+                <button type="button" onClick={() => onNavigate('continue')} disabled={props.isRestoring} className="ticket ticket-primary col-span-2 phone-land:col-span-1">
                   <TicketContent icon={History} title={props.isRestoring ? 'Abrindo…' : 'Continuar'} detail={continueTitle} />
                 </button>
               )}
@@ -80,13 +80,13 @@ const Hero: React.FC<LandingProps> = (props) => {
               </button>
             </div>
 
-            <section aria-labelledby="duo-title" className="poster poster-signal mt-5 p-3 sm:px-4">
+            <section aria-labelledby="duo-title" className="poster poster-signal mt-5 p-3 sm:px-4 phone-land:mt-3 phone-land:flex phone-land:items-center phone-land:gap-4 phone-land:py-2">
               <span aria-hidden="true" className="tape tape-right" />
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <h2 id="duo-title" className="title-poster text-2xl text-signal-300">Toque em dupla</h2>
-                <p className="text-xs text-ink-300 max-sm:sr-only">Duas guitarras, um placar de equipe.</p>
+                <p className="text-xs text-ink-300 max-sm:sr-only phone-land:sr-only">Duas guitarras, um placar de equipe.</p>
               </div>
-              <div className={'mt-2 grid gap-2 ' + (rankingOn ? 'grid-cols-2' : 'grid-cols-1')}>
+              <div className={'mt-2 grid gap-2 phone-land:mt-0 phone-land:flex-1 ' + (rankingOn ? 'grid-cols-2' : 'grid-cols-1')}>
                 <button type="button" onClick={() => onNavigate('duo')} className="btn-line justify-start! text-left leading-tight">
                   <Users size={18} aria-hidden="true" className="shrink-0 text-amp-300" />
                   <span>No mesmo computador<span className="block text-xs font-normal text-ink-300">Com 2 entradas</span></span>

@@ -69,7 +69,7 @@ export const SiteHeader: React.FC<SiteNavProps> = (props) => {
   const accountLabel = hasAccount ? 'Minha conta' : 'Entrar';
   return (
     <header className="relative z-40 shrink-0 border-b-2 border-ink-700 bg-ink-950">
-      <div data-menubar className="mx-auto flex min-h-16 max-w-[90rem] items-center gap-1 px-4 sm:px-6">
+      <div data-menubar className="mx-auto flex min-h-16 phone-land:min-h-12 max-w-[90rem] items-center gap-1 px-4 sm:px-6">
         <button type="button" onClick={() => onNavigate('home')} aria-label="PRGB: início" className="mr-1 flex min-h-11 cursor-pointer items-center rounded-lg xl:mr-3">
           <BrandMark size={32} />
         </button>
@@ -141,7 +141,7 @@ export const SheetContent: React.FC<{ sheet: SheetId; props: SiteNavProps; close
   );
 };
 
-const TAB = 'tab-item flex min-h-16 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-[0.6875rem] font-bold text-ink-200 transition hover:text-amp-300';
+const TAB = 'tab-item flex min-h-16 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 phone-land:min-h-12 phone-land:flex-row phone-land:gap-2 text-[0.6875rem] font-bold text-ink-200 transition hover:text-amp-300';
 
 /** The bar at the bottom of the phone. It is part of the layout, not over it: it never covers the screen. */
 export const TabBar: React.FC<SiteNavProps> = (props) => {
