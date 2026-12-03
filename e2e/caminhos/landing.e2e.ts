@@ -342,3 +342,26 @@ for (const width of [320, 390, 768, 1024, 1280, 1366, 1920]) {
     expect(report).toEqual({ sideways: 0, outside: [], small: [] });
   });
 }
+
+// The wrappers hide horizontal overflow, so the document never scrolls sideways: look at the boxes themselves
+for (const width of [320, 390, 1024]) {
+  test(`nenhum bloco da página inicial é cortado pela lateral em ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await home(page);
+    const cut = await page.evaluate(() => [...document.querySelectorAll('main *')]
+      .filter((el) => !el.closest('[aria-hidden="true"], svg') && el.getBoundingClientRect().right > window.innerWidth + 8)
+      .map((el) => el.textContent?.slice(0, 30)));
+    expect(cut).toEqual([]);
+  });
+}
+
+test.describe('celular deitado', () => {
+  test.use({ viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true });
+
+  test('as ações do herói e a dupla estão na primeira dobra', async ({ page }) => {
+    await home(page);
+    for (const name of [/^Continuar/, /^Tocar agora/, /^Buscar músicas/, /^No mesmo computador/, /^Online, com código/]) {
+      await expect(button(main(page), name)).toBeInViewport({ ratio: 1 });
+    }
+  });
+});
