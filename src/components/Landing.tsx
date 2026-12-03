@@ -88,11 +88,13 @@ const Hero: React.FC<LandingProps> = (props) => {
               </div>
               <div className={'mt-2 grid gap-2 ' + (rankingOn ? 'grid-cols-2' : 'grid-cols-1')}>
                 <button type="button" onClick={() => onNavigate('duo')} className="btn-line justify-start! text-left leading-tight">
-                  <Users size={18} aria-hidden="true" className="shrink-0 text-amp-300" /> No mesmo computador
+                  <Users size={18} aria-hidden="true" className="shrink-0 text-amp-300" />
+                  <span>No mesmo computador<span className="block text-xs font-normal text-ink-300">Com 2 entradas</span></span>
                 </button>
                 {rankingOn && (
                   <button type="button" onClick={() => onNavigate('online')} className="btn-line justify-start! text-left leading-tight">
-                    <Wifi size={18} aria-hidden="true" className="shrink-0 text-signal-300" /> Online, com código
+                    <Wifi size={18} aria-hidden="true" className="shrink-0 text-signal-300" />
+                    <span>Online, com código<span className="block text-xs font-normal text-ink-300">Conta 18+</span></span>
                   </button>
                 )}
               </div>
