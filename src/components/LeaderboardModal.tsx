@@ -102,7 +102,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ target }) =>
   };
 
   return (
-    <ModalFrame titleId={TITLE_ID} onClose={closeLeaderboard} className="flex max-w-2xl flex-col">
+    <ModalFrame titleId={TITLE_ID} onClose={closeLeaderboard} className="flex max-w-2xl flex-col overflow-y-auto">
       <button type="button" onClick={closeLeaderboard} aria-label="Fechar" className={closeButton}>
         <X size={20} aria-hidden="true" />
       </button>
@@ -135,7 +135,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ target }) =>
         ))}
       </div>
 
-      <div id={PANEL_ID} role="tabpanel" aria-labelledby={`leaderboard-tab-${period}`} className="mt-4 min-h-0 flex-1 overflow-y-auto">
+      <div id={PANEL_ID} role="tabpanel" aria-labelledby={`leaderboard-tab-${period}`} className="mt-4 min-h-40 flex-1 overflow-y-auto">
         {!current ? (
           <p role="status" className="flex items-center justify-center gap-2 py-12 text-sm text-ink-300"><Loader2 size={16} className="animate-spin" aria-hidden="true" /> Carregando o ranking…</p>
         ) : current.error ? (
