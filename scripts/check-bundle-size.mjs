@@ -28,7 +28,10 @@ const OTHER_CHUNK_MAX = 30 * KB; // every other lazy chunk (screens, pieces, eng
 // 376 -> 378 kB for the count-in entry animation on top of the shared track picker (376.0 kB).
 // 378 -> 379 kB for hiding the contact address (reveal button and its component; 378.4 kB).
 // 379 -> 382 kB for the redesign: screen header, compact landing with the quick access strip, HUD and result (380.9 kB).
-const TOTAL_MAX = 382 * KB;
+// 382 -> 390 kB for the "lambe-lambe" redesign (docs/design/direcao-de-arte.md): the menu on every screen with its sheets,
+// the poster pieces and inline art, the landing sections and the records and data tabs of the progress screen (387.3 kB).
+// The first load did not grow: entry + react went from 151.7 kB on main to 147.8 kB.
+const TOTAL_MAX = 390 * KB;
 // 140 -> 152 kB when the contact address was hidden: the bundler moved the legal text (~12 kB) from a shared chunk,
 // which index.html already preloaded and this sum never counted, into the entry (151.7 kB). What a first visitor
 // really downloads (entry plus every modulepreload) went only from 177.0 to 177.7 kB.
