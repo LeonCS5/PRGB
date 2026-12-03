@@ -4,6 +4,8 @@ const SHELL_FILES = __SHELL_FILES__
 const shellUrls = new Set(SHELL_FILES.map((file) => new URL(file, self.registration.scope).href))
 const NAVIGATION_TIMEOUT_MS = 3500
 const indexUrl =new URL('index.html', self.registration.scope).href
+// Pages with their own HTML (public/<name>/index.html): the app shell must never answer for them
+const STATIC_PAGES = /^\/(trilha|exercicios|repertorio|afinador)(\/|$)/
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([...shellUrls])))
@@ -28,6 +30,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (request.mode === 'navigate') {
+    if (STATIC_PAGES.test(url.pathname)) return
+
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME)
       // The index is never rewritten here: this cache belongs to one build, and a newer index (served while this

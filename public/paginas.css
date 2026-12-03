@@ -1,0 +1,21 @@
+/* The static pages (public/<name>/index.html). Plain CSS in its own file: the CSP allows no inline style. */
+@font-face { font-family: Inter; src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Anton; src: url('/fonts/anton-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+body { margin: 0; background: #07070b; color: #eceef5; font: 1rem/1.6 Inter, system-ui, sans-serif; }
+header, main, footer { max-width: 46rem; margin: 0 auto; padding: 1rem 1.25rem; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+nav, footer p { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+a { color: #ff9a4d; }
+nav a, .brand, footer a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+nav a[aria-current] { color: #eceef5; font-weight: 700; }
+.brand { font: 1.75rem Anton, sans-serif; text-decoration: none; }
+h1, h2 { font-family: Anton, sans-serif; font-weight: 400; line-height: 1.2; }
+h1 { font-size: clamp(2rem, 7vw, 3rem); }
+h2 { margin: 2rem 0 0.25rem; font-size: 1.4rem; color: #ff9a4d; }
+li { margin: 0.25rem 0; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.5rem; border-bottom: 1px solid #2a2c3a; text-align: left; }
+.play { display: inline-block; margin-top: 1.5rem; padding: 0.75rem 1.25rem; border-radius: 0.75rem; background: #ff9a4d; color: #07070b; font-weight: 700; text-decoration: none; }
+a:focus-visible { outline: 2px solid #4de1ff; outline-offset: 2px; }
+footer { color: #aeb3c8; font-size: 0.8rem; }
+footer p { margin: 0.25rem 0; }
