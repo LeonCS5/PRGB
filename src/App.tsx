@@ -745,7 +745,7 @@ const AppContent: React.FC = () => {
                 onAccept={() => void handleAcceptChallenge(pendingChallenge)} onDismiss={handleDismissChallenge} />
             )}
             isRestoring={isRestoring} latencyAdjustMs={latencyAdjustMs} heard={<LandingPitch />}
-            onPlaySong={handlePlayRepertoire} onPlayExercise={handlePlayExercise} />
+            onPlaySong={handlePlayRepertoire} onPlayExercise={handlePlayExercise} onAudioPanel={() => setIsSettingsOpen(true)} />
         </div>
       )}
       </div>

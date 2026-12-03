@@ -30,6 +30,7 @@ export interface LandingProps extends NavState {
   onNavigate: (id: NavActionId, category?: ExerciseCategoryId) => void;
   onPlaySong: (part: GamePart) => void;
   onPlayExercise: (exercise: Exercise, key: number, pattern?: ExercisePattern) => void;
+  onAudioPanel: () => void; // the preparation step only opens the panel: connecting is the step before it
 }
 
 const WRAP = 'mx-auto max-w-7xl px-5 sm:px-8 lg:px-12';
@@ -331,13 +332,13 @@ const SetupStep: React.FC<{ step: number; title: string; description: string; do
   </li>
 );
 
-const Setup: React.FC<LandingProps> = ({ isAudioRunning, latencyAdjustMs, heard, onNavigate }) => (
+const Setup: React.FC<LandingProps> = ({ isAudioRunning, latencyAdjustMs, heard, onNavigate, onAudioPanel }) => (
   <section aria-labelledby="setup-title" className={WRAP + ' pt-14'}>
     <SectionTitle id="setup-title" track="Antes de tocar" title="Prepare a guitarra">Quatro passos antes do primeiro acorde: conectar, afinar, escolher o timbre e ajustar o atraso.</SectionTitle>
     <ol className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
       <SetupStep step={1} title={isAudioRunning ? 'Áudio conectado' : 'Conectar áudio'} description={isAudioRunning ? 'Entrada de áudio ativa' : 'O navegador vai pedir o microfone: é a entrada da sua interface'}
         done={isAudioRunning} disabled={isAudioRunning} onClick={() => onNavigate('connect')} />
-      <SetupStep step={2} title="Áudio e afinador" description="Entrada, saída, buffer e latência" onClick={() => onNavigate('audio')} />
+      <SetupStep step={2} title="Áudio e afinador" description="Entrada, saída, buffer e latência" onClick={onAudioPanel} />
       <SetupStep step={3} title="Timbre do amp" description="Simulador PRGB Amp: ganho, gabinete e reverb" onClick={() => onNavigate('amp')} />
       <SetupStep step={4} title="Teste de latência" description={latencyAdjustMs > 0 ? `Ajuste salvo: ${latencyAdjustMs} ms` : 'Ajusta a pontuação ao seu equipamento'} done={latencyAdjustMs > 0} onClick={() => onNavigate('latency')} />
     </ol>
