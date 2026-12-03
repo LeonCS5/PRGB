@@ -19,11 +19,11 @@ export const SoloHud: React.FC<SoloHudProps> = ({ score, goal }) => {
   const [combo, multiplier] = comboText(score.combo).split(' · ');
   const accuracy = accuracyPercent(score);
   const value = 'mt-0.5 font-bold whitespace-nowrap phone-land:text-base! phone-land:leading-5! ';
-  const normal = 'font-poster font-normal tracking-wide text-xl sm:text-2xl [@media(max-height:45rem)]:sm:text-xl ';
+  const normal = 'text-xl sm:text-2xl [@media(max-height:45rem)]:sm:text-xl ';
   return (
     <div className="mt-3 grid grid-cols-4 gap-3 border-t border-ink-700 pt-3 font-mono sm:grid-cols-[1.6fr_1.1fr_1fr_0.8fr] [@media(max-height:45rem)]:mt-1.5 [@media(max-height:45rem)]:gap-2 [@media(max-height:45rem)]:pt-1.5 short:mt-0! short:flex short:shrink-0 short:gap-4 short:border-t-0 short:pt-0! phone-land:gap-2.5!">
       {[
-        { label: 'PONTUAÇÃO', value: formatPoints(score.score), look: 'font-poster font-normal tracking-wide text-amp-300 text-2xl leading-7 sm:text-4xl sm:leading-8 [@media(max-height:45rem)]:sm:text-2xl [@media(max-height:45rem)]:sm:leading-7' },
+        { label: 'PONTUAÇÃO', value: formatPoints(score.score), look: 'text-amp-300 text-2xl leading-7 sm:text-4xl sm:leading-8 [@media(max-height:45rem)]:sm:text-2xl [@media(max-height:45rem)]:sm:leading-7' },
         { label: 'COMBO', value: combo, look: normal + 'text-near' },
         { label: 'PRECISÃO', value: accuracy + '%', look: normal + 'text-hit' },
         { label: 'MAX COMBO', value: score.maxCombo, look: normal + 'text-signal-300' }
@@ -45,7 +45,7 @@ const PLAYER_TEXT_COLORS: [string, string] = ['text-player-1', 'text-player-2'];
 const PlayerScore: React.FC<{ name: string; score: ScoreState; player: PlayerSlot }> = ({ name, score, player }) => (
   <div className={'min-w-0 ' + (player === 1 ? 'text-right' : '')}>
     <p className={'truncate text-[0.6875rem] font-bold tracking-wider sm:text-xs ' + PLAYER_TEXT_COLORS[player]}>{name}</p>
-    <p className="mt-0.5 font-poster text-lg text-ink-100 sm:text-2xl phone-land:mt-0 phone-land:text-base!">{formatPoints(score.score)}</p>
+    <p className="mt-0.5 text-lg font-bold text-ink-100 sm:text-2xl phone-land:mt-0 phone-land:text-base!">{formatPoints(score.score)}</p>
     <p className="truncate text-[0.6875rem] text-ink-300 sm:text-xs">
       <span className="text-near">{comboText(score.combo)}</span> · <span className="text-hit">{accuracyPercent(score)}%</span>
     </p>
@@ -62,7 +62,7 @@ export const DuoHud: React.FC<DuoHudProps> = ({ scores, names }) => (
     <PlayerScore name={names[0]} score={scores[0]} player={0} />
     <div className="rounded-xl border border-amp-500/50 bg-amp-500/10 px-3 py-1 text-center shadow-glow-amp sm:px-8">
       <p className="text-[0.6875rem] tracking-wider text-amp-300">PLACAR DA EQUIPE</p>
-      <p className="font-poster text-2xl text-amp-300 sm:text-3xl phone-land:text-lg!">{formatPoints(scores[0].score + scores[1].score)}</p>
+      <p className="text-2xl font-bold text-amp-300 sm:text-3xl phone-land:text-lg!">{formatPoints(scores[0].score + scores[1].score)}</p>
     </div>
     <PlayerScore name={names[1]} score={scores[1]} player={1} />
   </div>
@@ -77,7 +77,7 @@ export const LiveTuner: React.FC<LiveTunerProps> = ({ player = 0, label }) => {
   const latestPitch = useLatestPitch(player);
   return <div role="group" aria-label={label ? `Afinador de ${label}` : 'Afinador'} className="flex shrink-0 items-center gap-2 rounded-xl border border-signal-500/20 bg-signal-500/5 px-2 py-2 font-mono sm:px-4 phone-land:px-2!">
     {label && <span className={'text-[0.6875rem] font-bold ' + PLAYER_TEXT_COLORS[player]}>{label}</span>}
-    <span className="font-poster text-lg text-signal-300">{latestPitch ? latestPitch.noteName : '--'}</span>
+    <span className="text-lg font-bold text-signal-300">{latestPitch ? latestPitch.noteName : '--'}</span>
     <span className="hidden text-xs text-ink-300 sm:inline phone-land:hidden!">{latestPitch ? latestPitch.frequency + ' Hz' : 'Toque uma corda'}</span>
     {latestPitch && <span className={'size-2 rounded-full ' + (Math.abs(latestPitch.cents) <= 6 ? 'bg-hit' : 'bg-signal-400')} />}
   </div>;
