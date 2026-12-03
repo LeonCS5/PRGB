@@ -7,21 +7,12 @@ import { lapsPerItem, endlessItems, type EndlessOptions } from './services/endle
 import { DEFAULT_SESSION_SETTINGS, saveSessionSettings } from './context/sessionSettings';
 import type { SessionMode } from './components/SessionScreen';
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import {
-  Check,
-  Heart,
-  UserRound,
-  Volume2,
-  X,
-  MessageSquareWarning,
-  CircleHelp
-} from 'lucide-react';
+import { Check, Volume2, X } from 'lucide-react';
 import { getDemoSong, DEMO_SONG_ID } from './services/demoSong';
 import { isRepertoireSongId } from './services/songIds';
 import { findSongInfo, findSongPart } from './services/songs';
 import { ErrorNotice } from './components/ErrorNotice';
 import { ChallengeCard } from './components/ChallengeCard';
-import { LocalRecords } from './components/LocalRecords';
 import { Landing } from './components/Landing';
 import { LegalPage } from './components/LegalPage';
 import { NotFound } from './components/NotFound';
@@ -30,7 +21,6 @@ import { consumeLocalDataCleared } from './context/localData';
 import { gameDevPreset, readDevScene } from './components/devScenes';
 import { rankingDevSetup } from './components/devRanking';
 import { CHALLENGE_PARAM, readChallengeFromSearch, type Challenge } from './services/challenge';
-import { BrandMark } from './components/BrandMark';
 import { backGuardBlocks } from './context/backGuard';
 import { openModalLayer, openScreenLayer } from './context/historyLayers';
 import { getSongMetadata, loadSongTrack } from './context/uiErrors';
@@ -42,7 +32,9 @@ import { lazyWithRetry } from './components/lazyLoad';
 import { StorageNotice } from './components/StorageNotice';
 import { TestRecorderBadge } from './components/TestRecorderBadge';
 import { openContactMail } from './content/contact';
-import { AppearanceButton, AudioChip, GuideButton, HeaderNav, ProgressButton, TabBar } from './components/SiteNav';
+import { SiteHeader, TabBar, type SiteNavProps } from './components/SiteNav';
+import type { NavActionId, NavSection } from './components/navModel';
+import type { ProgressTab } from './components/progress/tabs';
 import { claimFirstVisitTour, type TourActionId } from './components/tourSteps';
 import { ExerciseLibrary, type LibraryView } from './components/ExerciseLibrary';
 import { EXERCISE_CATEGORIES, exercisePart, findExercisePart, type Exercise, type ExerciseCategoryId, type ExercisePattern } from './services/exercises';
@@ -78,7 +70,6 @@ const supportUrl = import.meta.env.VITE_SUPPORT_URL?.trim();
 const supportHref = supportUrl || 'https://github.com/LeonCS5/PRGB';
 const supportLabel = supportUrl ? 'Apoie o projeto' : 'Apoie com uma estrela no GitHub';
 const SITE_TITLE = 'PRGB · Toque guitarra de verdade no navegador'; // same as index.html
-const currentYear = new Date().getFullYear();
 // Read once per page load (erasing local data reloads the page to confirm it here)
 const localDataWasCleared = consumeLocalDataCleared();
 
@@ -121,6 +112,27 @@ const clearChallengeParam = () => {
   const url = new URL(window.location.href);
   url.searchParams.delete(CHALLENGE_PARAM);
   window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+};
+
+// The screens outside a game. The menu swaps them; a screen opened from inside another (the session built from the
+// trail) is stacked over it, so going back returns there.
+type Page = 'trail' | 'library' | 'repertoire' | 'progress' | 'session' | 'appearance' | 'chords';
+
+const PAGE_TITLES: Record<Page, string> = {
+  trail: 'Trilha', library: 'Exercícios', repertoire: 'Repertório', progress: 'Meu progresso',
+  session: 'Sessão de prática', appearance: 'Aparência', chords: 'Treino de acordes'
+};
+
+const PAGE_SECTIONS: Record<Page, NavSection> = {
+  trail: 'praticar', library: 'praticar', session: 'praticar', chords: 'praticar',
+  repertoire: 'musicas', progress: 'progresso', appearance: 'aparencia'
+};
+
+// Takes the legal page off the address, so what the menu opens is not behind it
+const leaveLegalPage = () => {
+  if (!resolveLegalRoute(readHash())) return;
+  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
 };
 
 const LandingPitch: React.FC = () => {
@@ -166,13 +178,10 @@ const AppContent: React.FC = () => {
   const { leaveRoom } = useRoom();
   const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
   const [isFreePlayOpen, setIsFreePlayOpen] = useState(false);
-  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
-  const [isRepertoireOpen, setIsRepertoireOpen] = useState(false);
-  const [isAppearanceOpen, setIsAppearanceOpen] = useState(false);
-  const [isProgressOpen, setIsProgressOpen] = useState(false);
-  const [isTrailOpen, setIsTrailOpen] = useState(false);
-  const [isSessionOpen, setIsSessionOpen] = useState(false);
-  const [isChordsOpen, setIsChordsOpen] = useState(false);
+  const [pages, setPages] = useState<Page[]>([]);
+  const page = pages.at(-1) ?? null;
+  const [progressTab, setProgressTab] = useState<ProgressTab>('resumo');
+  const [isChordRunning, setIsChordRunning] = useState(false);
   const [sessionPreset, setSessionPreset] = useState<{ mode?: SessionMode; stageId?: string }>({});
   const [queue, setQueue] = useState<PracticeQueue | null>(null);
   const [libraryView, setLibraryView] = useState<LibraryView>({ categoryId: EXERCISE_CATEGORIES[0].id, key: 9, patterns: {} });
@@ -208,7 +217,7 @@ const AppContent: React.FC = () => {
 
   const screen = onlineSession ? 'sala' : isFreePlayOpen ? 'play_free' : session ? 'jogo' : 'inicio';
   const isPlayScreen = screen !== 'inicio';
-  const isOnScreen = isPlayScreen || isLibraryOpen || isRepertoireOpen || isAppearanceOpen || isProgressOpen || isTrailOpen || isSessionOpen || isChordsOpen;
+  const isOnScreen = isPlayScreen || page !== null;
   const hasOtherModal = isSettingsOpen || isAmpRackOpen || isFeedbackOpen || isLatencyTestOpen || isTestRecorderOpen || isSearchOpen || isRoomModalOpen || isDuoSetupOpen
     || entryMode !== null || isAccountOpen || leaderboardTarget !== null;
   // Only the first render counts: the guide is for someone who just arrived, not for whoever leaves a game later
@@ -217,7 +226,8 @@ const AppContent: React.FC = () => {
     if (claimFirstVisitTour({ isLanding: !isOnScreen && !legalRoute, hasOtherModal, hasChallengeInUrl })) setTour({ selfOpened: true });
   });
   useEffect(() => { tryOpenFirstVisitTour(); }, []);
-  const isOverLibrary = isPlayScreen && (isLibraryOpen || isRepertoireOpen || isTrailOpen || isSessionOpen);
+  const isOverPage = isPlayScreen && page !== null;
+  const isDrilled = pages.length > 1;
 
   // Duo is a session mode: leaving it restores the input channel saved in the preferences
   const soloChannelMode = () => channelMode === 'duo' ? readPreferences().channelMode : channelMode;
@@ -261,21 +271,21 @@ const AppContent: React.FC = () => {
     }
   });
 
-  // Each layer closes only its own screen: a jump back in the browser's list can close both in one go
+  const popPage = () => {
+    setIsChordRunning(false);
+    setPages((stack) => stack.slice(0, -1));
+  };
+
+  // The bottom layer is every screen above the landing: with screens open it closes them, otherwise the game
   const closeBottomScreen = useEffectEvent(() => {
-    if (isChordsOpen) setIsChordsOpen(false);
-    else if (isProgressOpen) setIsProgressOpen(false);
-    else if (isSessionOpen) setIsSessionOpen(false);
-    else if (isTrailOpen) setIsTrailOpen(false);
-    else if (isAppearanceOpen) setIsAppearanceOpen(false);
-    else if (isRepertoireOpen) setIsRepertoireOpen(false);
-    else if (isLibraryOpen) setIsLibraryOpen(false);
-    else closePlayScreen();
+    if (pages.length > 0) {
+      setIsChordRunning(false);
+      setPages([]);
+    } else closePlayScreen();
   });
 
   // The bottom screen is the game only when no other screen is open under it: then a run in progress may refuse
-  const bottomScreenKeepsRun = useEffectEvent(() =>
-    !(isChordsOpen || isProgressOpen || isSessionOpen || isTrailOpen || isAppearanceOpen || isRepertoireOpen || isLibraryOpen) && backGuardBlocks());
+  const bottomScreenKeepsRun = useEffectEvent(() => pages.length === 0 && backGuardBlocks());
 
   useEffect(() => {
     if (!isOnScreen) return;
@@ -284,11 +294,43 @@ const AppContent: React.FC = () => {
   // Closing the last screen (Esc, Back or its own button) puts the focus back on the button that opened it
   useRestoreFocus(isOnScreen);
 
-  // A game started from the library goes back to it, so it needs an entry of its own over the library's
+  // A screen opened from inside another has an entry of its own over it
   useEffect(() => {
-    if (!isOverLibrary) return;
+    if (!isDrilled) return;
+    return openModalLayer(() => popPage());
+  }, [isDrilled]);
+
+  // A game started from a screen goes back to it, so it needs an entry of its own over the screen's
+  useEffect(() => {
+    if (!isOverPage) return;
     return openModalLayer(() => closePlayScreen(), () => backGuardBlocks());
-  }, [isOverLibrary]);
+  }, [isOverPage]);
+
+  // The menu swaps screens (one entry of history); from inside a screen another one is stacked over it
+  const openPage = (next: Page, stacked = false) => {
+    songSelectionVersion.current += 1;
+    setRestoreError(null);
+    setIsChordRunning(false);
+    leaveLegalPage();
+    setPages((stack) => (stacked && stack.length > 0 && stack.at(-1) !== next ? [...stack, next] : [next]));
+  };
+
+  const goHome = () => {
+    songSelectionVersion.current += 1;
+    setRestoreError(null);
+    setIsChordRunning(false);
+    leaveLegalPage();
+    setPages([]);
+  };
+
+  // A legal page is an address: leave the screens first, and only then change it (their entry is being removed)
+  const openLegal = (address: string) => {
+    const depth = (window.history.state as { prgbLayers?: number } | null)?.prgbLayers ?? 0;
+    if (depth > 0) window.addEventListener('popstate', () => { window.location.hash = address; }, { once: true });
+    else window.location.hash = address;
+    setIsChordRunning(false);
+    setPages([]);
+  };
 
   const handleOpenFreePlay = () => {
     songSelectionVersion.current += 1;
@@ -304,21 +346,18 @@ const AppContent: React.FC = () => {
   };
 
   const handleOpenLibrary = (categoryId?: ExerciseCategoryId) => {
-    songSelectionVersion.current += 1;
-    setRestoreError(null);
     if (categoryId) setLibraryView((view) => ({ ...view, categoryId }));
-    setIsLibraryOpen(true);
+    openPage('library');
   };
 
-  const handleOpenAppearance = () => setIsAppearanceOpen(true);
+  const handleOpenProgress = (tab: ProgressTab = 'resumo') => {
+    setProgressTab(tab);
+    openPage('progress');
+  };
 
-  const handleOpenProgress = () => setIsProgressOpen(true);
-
-  const handleOpenSession = (preset: { mode?: SessionMode; stageId?: string } = {}) => {
-    songSelectionVersion.current += 1;
-    setRestoreError(null);
+  const handleOpenSession = (preset: { mode?: SessionMode; stageId?: string } = {}, stacked = false) => {
     setSessionPreset(preset);
-    setIsSessionOpen(true);
+    openPage('session', stacked);
   };
 
   // A practice session plays its exercises one after the other: the queue says which, and each one is a solo game
@@ -371,24 +410,6 @@ const AppContent: React.FC = () => {
   };
 
   const handleEndSession = () => leaveGame();
-
-  const handleOpenTrail = () => {
-    songSelectionVersion.current += 1;
-    setRestoreError(null);
-    setIsTrailOpen(true);
-  };
-
-  const handleOpenChords = () => {
-    songSelectionVersion.current += 1;
-    setRestoreError(null);
-    setIsChordsOpen(true);
-  };
-
-  const handleOpenRepertoire = () => {
-    songSelectionVersion.current += 1;
-    setRestoreError(null);
-    setIsRepertoireOpen(true);
-  };
 
   const handlePlayRepertoire = (part: GamePart) => {
     songSelectionVersion.current += 1;
@@ -449,29 +470,52 @@ const AppContent: React.FC = () => {
     }
   };
 
+  const handleOpenAmp = () => {
+    if (!isAudioRunning) void handleStartAudio();
+    setIsAmpRackOpen(true);
+  };
+
+  // Every entry of the menu, the tab bar, the landing and the guide comes through here
+  const handleNavigate = (id: NavActionId, category?: ExerciseCategoryId) => {
+    switch (id) {
+      case 'home': goHome(); break;
+      case 'continue': void handleContinue(); break;
+      case 'demo': handleLoadDemo(); break;
+      case 'trail': openPage('trail'); break;
+      case 'exercises': handleOpenLibrary(category); break;
+      case 'endless': handleOpenLibrary('frases'); break;
+      case 'session': handleOpenSession(); break;
+      case 'chords': openPage('chords'); break;
+      case 'freeplay': handleOpenFreePlay(); break;
+      case 'repertoire': openPage('repertoire'); break;
+      case 'search': handleOpenSearch(); break;
+      case 'duo': setIsDuoSetupOpen(true); break;
+      case 'online': setIsRoomModalOpen(true); break;
+      case 'ranking': handleOpenRanking(); break;
+      case 'progress': handleOpenProgress(); break;
+      case 'records': handleOpenProgress('recordes'); break;
+      case 'appearance': openPage('appearance'); break;
+      case 'account': openAccount(); break;
+      case 'connect': void handleStartAudio(); break;
+      case 'audio': handleOpenAudio(); break;
+      case 'amp': handleOpenAmp(); break;
+      case 'latency': setIsLatencyTestOpen(true); break;
+      case 'recorder': setTestRecorderOpen(true); break;
+      case 'guide': setTour({ selfOpened: false }); break;
+      case 'feedback': setIsFeedbackOpen(true); break;
+      case 'contact': openContactMail(); break;
+      case 'support': case 'licenses': case 'privacy': case 'terms': break; // plain links
+    }
+  };
+
   const handleTourAction = (id: TourActionId) => {
     setTour(null);
     switch (id) {
       case 'audio': void handleStartAudio(); break;
-      case 'trail': handleOpenTrail(); break;
-      case 'exercises': handleOpenLibrary(); break;
-      case 'session': handleOpenSession(); break;
-      case 'chords': handleOpenChords(); break;
-      case 'endless': handleOpenLibrary('frases'); break;
-      case 'repertoire': handleOpenRepertoire(); break;
-      case 'search': handleOpenSearch(); break;
-      case 'freePlay': handleOpenFreePlay(); break;
-      case 'duo': setIsDuoSetupOpen(true); break;
-      case 'online': setIsRoomModalOpen(true); break;
-      case 'amp':
-        if (!isAudioRunning) void handleStartAudio();
-        setIsAmpRackOpen(true);
-        break;
-      case 'latency': setIsLatencyTestOpen(true); break;
-      case 'appearance': handleOpenAppearance(); break;
-      case 'progress': handleOpenProgress(); break;
-      case 'ranking': handleOpenRanking(); break;
-      case 'demo': handleLoadDemo(); break;
+      case 'trail': case 'exercises': case 'session': case 'chords': case 'endless': case 'repertoire': case 'search':
+      case 'duo': case 'online': case 'amp': case 'latency': case 'appearance': case 'progress': case 'ranking': case 'demo':
+        handleNavigate(id); break;
+      case 'freePlay': handleNavigate('freeplay'); break;
     }
   };
 
@@ -546,24 +590,32 @@ const AppContent: React.FC = () => {
     }
   };
 
-  const navProps = {
+  const continueTitle = savedSong && (isAcervoEnabled() || savedSong.songId <= 0) ? savedSong.title ?? 'Sua última música' : null;
+  const navProps: SiteNavProps = {
     isAudioRunning,
-    onExercises: () => handleOpenLibrary(),
-    onTrail: handleOpenTrail,
-    onRepertoire: handleOpenRepertoire,
-    onSearch: isAcervoEnabled() ? handleOpenSearch : null,
-    onAudio: handleOpenAudio,
-    onRanking: isRankingOn ? handleOpenRanking : null,
-    onGuide: () => setTour({ selfOpened: false })
+    rankingOn: isRankingOn,
+    acervoOn: isAcervoEnabled(),
+    hasAccount,
+    continueTitle,
+    supportHref,
+    supportLabel,
+    current: page ? PAGE_SECTIONS[page] : null,
+    onNavigate: handleNavigate,
+    onLegal: openLegal
   };
+  const showShell = !isPlayScreen && !(page === 'chords' && isChordRunning);
 
   const latencyAdjustMs = Math.round(((audioOptions.inputLatencySamples + audioOptions.outputLatencySamples) / (audioEngine.getEngineInfo()?.sampleRate ?? 48000)) * 1000);
-  const pageName = onlineSession ? 'Dupla online' : isFreePlayOpen ? 'Play Free' : session ? sessionParts[0].tab.title : isProgressOpen ? 'Meu progresso' : isChordsOpen ? 'Treino de acordes' : isSessionOpen ? 'Sessão de prática' : isTrailOpen ? 'Trilha' : isAppearanceOpen ? 'Aparência' : isRepertoireOpen ? 'Repertório' : isLibraryOpen ? 'Exercícios' : legalRoute?.document.title;
+  const pageName = onlineSession ? 'Dupla online' : isFreePlayOpen ? 'Play Free' : session ? sessionParts[0].tab.title : page ? PAGE_TITLES[page] : legalRoute?.document.title;
 
   return (
-    <div className="h-dvh w-full overflow-hidden bg-ink-950 font-sans text-ink-100">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-ink-950 font-sans text-ink-100">
       <title>{pageName ? `${pageName} · PRGB` : SITE_TITLE}</title>
-      <div className="fixed inset-x-4 top-4 z-[100] mx-auto max-h-[50vh] max-w-xl space-y-3 overflow-y-auto">
+      {showShell && !legalRoute && !page && (
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[110] focus:rounded-lg focus:bg-ink-800 focus:px-3 focus:py-2 focus:text-sm">Pular para o conteúdo</a>
+      )}
+      {showShell && <SiteHeader {...navProps} />}
+      <div className="fixed inset-x-4 top-20 z-[100] mx-auto max-h-[50vh] max-w-xl space-y-3 overflow-y-auto">
         {audioError && (
           <ErrorNotice message={audioError} onDismiss={dismissAudioError}
             actionLabel="Abrir configurações de áudio" onAction={() => {
@@ -592,6 +644,7 @@ const AppContent: React.FC = () => {
             actionLabel="Tentar novamente" onAction={() => void handleAcceptChallenge(pendingChallenge)} actionDisabled={isLoadingChallenge} />
         )}
       </div>
+      <div className="min-h-0 flex-1">
       {onlineSession ? (
         <LazyScreen label="o jogo" inGame onClose={() => setOnlineSession(null)}>
         <OnlinePracticeGame
@@ -626,12 +679,12 @@ const AppContent: React.FC = () => {
             onExit={leaveGame}
             onOpenSearch={() => {
               if (isRepertoireSongId(sessionParts[0].tab.songId)) {
-                handleOpenRepertoire();
+                openPage('repertoire');
                 leaveGame();
                 return;
               }
               if (!isAcervoEnabled() || isExerciseSongId(sessionParts[0].tab.songId)) {
-                setIsLibraryOpen(true);
+                openPage('library');
                 leaveGame();
                 return;
               }
@@ -653,107 +706,49 @@ const AppContent: React.FC = () => {
             } : null}
           />
         </LazyScreen>
-      ) : isProgressOpen ? (
-        <LazyScreen label="progresso" onClose={() => setIsProgressOpen(false)}>
-          <ProgressScreen onExit={() => setIsProgressOpen(false)} onOpenExercises={() => { setIsProgressOpen(false); handleOpenLibrary(); }} />
+      ) : page === 'progress' ? (
+        <LazyScreen label="progresso" onClose={popPage}>
+          <ProgressScreen key={progressTab} initialTab={progressTab} onExit={popPage} onOpenExercises={() => openPage('library')} />
         </LazyScreen>
-      ) : isChordsOpen ? (
-        <LazyScreen label="o treino de acordes" onClose={() => setIsChordsOpen(false)}>
-          <ChordTrainer onExit={() => setIsChordsOpen(false)} onOpenAudioSettings={() => setIsSettingsOpen(true)} />
+      ) : page === 'chords' ? (
+        <LazyScreen label="o treino de acordes" onClose={popPage}>
+          <ChordTrainer onExit={popPage} onOpenAudioSettings={() => setIsSettingsOpen(true)} onRunChange={setIsChordRunning} />
         </LazyScreen>
-      ) : isSessionOpen ? (
-        <LazyScreen label="as sessões" onClose={() => setIsSessionOpen(false)}>
-          <SessionScreen onStart={handleStartSession} onExit={() => setIsSessionOpen(false)} initialMode={sessionPreset.mode} initialStageId={sessionPreset.stageId} />
+      ) : page === 'session' ? (
+        <LazyScreen label="as sessões" onClose={popPage}>
+          <SessionScreen onStart={handleStartSession} onExit={popPage} initialMode={sessionPreset.mode} initialStageId={sessionPreset.stageId} />
         </LazyScreen>
-      ) : isTrailOpen ? (
-        <LazyScreen label="a trilha" onClose={() => setIsTrailOpen(false)}>
-          <TrailScreen onPlay={handlePlayExercise} onExit={() => setIsTrailOpen(false)}
-            onSession={(stageId) => handleOpenSession(stageId ? { mode: 'etapa', stageId } : { mode: 'tempo' })} />
+      ) : page === 'trail' ? (
+        <LazyScreen label="a trilha" onClose={popPage}>
+          <TrailScreen onPlay={handlePlayExercise} onExit={popPage}
+            onSession={(stageId) => handleOpenSession(stageId ? { mode: 'etapa', stageId } : { mode: 'tempo' }, true)} />
         </LazyScreen>
-      ) : isAppearanceOpen ? (
-        <LazyScreen label="aparência" onClose={() => setIsAppearanceOpen(false)}>
-          <AppearanceScreen onExit={() => setIsAppearanceOpen(false)} />
+      ) : page === 'appearance' ? (
+        <LazyScreen label="aparência" onClose={popPage}>
+          <AppearanceScreen onExit={popPage} />
         </LazyScreen>
-      ) : isRepertoireOpen ? (
-        <LazyScreen label="repertório" onClose={() => setIsRepertoireOpen(false)}>
-          <RepertoireLibrary onPlay={handlePlayRepertoire} onSearch={handleOpenSearch} onExit={() => setIsRepertoireOpen(false)} />
+      ) : page === 'repertoire' ? (
+        <LazyScreen label="repertório" onClose={popPage}>
+          <RepertoireLibrary onPlay={handlePlayRepertoire} onSearch={handleOpenSearch} onExit={popPage} />
         </LazyScreen>
-      ) : isLibraryOpen ? (
-        <ExerciseLibrary view={libraryView} onViewChange={setLibraryView} onPlay={handlePlayExercise} onPlayAll={handleStartSession} onPlayEndless={handleStartEndless} onExit={() => setIsLibraryOpen(false)} onSession={() => handleOpenSession({ mode: 'minha' })} />
+      ) : page === 'library' ? (
+        <ExerciseLibrary view={libraryView} onViewChange={setLibraryView} onPlay={handlePlayExercise} onPlayAll={handleStartSession} onPlayEndless={handleStartEndless} onExit={popPage} onSession={() => handleOpenSession({ mode: 'minha' }, true)} />
       ) : legalRoute ? (
         <LegalPage document={legalRoute.document} sectionId={legalRoute.sectionId} />
       ) : (
-        <div className="h-full scroll-smooth overflow-y-auto overflow-x-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] motion-reduce:scroll-auto lg:pb-0">
-          <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-ink-800 focus:px-3 focus:py-2 focus:text-sm">Pular para o conteúdo</a>
-          <header className="sticky top-0 z-40 border-b border-ink-700/70 bg-ink-950/95 backdrop-blur-xl">
-            <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-5 sm:px-8 lg:px-12">
-              <div className="flex items-center gap-4 lg:gap-8">
-                <BrandMark size={32} />
-                <HeaderNav {...navProps} />
-              </div>
-              <div className="flex items-center gap-1 lg:gap-2">
-                <span role="status" className="sr-only">Áudio {isAudioRunning ? 'conectado' : 'desconectado'}</span>
-                <AudioChip isAudioRunning={isAudioRunning} onAudio={handleOpenAudio} />
-                <div className="flex items-center rounded-xl border border-ink-700 bg-ink-900">
-                <span className="hidden lg:contents"><GuideButton onOpen={navProps.onGuide} /></span>
-                <ProgressButton onOpen={handleOpenProgress} />
-                <AppearanceButton onOpen={handleOpenAppearance} />
-                {isRankingOn && (
-                  <button type="button" onClick={openAccount} aria-label={hasAccount ? 'Minha conta do ranking' : 'Entrar no ranking'} title={hasAccount ? 'Minha conta do ranking' : 'Entrar no ranking'}
-                    className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 transition hover:bg-ink-800 hover:text-amp-300">
-                    <UserRound size={18} className="shrink-0" aria-hidden="true" /><span className="hidden 2xl:inline">{hasAccount ? 'Minha conta' : 'Entrar'}</span>
-                  </button>
-                )}
-                <a href={supportHref} target="_blank" rel="noopener noreferrer" title={supportLabel} className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 transition hover:bg-ink-800 hover:text-amp-300">
-                  <Heart size={18} className="shrink-0" aria-hidden="true" /><span className="sr-only 2xl:not-sr-only">Apoiar</span>
-                </a>
-                </div>
-              </div>
-            </div>
-          </header>
-          <TabBar {...navProps} />
+        <div className="h-full overflow-y-auto overflow-x-hidden scroll-smooth motion-reduce:scroll-auto">
           <StorageNotice />
-
-          <Landing
+          <Landing {...navProps}
             challenge={pendingChallenge && (isAcervoEnabled() || pendingChallenge.songId <= 0) && (
               <ChallengeCard challenge={pendingChallenge} isLoading={isLoadingChallenge}
                 onAccept={() => void handleAcceptChallenge(pendingChallenge)} onDismiss={handleDismissChallenge} />
             )}
-            continueTitle={savedSong && (isAcervoEnabled() || savedSong.songId <= 0) ? savedSong.title ?? 'Sua última música' : null}
-            isRestoring={isRestoring} onContinue={() => void handleContinue()}
-            onPlayDemo={handleLoadDemo} onSearch={isAcervoEnabled() ? handleOpenSearch : null} onRepertoire={handleOpenRepertoire}
-            onTrail={handleOpenTrail} onLibrary={handleOpenLibrary} onSession={() => handleOpenSession()} onChords={handleOpenChords}
-            onFreePlay={handleOpenFreePlay} onDuo={() => setIsDuoSetupOpen(true)} onOnline={isRankingOn ? () => setIsRoomModalOpen(true) : null}
-            onRanking={isRankingOn ? handleOpenRanking : null} onAccount={isRankingOn ? openAccount : null} hasAccount={hasAccount}
-            isAudioRunning={isAudioRunning} onConnect={() => void handleStartAudio()} onAudio={() => setIsSettingsOpen(true)}
-            onAmp={() => {
-              if (!isAudioRunning) void handleStartAudio();
-              setIsAmpRackOpen(true);
-            }}
-            onLatency={() => setIsLatencyTestOpen(true)} latencyAdjustMs={latencyAdjustMs}
-            heard={<LandingPitch />} records={<LocalRecords />}
-            supportHref={supportHref} supportLabel={supportLabel} />
-
-          <footer className="border-t border-ink-700 bg-ink-900">
-            <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-9 sm:px-8 lg:px-12">
-              <div className="flex flex-wrap items-center justify-between gap-4"><BrandMark size={28} /><span className="font-mono text-xs tracking-widest text-ink-300">PLAY REAL GUITAR IN BROWSER</span></div>
-              <p className="max-w-3xl text-xs leading-6 text-ink-300">Tablaturas e metadados vêm de um provedor externo. O PRGB não é afiliado a esse provedor, a artistas ou a gravadoras; todas as marcas pertencem aos seus donos.</p>
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink-700 pt-5 text-xs text-ink-300">
-                <span>© {currentYear} PRGB</span>
-                <nav aria-label="Documentos legais" className="flex flex-wrap gap-x-4">
-                  <a href="#privacidade" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">Privacidade</a>
-                  <a href="#termos" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">Termos</a>
-                  <a href="/licencas-terceiros.md" target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">Licenças</a>
-                  <button type="button" onClick={() => openContactMail()} className="flex min-h-11 min-w-11 cursor-pointer items-center rounded px-1 hover:text-amp-300">Contato</button>
-                </nav>
-                <button type="button" onClick={navProps.onGuide} className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 hover:text-amp-300"><CircleHelp size={15} aria-hidden="true" /> Guia</button>
-                <button type="button" onClick={() => setIsFeedbackOpen(true)} className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 hover:text-amp-300"><MessageSquareWarning size={15} aria-hidden="true" /> Reportar problema</button>
-                <a href={supportHref} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">{supportLabel} ↗</a>
-              </div>
-            </div>
-          </footer>
+            isRestoring={isRestoring} latencyAdjustMs={latencyAdjustMs} heard={<LandingPitch />}
+            onPlaySong={handlePlayRepertoire} onPlayExercise={handlePlayExercise} />
         </div>
       )}
+      </div>
+      {showShell && <TabBar {...navProps} />}
 
       <OnDemand open={tour !== null} label="o guia" onClose={() => setTour(null)}>
         <WelcomeTour isOpen={tour !== null} selfOpened={tour?.selfOpened ?? false} rankingOn={isRankingOn} acervoOn={isAcervoEnabled()}

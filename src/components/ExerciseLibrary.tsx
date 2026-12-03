@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, AudioWaveform, Compass, Infinity as InfinityIcon, ListChecks, Drum, Flame, Grid3x3, Hand, Info, Pentagon, Play, Repeat, TrendingUp, type LucideIcon } from 'lucide-react';
-import { BrandMark } from './BrandMark';
+import { AudioWaveform, Compass, Dumbbell, Infinity as InfinityIcon, ListChecks, Drum, Flame, Grid3x3, Hand, Info, Pentagon, Play, Repeat, TrendingUp, type LucideIcon } from 'lucide-react';
+import { ScreenHeader } from './ScreenHeader';
+import { categoryInk } from './categoryInk';
+import { PickBadge } from './poster';
 import {
   EXERCISE_CATEGORIES,
   LEVEL_NAMES,
@@ -121,10 +123,10 @@ const ExerciseCard: React.FC<ExerciseCardProps> = ({ exercise, keyIndex, pattern
 
   return (
     <button type="button" onClick={sequence && playAll ? () => playAll.start(variations) : onPlay}
-      className={'lift group flex min-h-32 w-full cursor-pointer flex-col rounded-2xl border bg-ink-900 p-4 text-left transition hover:bg-ink-800 ' + (sequence ? 'border-signal-500/50 hover:border-signal-400' : 'border-ink-700 hover:border-amp-500/60')}>
+      className={'card-print group flex min-h-36 w-full cursor-pointer flex-col p-4 pt-5 text-left ' + (sequence ? 'ink-signal!' : '')}>
       <span className="flex items-start justify-between gap-3">
-        <span className="font-display text-lg font-bold leading-snug text-ink-100">{exercise.title}</span>
-        <span className={'flex size-9 shrink-0 items-center justify-center rounded-xl bg-ink-800 transition ' + (sequence ? 'text-signal-300 group-hover:bg-signal-400 group-hover:text-ink-950' : 'text-amp-300 group-hover:bg-amp-400 group-hover:text-ink-950')}>
+        <span className="font-display text-xl font-bold leading-snug text-ink-100">{exercise.title}</span>
+        <span className={'relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full border-2 transition ' + (sequence ? 'border-signal-600 bg-ink-900 text-signal-300 group-hover:bg-signal-400 group-hover:text-ink-950' : 'border-ink-600 bg-ink-900 text-amp-300 group-hover:border-amp-400 group-hover:bg-amp-400 group-hover:text-ink-950')}>
           {sequence ? <ListChecks size={15} aria-hidden="true" /> : endless ? <InfinityIcon size={16} aria-hidden="true" /> : <Play size={15} className="fill-current" aria-hidden="true" />}
         </span>
       </span>
@@ -210,6 +212,7 @@ const EndlessControls: React.FC<{ options: EndlessOptions; onChange: (options: E
 
 export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewChange, onPlay, onExit, onSession, onPlayAll, onPlayEndless, initialPlayAll = false }) => {
   const category = EXERCISE_CATEGORIES.find((item) => item.id === view.categoryId) ?? EXERCISE_CATEGORIES[0];
+  const ink = categoryInk(EXERCISE_CATEGORIES.indexOf(category));
   const pattern = view.patterns[category.id] ?? category.patterns[0];
   const hasKeys = category.groups.some((group) => group.exercises.some((exercise) => exercise.keyed));
   const [playAllMode, setPlayAllMode] = useState(initialPlayAll);
@@ -222,30 +225,25 @@ export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewCh
 
   return (
     <div className="h-full overflow-y-auto overflow-x-hidden">
-      <header className="sticky top-0 z-30 border-b border-ink-700/70 bg-ink-950/95 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-14 max-w-7xl items-center gap-4 px-5 sm:px-8 lg:px-12">
-          <button type="button" onClick={onExit} aria-label="PRGB: voltar ao início" className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg">
-            <ArrowLeft size={18} aria-hidden="true" /><BrandMark size={28} className="[&>span]:hidden [&>span]:text-lg sm:[&>span]:inline" />
+      <ScreenHeader title="Exercícios" icon={Dumbbell} onExit={onExit} width="max-w-7xl"
+        actions={onSession && (
+          <button type="button" onClick={onSession} className="btn-line">
+            <ListChecks size={16} className="text-signal-300" aria-hidden="true" /> Montar sessão
           </button>
-          <h1 className="font-display text-xl font-bold tracking-tight">Exercícios</h1>
-          {onSession && (
-            <button type="button" onClick={onSession} aria-label="Montar sessão" title="Montar sessão" className="ml-auto flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-ink-600 px-3 text-sm font-semibold text-ink-100 hover:bg-ink-800">
-              <ListChecks size={16} className="text-signal-300" aria-hidden="true" /><span className="hidden min-[22.5rem]:inline">Montar sessão</span>
-            </button>
-          )}
-        </div>
-      </header>
+        )}>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300">Escalas, acordes, técnicas e frases em qualquer tom. Tudo funciona sem internet.</p>
+      </ScreenHeader>
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-5 py-6 sm:px-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 lg:px-12 lg:py-8">
-        <nav aria-label="Categorias de exercício" className="lg:sticky lg:top-20 lg:self-start">
+      <div className="mx-auto grid max-w-7xl gap-6 px-5 pb-10 sm:px-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10 lg:px-12">
+        <nav aria-label="Categorias de exercício" className="lg:sticky lg:top-4 lg:self-start">
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-1 lg:gap-1">
-            {EXERCISE_CATEGORIES.map((item) => {
+            {EXERCISE_CATEGORIES.map((item, index) => {
               const isCurrent = item.id === category.id;
               return (
                 <li key={item.id}>
                   <button type="button" aria-current={isCurrent ? 'true' : undefined} onClick={() => onViewChange({ ...view, categoryId: item.id })}
-                    className={`flex min-h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-xs font-semibold transition lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:border-transparent lg:px-3 lg:text-sm ${isCurrent ? 'border-amp-400 bg-amp-500/10 text-amp-300 lg:border-amp-500/40' : 'border-ink-700 bg-ink-900 text-ink-200 hover:border-ink-500 lg:bg-transparent lg:hover:bg-ink-800'}`}>
-                    <CategoryIcon id={item.id} size={18} className="shrink-0" />
+                    className={`flex min-h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-xs font-semibold transition lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm ${categoryInk(index)} ${isCurrent ? 'border-(--ink-card) bg-ink-800 text-ink-100 shadow-[inset_0.3125rem_0_0_var(--ink-card)]' : 'border-ink-700 bg-ink-900 text-ink-200 hover:border-(--ink-card) lg:border-transparent lg:bg-transparent lg:hover:bg-ink-900'}`}>
+                    <CategoryIcon id={item.id} size={18} className="ink-text shrink-0" />
                     <span className="min-w-0 lg:flex-1 lg:text-left">{item.title}</span>
                     <span className="hidden font-mono text-xs text-ink-300 lg:inline">{exerciseCount(item)}</span>
                   </button>
@@ -256,8 +254,8 @@ export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewCh
         </nav>
 
         <main className="min-w-0">
-          <h2 className="flex items-center gap-4 font-display text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-amp-500/30 bg-amp-500/10 text-amp-300"><CategoryIcon id={category.id} size={28} /></span> {category.title}
+          <h2 className={'title-poster flex items-center gap-4 text-4xl sm:text-5xl ' + ink}>
+            <PickBadge className="ink-text size-16"><CategoryIcon id={category.id} size={26} /></PickBadge> {category.title}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300 sm:text-base">{category.summary}</p>
           {category.note && (
@@ -267,8 +265,8 @@ export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewCh
           {isEndless && <EndlessControls options={endlessOptions} onChange={setEndlessOptions} />}
           {category.groups.map((group) => (
             <section key={group.title} aria-label={group.title} className="mt-8">
-              <h3 className="flex items-center gap-3 font-display text-xl font-bold after:h-px after:flex-1 after:bg-ink-700">{group.title}</h3>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <h3 className="title-poster flex items-center gap-3 text-2xl after:flex-1 after:border-b-2 after:border-dashed after:border-ink-600">{group.title}</h3>
+              <div className={'mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ' + ink}>
                 {group.exercises.map((exercise) => (
                   <ExerciseCard key={exercise.code} exercise={exercise} keyIndex={view.key} pattern={pattern} showsKey={hasKeys}
                     onPlay={() => (isEndless ? onPlayEndless({ code: exercise.code, key: view.key }, endlessOptions) : onPlay(exercise, view.key, pattern))} playAll={playAll} endless={isEndless} />

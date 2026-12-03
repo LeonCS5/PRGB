@@ -14,22 +14,20 @@ export const ChallengeCard: React.FC<ChallengeCardProps> = ({ challenge, isLoadi
   const who = challenge.nickname ?? 'Alguém';
   const song = challenge.trackName ? `${challenge.title} · ${challenge.trackName}` : challenge.title;
   return (
-    <section aria-labelledby="challenge-title" className="mb-10 rounded-2xl border border-amp-500/40 bg-amp-500/10 p-5 shadow-glow-amp sm:p-6">
-      <p className="flex items-center gap-2 font-mono text-xs tracking-widest text-amp-300"><Swords size={14} aria-hidden="true" /> DESAFIO RECEBIDO</p>
-      <h2 id="challenge-title" className="mt-3 font-display text-xl font-bold leading-snug sm:text-2xl">
-        {who} fez {challenge.score.toLocaleString('pt-BR')} pontos ({challenge.accuracy}%) em {song}. Topa?
-      </h2>
-      {challenge.artist && <p className="mt-1 text-sm text-ink-300">{challenge.artist}</p>}
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-        <button type="button" onClick={onAccept} disabled={isLoading} aria-busy={isLoading}
-          className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-amp-400 px-5 font-bold text-ink-950 transition hover:bg-amp-300 disabled:cursor-wait disabled:opacity-70">
+    <section aria-labelledby="challenge-title" className="poster poster-amp mb-7 flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center">
+      <div className="min-w-0 flex-1">
+        <p className="stamp text-amp-300"><Swords size={13} aria-hidden="true" /> Desafio recebido</p>
+        <h2 id="challenge-title" className="mt-3 font-display text-lg font-bold leading-snug sm:text-xl">
+          {who} fez {challenge.score.toLocaleString('pt-BR')} pontos ({challenge.accuracy}%) em {song}. Topa?
+        </h2>
+        {challenge.artist && <p className="mt-1 text-sm text-ink-300">{challenge.artist}</p>}
+      </div>
+      <div className="flex shrink-0 flex-wrap gap-3">
+        <button type="button" onClick={onAccept} disabled={isLoading} aria-busy={isLoading} className="btn-ink">
           {isLoading && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
           {isLoading ? 'Carregando música…' : 'Aceitar desafio'}
         </button>
-        <button type="button" onClick={onDismiss} disabled={isLoading}
-          className="min-h-11 cursor-pointer rounded-xl border border-ink-600 px-5 text-sm font-semibold text-ink-100 transition hover:border-ink-400 disabled:opacity-50">
-          Agora não
-        </button>
+        <button type="button" onClick={onDismiss} disabled={isLoading} className="btn-line">Agora não</button>
       </div>
     </section>
   );

@@ -1,14 +1,30 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { PickBadge } from './poster';
 import { Loader2, Trophy, X } from 'lucide-react';
 import { ModalFrame } from './ModalFrame';
 import { closeButton, secondaryButton } from './rankingStyles';
 import { useRanking, type LeaderboardTarget } from '../context/ranking';
 import { getRankingErrorMessage } from '../context/uiErrors';
 import type { LeaderboardEntry, LeaderboardPeriod } from '../services/backend/rankingApi';
+import { SONG_CATALOG } from '../content/songs';
+import { DEMO_SONG_ID, getDemoSong } from '../services/demoSong';
+import { SEEDED_REPERTOIRE_IDS } from '../services/rankable';
+import { songSongId } from '../services/songIds';
 
 const TITLE_ID = 'leaderboard-title';
 const PANEL_ID = 'leaderboard-panel';
 const LEADERBOARD_SIZE = 50;
+// The boards of the content that comes with the app (the demo and the seeded pieces), so the menu can reach them all
+const bundledBoards = (): LeaderboardTarget[] => {
+  const { title, trackName } = getDemoSong();
+  return [
+    { songId: DEMO_SONG_ID, partId: 0, title, trackName },
+    ...SONG_CATALOG.flatMap(({ info }) => info.parts
+      .filter((part) => SEEDED_REPERTOIRE_IDS.includes(songSongId(info.code, part.code)))
+      .map((part) => ({ songId: songSongId(info.code, part.code), partId: 0, title: info.title, trackName: part.name })))
+  ];
+};
+
 const PERIODS: { id: LeaderboardPeriod; label: string }[] = [
   { id: 'all', label: 'Geral' },
   { id: 'week', label: 'Semana' }
@@ -26,9 +42,12 @@ interface LoadedBoard {
   error: string | null;
 }
 
+// The first three places get a filled pick in their own ink
+const PODIUM = ['text-string-5', 'text-string-2', 'text-string-6'];
+
 const BoardRow: React.FC<{ entry: LeaderboardEntry }> = ({ entry }) => (
   <tr aria-current={entry.isMe ? 'true' : undefined} className={entry.isMe ? 'bg-amp-500/10' : ''}>
-    <td className={'px-2 py-2.5 text-right font-mono font-bold ' + (entry.isMe ? 'text-amp-300' : 'text-ink-200')}>{entry.rank}º</td>
+    <td className={'px-2 py-2.5 text-right font-mono font-bold ' + (entry.rank <= 3 ? 'title-poster text-xl ' + PODIUM[entry.rank - 1] : entry.isMe ? 'text-amp-300' : 'text-ink-200')}>{entry.rank}º</td>
     <td className="px-2 py-2.5">
       <p className="flex items-center gap-2 font-semibold text-ink-100">
         <span className="min-w-0 truncate">{entry.nickname}</span>
@@ -48,7 +67,8 @@ export interface LeaderboardModalProps {
 }
 
 export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ target }) => {
-  const { api, closeLeaderboard, hasAccount, openAccount } = useRanking();
+  const { api, closeLeaderboard, hasAccount, openAccount, openLeaderboard } = useRanking();
+  const [boards] = useState(bundledBoards);
   const tabRefs = useRef<Partial<Record<LeaderboardPeriod, HTMLButtonElement | null>>>({});
   const [period, setPeriod] = useState<LeaderboardPeriod>('all');
   const [attempt, setAttempt] = useState(0);
@@ -87,14 +107,24 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ target }) =>
         <X size={20} aria-hidden="true" />
       </button>
       <div className="flex items-center gap-3 pr-10">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-amp-500/30 bg-amp-500/10 text-amp-300"><Trophy size={22} aria-hidden="true" /></span>
+        <PickBadge className="size-12 text-amp-400"><Trophy size={22} aria-hidden="true" /></PickBadge>
         <div className="min-w-0">
-          <h2 id={TITLE_ID} className="font-display text-xl font-bold">Ranking</h2>
+          <h2 id={TITLE_ID} className="text-3xl">Ranking</h2>
           <p className="truncate text-xs text-ink-300">{target.title} · {target.trackName}</p>
         </div>
       </div>
 
-      <div role="tablist" aria-label="Período do ranking" className="mt-4 inline-flex self-start rounded-xl border border-ink-700 bg-ink-850 p-1">
+      {boards.some((item) => item.songId === songId && item.partId === partId) && (
+        <div role="group" aria-label="Escolher o placar" className="mt-4 flex flex-wrap gap-2">
+          {boards.map((item) => (
+            <button key={item.songId} type="button" aria-pressed={item.songId === songId} onClick={() => openLeaderboard(item)}
+              className={'min-h-11 cursor-pointer rounded-lg border-2 px-3 text-xs font-bold transition ' + (item.songId === songId ? 'border-signal-400 text-signal-300' : 'border-ink-700 text-ink-300 hover:border-ink-500')}>
+              {item.title}
+            </button>
+          ))}
+        </div>
+      )}
+      <div role="tablist" aria-label="Período do ranking" className="mt-3 inline-flex self-start rounded-xl border border-ink-700 bg-ink-850 p-1">
         {PERIODS.map(({ id, label }) => (
           <button key={id} type="button" role="tab" id={`leaderboard-tab-${id}`} aria-selected={period === id} aria-controls={PANEL_ID}
             tabIndex={period === id ? 0 : -1} ref={(element) => { tabRefs.current[id] = element; }}

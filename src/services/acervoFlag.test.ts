@@ -22,24 +22,33 @@ vi.mock('../context/useRoom', () => ({ useRoom: () => ({
 
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { HeaderNav, TabBar } from '../components/SiteNav';
+import { SheetContent, TabBar } from '../components/SiteNav';
+import { musicEntries } from '../components/navModel';
 import { SongSearchModal } from '../components/SongSearchModal';
 import { RoomModal } from '../components/RoomModal';
 
 const noop = () => undefined;
 
 describe('acervo entry points', () => {
-  it.each([HeaderNav, TabBar])('shows the catalog search in the menu only when the catalog is on, and always keeps the PRGB repertoire', (component) => {
-    const base = { isAudioRunning: false, onExercises: noop, onTrail: noop, onRepertoire: noop, onAudio: noop, onRanking: noop };
-    const on = renderToStaticMarkup(createElement(component, { ...base, onSearch: noop }));
+  it('shows the catalog search in the menus only when the catalog is on, and always keeps the PRGB repertoire', () => {
+    const base = {
+      isAudioRunning: false, rankingOn: true, acervoOn: true, hasAccount: false, continueTitle: null,
+      supportHref: 'https://example.test', supportLabel: 'Apoie', current: null, onNavigate: noop
+    };
+    // The sheets of the phone and the drop-downs of the wide screen read the same lists (components/navModel.ts)
+    const menus = (acervoOn: boolean) => (['praticar', 'musicas', 'dupla', 'mais'] as const)
+      .map((sheet) => renderToStaticMarkup(createElement(SheetContent, { sheet, props: { ...base, acervoOn }, close: noop }))).join('')
+      + renderToStaticMarkup(createElement(TabBar, { ...base, acervoOn }));
+    const on = menus(true);
     expect(on).toContain('Buscar');
     expect(on).toContain('Repertório');
-    const html = renderToStaticMarkup(createElement(component, { ...base, onSearch: null }));
+    const html = menus(false);
     expect(html).not.toContain('Buscar');
     expect(html).toContain('Repertório');
     expect(html).toContain('Exercícios');
     expect(html).toContain('Ranking');
-    if (component === TabBar) expect(html.indexOf('Conectar')).toBeLessThan(html.indexOf('Ranking'));
+    expect(musicEntries({ ...base, acervoOn: false }).map((entry) => entry.id)).toEqual(['repertoire']);
+    expect(musicEntries(base).map((entry) => entry.id)).toEqual(['repertoire', 'search']);
   });
 
   it('blocks the search modal even when a caller requests it', () => {

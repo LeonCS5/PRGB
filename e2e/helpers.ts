@@ -12,8 +12,25 @@ export const openGame = async (page: Page): Promise<void> => {
   if (await legend.isVisible()) await legend.click();
 };
 
-// The visible button with this name: the top menu on a wide screen, the tab bar on a phone
-const openFromMenu = (name: RegExp) => async (page: Page): Promise<void> => {
+// A place of the site through its menu: the drop-down of the top bar on a wide screen, the tab and its sheet on a phone
+export const openPlace = async (page: Page, menu: 'Praticar' | 'Músicas' | 'Dupla', name: RegExp): Promise<void> => {
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+  if (wide) {
+    await page.getByRole('button', { name: menu, exact: true }).click();
+    await page.getByRole('menu', { name: menu }).getByRole('menuitem', { name }).first().click();
+  } else {
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('button', { name: menu }).click();
+    await page.getByRole('dialog').getByRole('button', { name }).first().click();
+  }
+};
+
+const openFromMenu = (menu: 'Praticar' | 'Músicas', name: RegExp) => async (page: Page): Promise<void> => {
+  await page.goto('/');
+  await openPlace(page, menu, name);
+};
+
+// The visible button with this name, in the top bar or the tab bar
+const openFromBar = (name: RegExp) => async (page: Page): Promise<void> => {
   await page.goto('/');
   await page.getByRole('button', { name }).filter({ visible: true }).first().click();
 };
@@ -33,12 +50,12 @@ export const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('button', { name: /^Treino de acordes/ }).click();
     await hasTitle(page);
   },
-  exercicios: async (page) => { await openFromMenu(/^Exercícios/)(page); await hasTitle(page); },
-  trilha: async (page) => { await openFromMenu(/^Trilha/)(page); await hasTitle(page); },
-  repertorio: async (page) => { await openFromMenu(/^Repertório/)(page); await hasTitle(page); },
-  progresso: async (page) => { await openFromMenu(/^Meu progresso/)(page); await hasTitle(page); },
+  exercicios: async (page) => { await openFromMenu('Praticar', /^Exercícios/)(page); await hasTitle(page); },
+  trilha: async (page) => { await openFromMenu('Praticar', /^Trilha/)(page); await hasTitle(page); },
+  repertorio: async (page) => { await openFromMenu('Músicas', /^Repertório/)(page); await hasTitle(page); },
+  progresso: async (page) => { await openFromBar(/^Progresso/)(page); await hasTitle(page); },
   aparencia: async (page) => {
-    await openFromMenu(/^Aparência/)(page);
+    await openFromBar(/^Aparência/)(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Aparência' })).toBeVisible();
   },
   audio: async (page) => {
