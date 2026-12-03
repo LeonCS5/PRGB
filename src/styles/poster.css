@@ -1,0 +1,401 @@
+/*
+ * "Lambe-lambe": the art direction of PRGB (docs/design/direcao-de-arte.md). Posters, tickets, tape, stamps and the
+ * setlist, all drawn from the theme tokens, so the six themes repaint them. Imported by index.css.
+ */
+
+@font-face {
+  font-family: "Anton";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/anton-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme static {
+  --font-poster: "Anton", "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The player's typography choice wins over the poster face */
+html[data-font="modern"],
+html[data-font="technical"] {
+  --font-poster: var(--font-display);
+  --poster-weight: 700;
+}
+
+@layer components {
+  /* ---- Lettering ---- */
+  .title-poster {
+    font-family: var(--font-poster);
+    font-weight: var(--poster-weight, 400);
+    letter-spacing: 0.012em;
+    line-height: 1.02;
+    text-transform: uppercase;
+  }
+  /* Second ink slightly out of register, as in a silkscreen print */
+  .misprint { text-shadow: 0.045em 0.055em 0 color-mix(in srgb, var(--color-signal-600) 75%, transparent); }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* ---- Paper ---- */
+  .paper {
+    background-image: radial-gradient(color-mix(in srgb, var(--color-ink-100) 5%, transparent) 1px, transparent 1.4px);
+    background-size: 0.4375rem 0.4375rem;
+  }
+  .poster {
+    --print: var(--color-ink-700);
+    position: relative;
+    border: 1px solid var(--color-ink-600);
+    border-radius: var(--radius-xl);
+    background-color: var(--color-ink-900);
+    background-image: radial-gradient(color-mix(in srgb, var(--color-ink-100) 4.5%, transparent) 1px, transparent 1.4px);
+    background-size: 0.4375rem 0.4375rem;
+    box-shadow: 0.4375rem 0.4375rem 0 var(--print);
+  }
+  .poster-amp { --print: var(--color-amp-600); }
+  .poster-signal { --print: var(--color-signal-600); }
+
+  /* A strip of masking tape holding the paper */
+  .tape {
+    position: absolute;
+    z-index: 2;
+    top: -0.75rem;
+    width: 5rem;
+    height: 1.5rem;
+    pointer-events: none;
+    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--color-ink-100) 19%, transparent) 0 0.1875rem, color-mix(in srgb, var(--color-ink-100) 14%, transparent) 0.1875rem 0.375rem);
+  }
+  .tape-left { left: -1.25rem; rotate: -32deg; top: 0.25rem; }
+  .tape-right { right: -1.25rem; rotate: 32deg; top: 0.25rem; }
+  .tape-top { left: calc(50% - 2.5rem); rotate: -3deg; }
+
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border: 2px solid currentColor;
+    border-radius: var(--radius-sm);
+    outline: 1px solid currentColor;
+    outline-offset: 2px;
+    padding: 0.1875rem 0.625rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    rotate: -2deg;
+  }
+
+  /* ---- Tickets: the big actions, with a punched stub ---- */
+  .ticket {
+    --lip: var(--color-ink-700);
+    position: relative;
+    display: flex;
+    min-height: 4.5rem;
+    cursor: pointer;
+    align-items: stretch;
+    border: 2px solid var(--color-ink-500);
+    border-radius: var(--radius-lg);
+    background: var(--color-ink-900);
+    color: var(--color-ink-100);
+    text-align: left;
+    box-shadow: 0 0.3125rem 0 var(--lip);
+  }
+  .ticket-stub {
+    position: relative;
+    display: flex;
+    width: 4.25rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-right: 2px dashed color-mix(in srgb, currentColor 45%, transparent);
+  }
+  /* The two punched holes on the tear line */
+  .ticket-stub::before,
+  .ticket-stub::after {
+    content: "";
+    position: absolute;
+    right: -0.5625rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background: var(--ticket-hole, var(--color-ink-950));
+  }
+  .ticket-stub::before { top: -0.5625rem; }
+  .ticket-stub::after { bottom: -0.5625rem; }
+  .ticket-body { display: flex; min-width: 0; flex: 1; flex-direction: column; justify-content: center; padding: 0.625rem 1rem 0.625rem 1.125rem; }
+  .ticket-primary { --lip: var(--color-amp-700); border-color: var(--color-amp-400); background: var(--color-amp-400); color: var(--color-ink-950); }
+  .ticket-primary:enabled:hover { border-color: var(--color-amp-300); background: var(--color-amp-300); }
+  .ticket-signal { --lip: var(--color-signal-600); border-color: var(--color-signal-500); }
+  .ticket-signal:enabled:hover, .ticket-ghost:enabled:hover { background: var(--color-ink-800); }
+  .ticket-signal .ticket-stub { color: var(--color-signal-300); }
+  .ticket-ghost .ticket-stub { color: var(--color-amp-300); }
+  .ticket-ghost:enabled:hover { border-color: var(--color-amp-400); }
+  .ticket:disabled { cursor: wait; opacity: 0.7; }
+
+  /* The everyday action button */
+  .btn-ink {
+    display: inline-flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-lg);
+    background: var(--color-amp-400);
+    padding: 0.5rem 1.125rem;
+    color: var(--color-ink-950);
+    font-size: 0.875rem;
+    font-weight: 700;
+    box-shadow: 0 0.1875rem 0 var(--color-amp-700);
+  }
+  .btn-ink:hover { background: var(--color-amp-300); }
+  .btn-ink:disabled { cursor: wait; opacity: 0.65; }
+  .btn-line {
+    display: inline-flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 2px solid var(--color-ink-600);
+    border-radius: var(--radius-lg);
+    padding: 0.375rem 1rem;
+    color: var(--color-ink-100);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .btn-line:hover { border-color: var(--color-ink-400); background: var(--color-ink-800); }
+
+  /* ---- Content card with its own ink ---- */
+  .card-print {
+    --ink-card: var(--color-amp-400);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--color-ink-700);
+    border-radius: var(--radius-xl);
+    background-color: var(--color-ink-900);
+    box-shadow: inset 0 0.3125rem 0 var(--ink-card);
+  }
+  /* Halftone fading out of the corner, in the card's ink */
+  .card-print::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 7.5rem;
+    height: 7.5rem;
+    pointer-events: none;
+    background-image: radial-gradient(color-mix(in srgb, var(--ink-card) 40%, transparent) 1.5px, transparent 2px);
+    background-size: 0.5rem 0.5rem;
+    mask-image: radial-gradient(circle at 100% 0, #000, transparent 70%);
+  }
+  button.card-print:hover, a.card-print:hover { border-color: var(--ink-card); background-color: var(--color-ink-850); }
+  .ink-1 { --ink-card: var(--color-string-1); }
+  .ink-2 { --ink-card: var(--color-string-2); }
+  .ink-3 { --ink-card: var(--color-string-3); }
+  .ink-4 { --ink-card: var(--color-string-4); }
+  .ink-5 { --ink-card: var(--color-string-5); }
+  .ink-6 { --ink-card: var(--color-string-6); }
+  .ink-amp { --ink-card: var(--color-amp-400); }
+  .ink-signal { --ink-card: var(--color-signal-400); }
+  .ink-text { color: var(--ink-card); }
+  .ink-fill { background-color: var(--ink-card); color: var(--color-ink-950); }
+
+  /* ---- The setlist sheet ---- */
+  .setlist { border-top: 0.375rem solid var(--color-amp-500); }
+  .setlist-number {
+    font-family: var(--font-poster);
+    font-weight: var(--poster-weight, 400);
+    font-size: 1.75rem;
+    line-height: 1;
+    color: var(--color-amp-300);
+  }
+  .setlist-row:hover .setlist-number { color: var(--color-signal-300); }
+
+  /* ---- Cover art of a piece: three prints, chosen by place ---- */
+  .sleeve-dots > svg { opacity: 0.55; }
+
+  /* ---- Section heading: track number, poster title and a perforated rule ---- */
+  .section-title { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.25rem 1rem; }
+  .section-title::after {
+    content: "";
+    flex: 1 1 4rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 2px dashed var(--color-ink-600);
+  }
+
+  /* ---- Header of a screen, and the lit wall behind the hero ---- */
+  .wall {
+    background-image:
+      radial-gradient(ellipse 55% 75% at 82% 30%, color-mix(in srgb, var(--color-amp-500) 17%, transparent), transparent 70%),
+      radial-gradient(ellipse 40% 60% at 0% 0%, color-mix(in srgb, var(--color-signal-500) 10%, transparent), transparent 70%);
+  }
+  .poster-head {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-bottom: 1px solid var(--color-ink-700);
+    background-image: radial-gradient(ellipse 45% 130% at 18% 0%, color-mix(in srgb, var(--color-amp-500) 17%, transparent), transparent 70%);
+  }
+  .poster-head-art {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    right: 0;
+    width: min(30rem, 36%);
+    height: 100%;
+    pointer-events: none;
+    opacity: 0.8;
+    mask-image: linear-gradient(90deg, transparent, #000 55%);
+  }
+
+  @media (max-width: 39.99rem) {
+    .poster-head-art { display: none; }
+  }
+
+  /* ---- The trail ---- */
+  .path { position: relative; display: grid; gap: 0.75rem; }
+  .path::before { content: ""; position: absolute; display: none; }
+  .path-step { position: relative; display: flex; align-items: center; gap: 0.75rem; }
+  @media (max-width: 63.99rem) {
+    .path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 64rem) {
+    .path { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; }
+    .path::before { display: block; left: 1.5rem; right: 6%; top: 1.5rem; border-top: 3px dashed var(--color-ink-600); }
+    .path-step { flex-direction: column; align-items: flex-start; gap: 0.625rem; }
+  }
+  .trail-rail > details { position: relative; }
+  .trail-rail > details + details::before {
+    content: "";
+    position: absolute;
+    left: 2.5rem;
+    top: -1.0625rem;
+    height: 1.0625rem;
+    border-left: 3px dashed var(--color-amp-600);
+  }
+
+  /* ---- Song covers: each piece is its own little poster ---- */
+  .sleeve {
+    --paint: var(--color-string-6);
+    position: relative;
+    display: flex;
+    height: 7.5rem;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem;
+    overflow: hidden;
+    padding: 0 1.25rem 0.5rem;
+    background-color: color-mix(in srgb, var(--paint) 13%, var(--color-ink-950));
+    border-bottom: 0.25rem solid var(--paint);
+  }
+  .sleeve > svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--paint); }
+  .sleeve > span {
+    position: relative;
+    font-family: var(--font-poster);
+    font-weight: var(--poster-weight, 400);
+    font-size: 4rem;
+    line-height: 0.95;
+    color: var(--paint);
+  }
+  .sleeve-1 { --paint: var(--color-string-1); }
+  .sleeve-2 { --paint: var(--color-string-2); }
+  .sleeve-3 { --paint: var(--color-string-3); }
+  .sleeve-4 { --paint: var(--color-string-4); }
+  .sleeve-5 { --paint: var(--color-string-5); }
+  .sleeve-6 { --paint: var(--color-string-6); }
+
+  .sheet-bottom {
+    margin: auto auto 0 !important;
+    width: 100% !important;
+    max-width: 34rem !important;
+    max-height: 86dvh !important;
+    border-bottom: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* ---- Menus ---- */
+  .menu-panel {
+    position: absolute;
+    z-index: 50;
+    top: calc(100% + 0.625rem);
+    width: min(22rem, 90vw);
+    max-height: calc(100dvh - 5.5rem);
+    overflow-y: auto;
+    border: 1px solid var(--color-ink-600);
+    border-top: 0.3125rem solid var(--color-amp-500);
+    border-radius: var(--radius-xl);
+    background: var(--color-ink-900);
+    padding: 0.375rem;
+    box-shadow: 0.375rem 0.375rem 0 color-mix(in srgb, var(--color-ink-950) 70%, transparent), var(--shadow-panel);
+  }
+  .menu-trigger { position: relative; }
+  .menu-trigger[aria-expanded="true"], .menu-trigger[aria-current="page"] { color: var(--color-amp-300); }
+  .menu-trigger[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    right: 0.625rem;
+    bottom: 0.125rem;
+    left: 0.625rem;
+    border-bottom: 3px solid var(--color-amp-400);
+  }
+  .tab-item[aria-current="page"], .tab-item[aria-expanded="true"] { color: var(--color-amp-300); box-shadow: inset 0 3px 0 var(--color-amp-400); }
+
+  /* A printed wave that moves while something loads */
+  .wave-loading { overflow: hidden; }
+}
+
+/* ---- Dialogs are posters too. Outside the layers, so these win over the utilities each dialog already has ---- */
+dialog.modal-paper { border-top: 0.375rem solid var(--color-amp-500); }
+dialog.modal-paper h2:not(.eyebrow) {
+  font-family: var(--font-poster);
+  font-weight: var(--poster-weight, 400);
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+@media (max-height: 37.5rem) {
+  dialog.modal-paper h2:not(.eyebrow) { font-size: 1.25rem; }
+}
+
+/* The wider faces of "Moderna" and "Técnica" need a smaller headline to keep the same two or three lines */
+@media (min-width: 64rem) {
+  html[data-font="modern"] h1.hero-title,
+  html[data-font="technical"] h1.hero-title { font-size: 2.75rem; }
+}
+
+/* ---- Motion: short and physical, only transform and opacity ---- */
+@keyframes prgb-sheet { from { translate: 0 2rem; opacity: 0; } }
+@keyframes prgb-menu { from { translate: 0 -0.375rem; opacity: 0; } }
+@keyframes prgb-wave { to { translate: -80px 0; } }
+@keyframes prgb-stamp { from { scale: 1.35; opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-effects="off"]) .ticket,
+  html:not([data-effects="off"]) .btn-ink { transition: translate 120ms ease-out, box-shadow 120ms ease-out, background-color 120ms; }
+  html:not([data-effects="off"]) .ticket:enabled:active { translate: 0 0.1875rem; box-shadow: 0 0.125rem 0 var(--lip); }
+  html:not([data-effects="off"]) .btn-ink:enabled:active { translate: 0 0.125rem; box-shadow: 0 0.0625rem 0 var(--color-amp-700); }
+  html:not([data-effects="off"]) .card-print { transition: translate 150ms ease-out, border-color 150ms, background-color 150ms; }
+  @media (hover: hover) {
+    html:not([data-effects="off"]) button.card-print:hover { translate: 0 -3px; }
+    html:not([data-effects="off"]) .ticket:enabled:hover { translate: 0 -2px; box-shadow: 0 0.4375rem 0 var(--lip); }
+  }
+  html:not([data-effects="off"]) dialog.sheet-bottom[open] { animation: prgb-sheet 180ms ease-out; }
+  html:not([data-effects="off"]) .menu-panel { animation: prgb-menu 140ms ease-out; }
+  html:not([data-effects="off"]) .wave-loading path { animation: prgb-wave 900ms linear infinite; }
+  html:not([data-effects="off"]) .stamp-in { animation: prgb-stamp 260ms ease-out both; }
+}
+
+/* Poster rules for the component styles of Appearance */
+html[data-ui="sharp"] .poster { box-shadow: 0.25rem 0.25rem 0 var(--print); }
+html[data-effects="off"] .misprint { text-shadow: none; }

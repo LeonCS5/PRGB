@@ -33,7 +33,7 @@ export const AppearanceScreen: React.FC<AppearanceScreenProps> = ({ onExit, exit
 
   return (
     <main className="relative h-full overflow-y-auto overflow-x-hidden">
-      <ScreenHeader title="Aparência" icon={Palette} onExit={onExit} exitLabel={exitLabel} width="max-w-7xl" sticky={false} titleRef={heading} titleId={titleId}>
+      <ScreenHeader title="Aparência" icon={Palette} onExit={onExit} exitLabel={exitLabel} width="max-w-7xl" titleRef={heading} titleId={titleId}>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300">Escolha como o PRGB parece. As mudanças valem na hora e ficam salvas neste navegador.</p>
       </ScreenHeader>
       <div className="mx-auto max-w-7xl px-4 pb-10 sm:px-8">

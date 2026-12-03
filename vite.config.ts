@@ -15,7 +15,7 @@ export default defineConfig({
         'favicon.svg', 'manifest.webmanifest', 'appearance-boot.js', 'boot-fallback.js', 'boot-fallback.css', 'recorder-worklet.js', 'icons/icon-192.png', 'icons/icon-512.png',
         'icons/icon-maskable-512.png',
         'fonts/inter-latin-wght-normal.woff2', 'fonts/space-grotesk-latin-wght-normal.woff2',
-        'fonts/jetbrains-mono-latin-wght-normal.woff2',
+        'fonts/jetbrains-mono-latin-wght-normal.woff2', 'fonts/anton-latin-400-normal.woff2',
         // Typography "technical" (IBM Plex): a saved choice must still render offline
         'fonts/ibm-plex-sans-latin-wght-normal.woff2', 'fonts/ibm-plex-mono-latin-400-normal.woff2',
         'fonts/ibm-plex-mono-latin-600-normal.woff2', 'fonts/ibm-plex-mono-latin-700-normal.woff2'
