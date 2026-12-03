@@ -180,7 +180,8 @@ const AppContent: React.FC = () => {
   const [isFreePlayOpen, setIsFreePlayOpen] = useState(false);
   const [pages, setPages] = useState<Page[]>([]);
   const page = pages.at(-1) ?? null;
-  const [progressTab, setProgressTab] = useState<ProgressTab>('resumo');
+  // The visit number remounts the screen, so asking for the records again lands on them even from another of its tabs
+  const [progressView, setProgressView] = useState<{ tab: ProgressTab; visit: number }>({ tab: 'resumo', visit: 0 });
   const [isChordRunning, setIsChordRunning] = useState(false);
   const [sessionPreset, setSessionPreset] = useState<{ mode?: SessionMode; stageId?: string }>({});
   const [queue, setQueue] = useState<PracticeQueue | null>(null);
@@ -351,7 +352,7 @@ const AppContent: React.FC = () => {
   };
 
   const handleOpenProgress = (tab: ProgressTab = 'resumo') => {
-    setProgressTab(tab);
+    setProgressView(({ visit }) => ({ tab, visit: visit + 1 }));
     openPage('progress');
   };
 
@@ -615,7 +616,7 @@ const AppContent: React.FC = () => {
         <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[110] focus:rounded-lg focus:bg-ink-800 focus:px-3 focus:py-2 focus:text-sm">Pular para o conteúdo</a>
       )}
       {showShell && <SiteHeader {...navProps} />}
-      <div className="fixed inset-x-4 top-20 z-[100] mx-auto max-h-[50vh] max-w-xl space-y-3 overflow-y-auto">
+      <div className={'fixed inset-x-4 z-[100] mx-auto max-h-[50vh] max-w-xl space-y-3 overflow-y-auto ' + (showShell ? 'top-20' : 'top-4')}>
         {audioError && (
           <ErrorNotice message={audioError} onDismiss={dismissAudioError}
             actionLabel="Abrir configurações de áudio" onAction={() => {
@@ -708,7 +709,7 @@ const AppContent: React.FC = () => {
         </LazyScreen>
       ) : page === 'progress' ? (
         <LazyScreen label="progresso" onClose={popPage}>
-          <ProgressScreen key={progressTab} initialTab={progressTab} onExit={popPage} onOpenExercises={() => openPage('library')} />
+          <ProgressScreen key={progressView.visit} initialTab={progressView.tab} onExit={popPage} onOpenExercises={() => openPage('library')} />
         </LazyScreen>
       ) : page === 'chords' ? (
         <LazyScreen label="o treino de acordes" onClose={popPage}>

@@ -178,6 +178,11 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await page.getByRole('tab', { name: 'Seus dados' }).click();
       await expect(page.getByRole('button', { name: 'Baixar meus dados locais' })).toBeVisible();
       await expect(page.getByRole('button', { name: /Apagar dados locais/ })).toBeVisible();
+      // Asking for the records again from the menu goes back to them
+      if (!isWide(page)) {
+        await openMore(page, /^Seus recordes/);
+        await expect(page.getByRole('tab', { name: 'Recordes' })).toHaveAttribute('aria-selected', 'true');
+      }
     });
 
     test('P04 o placar alterna entre o exercício e a Ode', async ({ page }) => {
