@@ -87,4 +87,7 @@ Curto e físico: o cartaz sobe 3 px sob o ponteiro, o ingresso afunda ao clicar,
 | tinta da corda 6 no cartão | `string-6` / `ink-900` | 9.15:1 | 7.24:1 | 3:1 |
 
 ## Limites
-Não testado: leitor de tela, Firefox, Safari, celular físico, daltonismo simulado, guitarra real.
+- Peso da primeira visita (gzip, medido no build): JavaScript pré-carregado de 177,7 para 184,2 kB e CSS de 16,4 para 20,3 kB, mais a fonte Anton (18,6 kB em woff2, uma vez, em cache). O total de JavaScript foi de 378,4 para 387,3 kB.
+- No placar durante o jogo os números continuam na mono: o zero da Anton parece um retângulo em corpo pequeno.
+
+Não testado: leitor de tela, Firefox, Safari, celular físico, daltonismo simulado, contraste visual dos seis temas além dos pares medidos, guitarra real.

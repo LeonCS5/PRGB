@@ -56,6 +56,7 @@ PRGB/
 │   ├── main.tsx                     # React entry point
 │   ├── App.tsx                      # Root component: landing de produto + troca para o jogo
 │   ├── index.css                    # Tailwind 4 + tokens de design PRGB (@theme) + reset global
+│   ├── styles/poster.css            # Direção de arte "lambe-lambe" (docs/design/direcao-de-arte.md): cartazes, ingressos, fita, setlist, menus, folhas e a fonte Anton
 │   ├── vite-env.d.ts                # Tipos de import.meta.env (VITE_SUPPORT_URL, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)
 │   │
 │   ├── content/
@@ -88,6 +89,9 @@ PRGB/
 │   │   └── useRoom.ts               # Contexto e hook da sala online
 │   │
 │   ├── components/
+│   │   ├── SiteNav.tsx / navMenu.tsx / navModel.ts # Menu do topo (listas com teclado), barra de abas e folhas do celular; navModel é a lista única de lugares
+│   │   ├── Landing.tsx / landing/   # Página inicial (herói, recordes, Trilha, setlist, praticar, preparo, como funciona) e rodapé
+│   │   ├── poster.tsx / ScreenHeader.tsx / categoryInk.ts # Peças da arte (palheta, ondas, capas, títulos de seção), cabeçalho das telas e a tinta de cada categoria
 │   │   ├── AudioSettingsModal.tsx   # Modal: device selector, afinador, VU meter
 │   │   ├── FeedbackModal.tsx        # Caixa "Reportar problema": relato sem identificação, com o e-mail de contato se falhar
 │   │   ├── AudioRoutePanel.tsx      # Painel de rota: dispositivos por aparelho, buffer, compensação, caminho do som
@@ -635,6 +639,11 @@ Formato: `- [ ] **Item** — descrição` + `(@agente, rodada, branch, status)`.
 
 ### E-mail de contato escondido de robôs (branch `claude/esconder-email`)
 - [x] **O endereço não aparece em texto puro** — o dono não pode criar outro e-mail e escolheu escondê-lo de coletores. Nenhum arquivo do repositório nem do `dist` o traz (nem invertido): `src/content/contact.ts` guarda códigos de caractere deslocados e `scripts/contact-leak.test.ts` barra a volta. Os textos legais usam a marca `CONTACT_MARK`; a Política, os Termos e o "Reportar problema" mostram "Mostrar e-mail de contato" e o endereço (link `mailto:`, com foco) só depois do clique; o "Contato" do rodapé é um botão que monta o `mailto:` no clique; a mensagem de pontuação recusada manda para a Política; o `security.txt` aponta para o relato privado de vulnerabilidades do GitHub. `LEGAL_VERSION` não mudou (o canal é o mesmo). **Nunca escreva o endereço** em código, texto, teste, doc ou commit. `check:bundle`: a primeira carga contada foi de 138,8 para 151,7 kB (limites 140 → 152, entrada 75 → 86, total 378 → 379) porque o empacotador passou o texto legal, antes num chunk compartilhado que o `index.html` já pré-carregava e a conta ignorava, para a entrada; o download real (entrada + todos os `modulepreload`) foi de 177,0 para 177,7 kB. (@claude; testes, build e e2e no Edge do Windows; **limites**: esconde de robôs que leem arquivos ou o HTML, não de quem executa JavaScript e clica, nem de uma pessoa; o endereço continua no histórico do git e no que já foi copiado ou indexado; **não testado**: abrir o programa de e-mail de verdade, Firefox, Safari, celular, leitor de tela)
+
+### Rodada 30 — redesenho "lambe-lambe" e menu em todas as telas (branch `claude/design-prgb`)
+- [ ] **Menu persistente** — arquitetura de `docs/design/inventario-ux.md`: Praticar, Músicas, Dupla, Play Free, Ranking, Progresso, Áudio, Aparência, Conta e "Mais" no topo; no celular abas Praticar, Músicas, Dupla, Ranking (ou Progresso) e Mais. Some só no jogo, no Play Free, na dupla e na rodada de acordes. As telas viraram uma pilha (`pages` no `App.tsx`): o menu substitui a tela; abrir de dentro (sessão a partir da Trilha) empilha; o Voltar fecha uma camada por vez e a partida em andamento continua protegida (@claude; `npm run e2e` e `e2e:caminhos` no Edge; **não testado**: Firefox, Safari, celular real, leitor de tela)
+- [ ] **Direção de arte** — cartaz serigrafado, ingresso, fita crepe, setlist e palheta, com Anton nas manchetes (`docs/design/direcao-de-arte.md`, contraste em `scripts/poster-contrast.test.ts`, folhas em `docs/design-antes-depois/`). Sem imagens baixadas; só apresentação, a pista não mudou (alturas medidas iguais à main em 8 janelas). Aguarda a aprovação do dono (@claude)
+- [ ] **Novidades pequenas junto** — placar alterna entre o exercício original e a Ode; Meu progresso ganhou as abas Resumo, Recordes e Seus dados; peças da setlist tocam direto da página inicial (@claude)
 
 ### Pendências conhecidas (sem dono)
 - [ ] **Permissão do provedor de tablaturas** — os termos dele proíbem transmitir, reutilizar e baixar o conteúdo sem autorização escrita. É o maior risco legal do projeto; depende de decisão do humano.
