@@ -57,7 +57,7 @@ const Hero: React.FC<LandingProps> = (props) => {
     <section aria-labelledby="hero-title" className="wall paper relative isolate overflow-hidden border-b-2 border-ink-800">
       <div className={WRAP + ' pb-12 pt-5 sm:pt-6'}>
         {props.challenge}
-        <div className="grid items-start gap-10 lg:grid-cols-[1.08fr_1fr] lg:gap-12">
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[1.08fr_1fr] lg:gap-12">
           <div className="flex min-w-0 flex-col">
             <p><span className="stamp text-amp-300">Grátis · sem instalar · só tocar</span></p>
             <h1 id="hero-title" className="hero-title title-poster mt-4 text-[2.7rem] min-[26rem]:text-[3rem] sm:text-[4.25rem] lg:text-[3.2rem] xl:text-[3.9rem]">
@@ -229,7 +229,7 @@ const Setlist: React.FC<Pick<LandingProps, 'onNavigate' | 'onPlaySong' | 'acervo
       <SectionTitle id="setlist-title" track="Músicas" title="Setlist da casa">
         Peças de domínio público e originais do PRGB. Toque numa delas para começar.
       </SectionTitle>
-      <div className="mt-7 grid items-start gap-7 lg:grid-cols-[1.35fr_1fr]">
+      <div className="mt-7 grid grid-cols-1 items-start gap-7 lg:grid-cols-[1.35fr_1fr]">
         <div className="poster setlist px-4 pb-3 pt-4 sm:px-6">
           <span aria-hidden="true" className="tape tape-left" />
           <span aria-hidden="true" className="tape tape-right" />
