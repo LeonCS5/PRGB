@@ -20,12 +20,12 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
-    "lucide-react": "^1.81.0",
+    "lucide-react": "^1.84.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.0",
+    "@electric-sql/pglite": "^0.6.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.13.3",
