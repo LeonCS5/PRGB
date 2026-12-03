@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, ListChecks, Play, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ListChecks, Play, Plus, Trash2 } from 'lucide-react';
 import { categoryOf, EXERCISE_CATEGORIES, exerciseByCode, LEVEL_NAMES, patternName, type ExerciseCategory } from '../services/exercises';
 import { KEYS, keyName } from '../services/musicTheory';
 import { loadProgress, type Progress } from '../services/progress';
@@ -10,6 +10,7 @@ import {
 import { RESOLVED_TRAIL, summarizeTrail } from '../services/trail';
 import { OptionGroup } from './appearance/controls';
 import type { Option } from './appearance/options';
+import { ScreenHeader } from './ScreenHeader';
 
 // Builds the list of exercises for a practice session: from a trail stage, by time or by hand. Nothing here is saved:
 // the list lives while the screen is open.
@@ -37,7 +38,7 @@ const MINUTE_OPTIONS: readonly Option<SessionMinutes>[] = SESSION_MINUTES.map((m
 const PREVIEW_LIMIT = 40;
 
 const field = 'min-h-11 w-full min-w-0 rounded-lg border border-ink-600 bg-ink-900 px-3 text-sm text-ink-100';
-const card = 'rounded-2xl border border-ink-700 bg-ink-900 p-4 sm:p-5';
+const card = 'poster p-4 sm:p-6';
 const iconButton = 'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-ink-600 text-ink-100 hover:bg-ink-800 disabled:cursor-default disabled:opacity-40';
 
 const itemLabel = (item: SessionItem): string => {
@@ -108,16 +109,12 @@ export const SessionView: React.FC<SessionViewProps> = ({ progress, now, onStart
 
   return (
     <main className="h-full overflow-y-auto overflow-x-hidden">
-      <div className="mx-auto max-w-4xl px-4 pb-10 pt-6 sm:px-8">
-        <button type="button" onClick={onExit} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-ink-200 hover:bg-ink-800">
-          <ArrowLeft size={18} aria-hidden="true" /> Voltar ao início
-        </button>
-        <h1 ref={heading} tabIndex={-1} className="mt-4 flex items-center gap-3 font-display text-3xl font-bold">
-          <ListChecks size={28} className="shrink-0 text-signal-300" aria-hidden="true" /> Sessão de prática
-        </h1>
+      <ScreenHeader title="Sessão de prática" icon={ListChecks} onExit={onExit} width="max-w-4xl" titleRef={heading}>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300">
           Vários exercícios um depois do outro, sem voltar ao menu. Cada um começa assim que o anterior termina; o resultado de todos aparece no fim. Para parar antes, use Encerrar.
         </p>
+      </ScreenHeader>
+      <div className="mx-auto max-w-4xl px-5 pb-10 sm:px-8">
         <p role="status" className="sr-only">{announcement}</p>
 
         <div className="mt-5 grid gap-5">
@@ -189,7 +186,7 @@ export const SessionView: React.FC<SessionViewProps> = ({ progress, now, onStart
           </section>
 
           <section aria-labelledby={`${ids}-long`} className={card}>
-            <h2 id={`${ids}-long`} className="font-display text-lg font-bold text-ink-100">Deixar mais longa</h2>
+            <h2 id={`${ids}-long`} className="title-poster text-2xl text-ink-100">Deixar mais longa</h2>
             <p className="mt-1 text-sm text-ink-300">Cada exercício rende mais sem virar uma repetição da mesma coisa.</p>
             <div className="mt-4 grid gap-4">
               <OptionGroup legend="Tons por exercício" name={`${ids}-keys`} options={KEY_OPTIONS} value={keys} onChange={setKeys} columns="grid-cols-2 sm:grid-cols-4" />
@@ -205,7 +202,7 @@ export const SessionView: React.FC<SessionViewProps> = ({ progress, now, onStart
 
           {mode === 'minha' && (
             <section ref={listRef} aria-labelledby={`${ids}-mine`} className={card}>
-              <h2 id={`${ids}-mine`} className="font-display text-lg font-bold text-ink-100">Sua lista</h2>
+              <h2 id={`${ids}-mine`} className="title-poster text-2xl text-ink-100">Sua lista</h2>
               {entries.length === 0 ? (
                 <p className="mt-2 text-sm text-ink-300">Nada por aqui ainda. Escolha exercícios acima e toque em Adicionar.</p>
               ) : (
@@ -228,7 +225,7 @@ export const SessionView: React.FC<SessionViewProps> = ({ progress, now, onStart
           )}
 
           <section aria-labelledby={`${ids}-preview`} className={card}>
-            <h2 id={`${ids}-preview`} className="font-display text-lg font-bold text-ink-100">Sua sessão</h2>
+            <h2 id={`${ids}-preview`} className="title-poster text-2xl text-ink-100">Sua sessão</h2>
             {items.length === 0 ? (
               <p className="mt-2 text-sm text-ink-300">{mode === 'minha' ? 'Adicione ao menos um exercício para começar.' : 'Não há exercícios para esta escolha.'}</p>
             ) : (

@@ -18,7 +18,7 @@ export interface TestRecorderPanelProps {
 }
 
 const fieldClass = 'w-full rounded-xl border border-ink-700 bg-ink-850 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-400 focus:border-amp-400 focus:outline-none';
-const primaryClass = 'min-h-11 cursor-pointer rounded-xl bg-amp-500 px-4 text-sm font-bold text-ink-950 hover:bg-amp-400 disabled:cursor-not-allowed disabled:opacity-50';
+const primaryClass = 'min-h-11 cursor-pointer rounded-xl bg-amp-400 px-4 text-sm font-bold text-ink-950 hover:bg-amp-300 disabled:cursor-not-allowed disabled:opacity-50';
 const secondaryClass = 'min-h-11 cursor-pointer rounded-xl border border-ink-700 px-4 text-sm font-semibold text-ink-200 hover:border-ink-500 disabled:cursor-not-allowed disabled:opacity-50';
 
 const GUITARS = ['Guitarra', 'Violão com captador', 'Baixo', 'Outro'];

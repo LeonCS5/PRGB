@@ -26,7 +26,7 @@ const STEPS: readonly StepDef[] = [
   {
     id: 'welcome',
     title: 'Bem-vindo ao PRGB',
-    text: 'Você toca a sua guitarra de verdade e o jogo confere as notas. Para isso, precisa de uma guitarra ligada a uma interface de áudio USB e de fones de ouvido. O áudio é analisado no seu computador e não é enviado a ninguém. Este guia mostra tudo o que dá para fazer; leva uns dois minutos e você pode pular.'
+    text: 'Você toca a sua guitarra de verdade e o jogo confere as notas. Para isso, precisa de uma guitarra ligada a uma interface de áudio USB e de fones de ouvido. O áudio é analisado no seu computador e não é enviado a ninguém. Tudo fica no menu do topo (no celular, na barra de baixo). Este guia mostra o que dá para fazer; leva uns dois minutos e você pode pular.'
   },
   {
     id: 'audio',

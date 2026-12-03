@@ -1,4 +1,5 @@
 import { isAcervoEnabled } from '../services/acervoFlag';
+import { PickBadge, StringWaves } from './poster';
 import { ModalFrame } from './ModalFrame';
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { TriangleAlert, Search, Music, Disc, ListOrdered, Loader2, X, ChevronRight, User, Users } from 'lucide-react';
@@ -180,9 +181,9 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
         </button>
 
         <div className="flex items-center gap-3 pr-10 mb-5 short:mb-2">
-          <div className="flex h-11 w-11 short:hidden items-center justify-center rounded-xl bg-gradient-to-tr from-amp-500 to-amp-500 shadow-lg shadow-amp-500/20">
-            <Music className="text-ink-100" size={24} />
-          </div>
+          <PickBadge className="size-12 text-amp-400 short:hidden">
+            <Music size={22} aria-hidden="true" />
+          </PickBadge>
           <div>
             <h2 id="SongSearchModal-title" className="font-display text-xl font-bold short:text-base">Acervo externo (experimental)</h2>
             <p className="text-xs text-ink-300 short:hidden">
@@ -227,9 +228,9 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
             <button
               type="submit"
               disabled={isSearching || isLoadingTab}
-              className="min-h-11 absolute right-2 top-px rounded-lg bg-gradient-to-r from-amp-500 to-amp-500 px-4 py-1.5 text-xs font-bold text-ink-950 shadow-md hover:from-amp-400 hover:to-amp-400 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="min-h-11 absolute right-2 top-px rounded-lg bg-amp-400 px-4 py-1.5 text-xs font-bold text-ink-950 hover:bg-amp-300 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
-              {isSearching ? <Loader2 size={14} className="animate-spin" /> : 'Buscar'}
+              {isSearching ? <><Loader2 size={14} className="animate-spin" aria-hidden="true" /><span className="sr-only">Buscando</span></> : 'Buscar'}
             </button>
           </div>
         </form>
@@ -255,7 +256,7 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
                 <button
                   onClick={() => { setSelectedSongMeta(null); setError(null); setRetry(null); }}
                   disabled={isLoadingTab}
-                  className="min-h-11 shrink-0 text-xs text-amp-400 hover:underline cursor-pointer"
+                  className="min-h-11 shrink-0 rounded-lg px-2 text-xs font-semibold text-amp-300 hover:bg-ink-800 cursor-pointer"
                 >
                   Voltar à lista
                 </button>
@@ -292,7 +293,7 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
               ) : (
                 <>
                   <p id={tracksId} className="text-xs font-semibold uppercase tracking-wider text-ink-300">
-                    Escolha o Instrumento / Pista para Tocar:
+                    Escolha a faixa para tocar
                   </p>
                   <TrackSelector tracks={selectedSongMeta.tracks} labelledBy={tracksId} disabled={isLoadingTab}
                     busyIndex={loadingTrack} onSelect={(index) => void handleSelectTrack(index)}
@@ -316,7 +317,7 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
           ) : results.length > 0 ? (
             /* Search Results */
             <div className="space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-wider text-ink-300 mb-2">
+              <div className="eyebrow text-ink-300 mb-2">
                 Resultados ({results.length}):
               </div>
               {results.map((song) => (
@@ -324,23 +325,28 @@ export const SongSearchModal: React.FC<SongSearchModalProps> = ({
                   key={song.songId}
                   onClick={() => handleSelectSong(song.songId)}
                   disabled={isLoadingTab || isSearching}
-                  className="w-full flex items-center justify-between p-3 rounded-xl border border-ink-800 bg-ink-800/40 hover:border-ink-500 hover:bg-ink-800 transition text-left cursor-pointer"
+                  className="group w-full flex items-center justify-between gap-3 p-3 rounded-xl border-2 border-ink-700 border-l-4 border-l-amp-500 bg-ink-850 hover:border-amp-400 hover:bg-ink-800 transition text-left cursor-pointer disabled:cursor-wait"
                 >
                   <div className="flex items-center gap-3">
-                    <Disc className="text-ink-400" size={20} />
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-ink-600 bg-ink-950"><Disc className="text-amp-300 group-hover:rotate-45 motion-safe:transition-transform" size={20} aria-hidden="true" /></span>
                     <div>
-                      <div className="text-sm font-semibold text-ink-100">{song.title}</div>
+                      <div className="font-display text-base font-bold text-ink-100">{song.title}</div>
                       <div className="text-xs text-ink-300">{song.artist}</div>
                     </div>
                   </div>
-                  <span className="text-xs text-ink-400 flex items-center gap-1">
-                    {song.tracks.length} pistas <ChevronRight size={14} />
+                  <span className="shrink-0 text-xs text-ink-300 flex items-center gap-1">
+                    {song.tracks.length} {song.tracks.length === 1 ? 'faixa' : 'faixas'} <ChevronRight size={14} aria-hidden="true" />
                   </span>
                 </button>
               ))}
             </div>
           ) : (
-            <p className="text-sm leading-6 text-ink-300">Digite o nome de uma música ou banda para começar.</p>
+            !error && (
+              <div className="rounded-xl border-2 border-dashed border-ink-700 px-4 py-5 text-center">
+                <StringWaves className={'mx-auto mb-2 h-12 w-48 short:hidden' + (isSearching ? ' wave-loading' : '')} />
+                <p className="text-sm leading-6 text-ink-300">{isSearching ? 'Buscando…' : 'Digite o nome de uma música ou banda para começar.'}</p>
+              </div>
+            )
           )}
         </div>
     </ModalFrame>

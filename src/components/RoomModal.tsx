@@ -1,4 +1,5 @@
 import { isAcervoEnabled } from '../services/acervoFlag';
+import { PickBadge } from './poster';
 import { DEMO_SONG_ID, getDemoSong } from '../services/demoSong';
 import { EXERCISE_CATEGORIES, exercisePart, findExercisePart } from '../services/exercises';
 // Dupla online: criar ou entrar em sala, escolher música e faixa, ficar pronto e iniciar juntos.
@@ -253,9 +254,9 @@ export const RoomModal: React.FC<RoomModalProps> = ({ isOpen, onClose, onStartGa
         <X size={20} aria-hidden="true" />
       </button>
       <div className="mb-5 flex items-center gap-3">
-        <div className="flex size-11 items-center justify-center rounded-xl border border-amp-500/30 bg-amp-500/10 text-amp-300">
+        <PickBadge className="size-12 text-amp-400">
           <Signal size={22} aria-hidden="true" />
-        </div>
+        </PickBadge>
         <div>
           <h2 id={titleId} className="font-display text-xl font-bold">Dupla online</h2>
           <p className="text-xs text-ink-300">{subtitle}</p>
@@ -468,15 +469,15 @@ export const RoomModal: React.FC<RoomModalProps> = ({ isOpen, onClose, onStartGa
           <p className="mt-1 text-xs text-ink-300">Exige conta no ranking (18+). Vocês não se ouvem: só o placar é compartilhado.</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <button type="button" onClick={() => void enter(openRoom)} disabled={isBusy} aria-busy={isBusy}
-              className="flex min-h-24 cursor-pointer flex-col items-start gap-1 rounded-xl border border-amp-500/30 bg-amp-500/10 p-4 text-left transition hover:bg-amp-500/15 disabled:cursor-wait disabled:opacity-70">
+              className="card-print flex min-h-36 cursor-pointer flex-col items-start gap-2 p-4 pt-5 text-left disabled:cursor-wait disabled:opacity-70">
               {isBusy ? <Loader2 size={22} className="animate-spin text-amp-300" aria-hidden="true" /> : <Signal size={22} className="text-amp-300" aria-hidden="true" />}
-              <span className="block font-bold text-ink-100">Criar sala</span>
+              <span className="title-poster block text-2xl text-ink-100">Criar sala</span>
               <span className="text-xs text-ink-300">Você é o anfitrião e compartilha o código</span>
             </button>
             <button type="button" onClick={() => { setIsJoining(true); setModalError(null); }}
-              className="flex min-h-24 cursor-pointer flex-col items-start gap-1 rounded-xl border border-ink-700 bg-ink-900 p-4 text-left transition hover:bg-ink-800">
+              className="card-print ink-signal flex min-h-36 cursor-pointer flex-col items-start gap-2 p-4 pt-5 text-left">
               <LogIn size={22} className="text-signal-300" aria-hidden="true" />
-              <span className="block font-bold text-ink-100">Entrar com código</span>
+              <span className="title-poster block text-2xl text-ink-100">Entrar com código</span>
               <span className="text-xs text-ink-300">Seu parceiro compartilhou um código</span>
             </button>
           </div>

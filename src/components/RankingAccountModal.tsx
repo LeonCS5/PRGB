@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { PickBadge } from './poster';
 import { Check, Download, Loader2, Pencil, Trash2, UserRound, X } from 'lucide-react';
 import { DeleteAccountConfirm } from './DeleteAccountConfirm';
 import { ModalFrame } from './ModalFrame';
@@ -125,9 +126,9 @@ export const RankingAccountModal: React.FC = () => {
       <button type="button" onClick={closeAccount} aria-label="Fechar" className={closeButton}>
         <X size={20} aria-hidden="true" />
       </button>
-      <div className="mb-4 flex size-11 items-center justify-center rounded-xl border border-amp-500/30 bg-amp-500/10 text-amp-300">
+      <PickBadge className="size-12 text-amp-400 mb-4">
         <UserRound size={22} aria-hidden="true" />
-      </div>
+      </PickBadge>
       <h2 id={TITLE_ID} className="pr-10 font-display text-2xl font-bold">Minha conta do ranking</h2>
 
       {wasDeleted ? (

@@ -1548,7 +1548,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         <div className="flex items-center justify-between gap-3 short:min-w-0 short:flex-1 phone-land:gap-2">
           <button onClick={() => askToLeave('exit')} aria-label="PRGB: voltar ao início" className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg"><ArrowLeft size={18} aria-hidden="true" /><BrandMark size={26} className="[&>span]:hidden sm:[&>span]:inline [&>span]:text-lg phone-land:[&>span]:hidden!" /></button>
           <div className="min-w-0 flex-1 font-display">
-            <h1 className="truncate text-base font-bold sm:text-xl phone-land:text-sm!">{mainTab.title}</h1>
+            <h1 className="truncate font-poster text-base font-normal tracking-wide uppercase sm:text-xl phone-land:text-sm!">{mainTab.title}</h1>
             <p className="truncate text-xs text-ink-300">{isDuo ? `Dupla · ${duoParts}` : `${mainTab.artist} · ${mainTab.trackName}`}</p>
           </div>
           <AudioRouteBadge />
@@ -1580,8 +1580,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
           <>
             {/* Over the lane, in the middle, taking no room: the lane has its final size from the first frame */}
             <div ref={countInOverlayRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center text-amp-300" style={{ opacity: clockView.countOpacity }}>
-              <span className="text-sm font-semibold uppercase tracking-widest">Prepare-se</span>
-              <span className="font-display text-[clamp(4rem,24vh,11rem)] font-bold leading-none">{clockView.countSecondsLeft}</span>
+              <span className="count-label">Prepare-se</span>
+              <span className="count-number text-[clamp(4rem,24vh,11rem)]">{clockView.countSecondsLeft}</span>
             </div>
             <p role="status" className="sr-only">Começa em {clockView.countSecondsLeft}</p>
             <button type="button" onClick={skipLeadIn} className="absolute left-3 top-2 z-10 min-h-11 cursor-pointer rounded-xl border border-ink-700 bg-ink-900/90 px-3 text-xs font-semibold text-ink-200 transition hover:border-ink-500">Pular contagem</button>
@@ -1591,8 +1591,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
           <>
             {/* Back from the options panel: a short count over the lane, taking no room, before the notes move again */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center text-amp-300" style={{ opacity: resumeOpacity(resume.secondsLeft) }}>
-              <span className="text-sm font-semibold uppercase tracking-widest">Voltando</span>
-              <span className="font-display text-[clamp(3rem,18vh,8rem)] font-bold leading-none">{resume.secondsLeft}</span>
+              <span className="count-label">Voltando</span>
+              <span className="count-number text-[clamp(3rem,18vh,8rem)]">{resume.secondsLeft}</span>
             </div>
             <p role="status" className="sr-only">A música volta em {resume.secondsLeft}</p>
             <button type="button" onClick={() => { resume.cancel(); setIsPlaying(true); }} className="absolute left-3 top-2 z-10 min-h-11 cursor-pointer rounded-xl border border-ink-700 bg-ink-900/90 px-3 text-xs font-semibold text-ink-200 transition hover:border-ink-500">Continuar agora</button>
@@ -1703,7 +1703,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       )}
       {pendingLeave && (
         <ModalFrame titleId={leaveTitleId} onClose={dismissLeave} selfOpened={leaveFromBack} className="max-w-sm">
-          <h2 id={leaveTitleId} className="font-display text-xl font-bold">{endless ? 'Encerrar as frases infinitas?' : pendingLeave === 'end' ? 'Encerrar a sessão?' : 'Sair da partida?'}</h2>
+          <h2 id={leaveTitleId}>{endless ? 'Encerrar as frases infinitas?' : pendingLeave === 'end' ? 'Encerrar a sessão?' : 'Sair da partida?'}</h2>
           <p className="mt-2 text-sm leading-6 text-ink-300">{endless ? `Você tocou ${leaveStats}. Nada disso vale recorde, estrelas ou ranking; é só treino.` : pendingLeave === 'end' ? 'Os exercícios já feitos ficam no resumo. A jogada em andamento se perde.' : 'Seu progresso desta jogada se perde.'}</p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row-reverse">
             <button type="button" autoFocus onClick={dismissLeave} className="min-h-11 flex-1 cursor-pointer rounded-xl bg-amp-400 px-4 font-bold text-ink-950 transition hover:bg-amp-300">Continuar tocando</button>

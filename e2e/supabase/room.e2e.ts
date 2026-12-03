@@ -6,7 +6,7 @@ import { sqlNumber } from './localStack';
 // Each makes an account the first time the room asks for one.
 const openRoomModal = async (player: Player): Promise<void> => {
   await player.page.goto('/');
-  await player.page.getByRole('button', { name: /^Dupla online/ }).click();
+  await player.page.getByRole('main').getByRole('button', { name: 'Online, com código' }).click();
   await expect(player.page.getByRole('dialog').getByRole('heading', { name: 'Dupla online' })).toBeVisible();
 };
 

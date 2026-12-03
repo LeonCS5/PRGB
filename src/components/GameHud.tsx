@@ -15,16 +15,25 @@ export interface SoloHudProps {
 
 export const SoloHud: React.FC<SoloHudProps> = ({ score, goal }) => {
   const { effects } = useGameplayAppearance();
+  // "30 · ×4": the count stays big and the multiplier becomes a tag beside it
+  const [combo, multiplier] = comboText(score.combo).split(' · ');
+  const accuracy = accuracyPercent(score);
+  const value = 'mt-0.5 font-bold whitespace-nowrap phone-land:text-base! phone-land:leading-5! ';
+  const normal = 'text-xl sm:text-2xl [@media(max-height:45rem)]:sm:text-xl ';
   return (
-    <div className="mt-3 grid grid-cols-4 gap-3 border-t border-ink-700 pt-3 font-mono [@media(max-height:45rem)]:mt-1.5 [@media(max-height:45rem)]:gap-2 [@media(max-height:45rem)]:pt-1.5 short:mt-0! short:flex short:shrink-0 short:gap-4 short:border-t-0 short:pt-0! phone-land:gap-2.5!">
+    <div className="mt-3 grid grid-cols-4 gap-3 border-t border-ink-700 pt-3 font-mono sm:grid-cols-[1.6fr_1.1fr_1fr_0.8fr] [@media(max-height:45rem)]:mt-1.5 [@media(max-height:45rem)]:gap-2 [@media(max-height:45rem)]:pt-1.5 short:mt-0! short:flex short:shrink-0 short:gap-4 short:border-t-0 short:pt-0! phone-land:gap-2.5!">
       {[
-        { label: 'PONTUAÇÃO', value: formatPoints(score.score), color: 'text-amp-300' },
-        { label: 'COMBO', value: comboText(score.combo), color: 'text-near' },
-        { label: 'PRECISÃO', value: accuracyPercent(score) + '%', color: 'text-hit' },
-        { label: 'MAX COMBO', value: score.maxCombo, color: 'text-signal-300' }
-      ].map(item => <div key={item.label}>
+        { label: 'PONTUAÇÃO', value: formatPoints(score.score), look: 'text-amp-300 text-2xl leading-7 sm:text-4xl sm:leading-8 [@media(max-height:45rem)]:sm:text-2xl [@media(max-height:45rem)]:sm:leading-7' },
+        { label: 'COMBO', value: combo, look: normal + 'text-near' },
+        { label: 'PRECISÃO', value: accuracy + '%', look: normal + 'text-hit' },
+        { label: 'MAX COMBO', value: score.maxCombo, look: normal + 'text-signal-300' }
+      ].map(item => <div key={item.label} className="hud-cell relative">
         <p className="text-[0.6875rem] tracking-wider text-ink-300 phone-land:text-[0.5625rem] phone-land:tracking-normal">{item.label}</p>
-        <p className={'mt-0.5 text-xl font-bold sm:text-2xl [@media(max-height:45rem)]:sm:text-xl phone-land:text-base! phone-land:leading-5 ' + item.color} style={item.label === 'COMBO' ? comboGlowStyle(score.combo, effects) : undefined}>{item.value}</p>
+        <p className={value + item.look} style={item.label === 'COMBO' ? comboGlowStyle(score.combo, effects) : undefined}>
+          {item.value}
+          {item.label === 'COMBO' && multiplier && <span className="ml-1 rounded bg-near px-1 text-xs text-ink-950 max-sm:ml-0.5"><span className="sr-only">multiplicador </span>{multiplier}</span>}
+        </p>
+        {item.label === 'PRECISÃO' && <span aria-hidden="true" className="hud-meter"><span style={{ width: `${accuracy}%` }} /></span>}
         {item.label === 'PONTUAÇÃO' && goal != null && <p className="truncate text-xs text-amp-200">Meta: {formatPoints(goal)}</p>}
       </div>)}
     </div>
@@ -51,7 +60,7 @@ export interface DuoHudProps {
 export const DuoHud: React.FC<DuoHudProps> = ({ scores, names }) => (
   <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-t border-ink-700 pt-3 font-mono [@media(max-height:31.25rem)]:mt-1 [@media(max-height:31.25rem)]:pt-1 phone-land:mt-0! phone-land:border-t-0 phone-land:pt-0! phone-land:leading-tight">
     <PlayerScore name={names[0]} score={scores[0]} player={0} />
-    <div className="rounded-xl border border-amp-500/30 bg-amp-500/10 px-3 py-1 text-center sm:px-6">
+    <div className="rounded-xl border border-amp-500/50 bg-amp-500/10 px-3 py-1 text-center shadow-glow-amp sm:px-8">
       <p className="text-[0.6875rem] tracking-wider text-amp-300">PLACAR DA EQUIPE</p>
       <p className="text-2xl font-bold text-amp-300 sm:text-3xl phone-land:text-lg!">{formatPoints(scores[0].score + scores[1].score)}</p>
     </div>

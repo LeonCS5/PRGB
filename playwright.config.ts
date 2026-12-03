@@ -15,8 +15,9 @@ export default defineConfig({
   testDir: './e2e',
   // *.e2e.ts, not *.spec.ts: Vitest collects every .spec.ts and must not pick these up
   testMatch: '**/*.e2e.ts',
-  // e2e/supabase needs the local Supabase: it has its own config (playwright.supabase.config.ts, `npm run e2e:supabase`)
-  testIgnore: '**/supabase/**',
+  // e2e/supabase needs the local Supabase: it has its own config (playwright.supabase.config.ts, `npm run e2e:supabase`);
+  // e2e/caminhos needs a build with the ranking configured (fake values): playwright.caminhos.config.ts, `npm run e2e:caminhos`
+  testIgnore: ['**/supabase/**', '**/caminhos/**'],
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,

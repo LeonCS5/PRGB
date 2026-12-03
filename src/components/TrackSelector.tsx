@@ -1,4 +1,5 @@
 import React from 'react';
+import { PickBadge } from './poster';
 import { CheckCircle2, ChevronRight, Circle, Loader2, Trophy } from 'lucide-react';
 import { trackDetails } from './trackLabels';
 
@@ -36,6 +37,8 @@ const SELECTED: Record<TrackAccent, string> = {
 const MARK: Record<TrackAccent, string> = { amp: 'text-amp-300', 'player-1': 'text-player-1', 'player-2': 'text-player-2' };
 
 // The track cards of a song: the same list for the solo search, the local pair and the guest of an online room
+const TRACK_INKS = ['text-string-6', 'text-string-4', 'text-string-2', 'text-string-1', 'text-string-5', 'text-string-3'];
+
 export const TrackSelector: React.FC<TrackSelectorProps> = ({
   tracks, labelledBy, onSelect, selectedIndex, actionLabel = 'Carregar', accent = 'amp', disabled = false,
   busyIndex = null, bestScores, renderAside, className = ''
@@ -54,9 +57,7 @@ export const TrackSelector: React.FC<TrackSelectorProps> = ({
               aria-pressed={isChoice ? isSelected : undefined} aria-busy={isBusy || undefined}
               className={'group flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl border p-3 max-sm:gap-2 max-sm:p-2.5 text-left transition disabled:cursor-wait '
                 + (isSelected ? SELECTED[accent] : 'border-ink-800 bg-ink-900/80 hover:border-amp-500/60 hover:bg-ink-800')}>
-              <span aria-hidden="true" className="flex size-8 shrink-0 items-center max-sm:size-6 justify-center rounded-lg border border-ink-700 bg-ink-950 font-mono text-xs font-bold text-ink-300">
-                {index + 1}
-              </span>
+              <PickBadge className={'size-9 max-sm:size-7 text-[0.75rem] ' + TRACK_INKS[index % TRACK_INKS.length]}>{index + 1}</PickBadge>
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-sm font-semibold text-ink-100 transition group-hover:text-amp-300">
                   {track.name || track.instrument}

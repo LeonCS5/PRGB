@@ -1,5 +1,4 @@
 import { isAcervoEnabled } from './services/acervoFlag';
-import { TRAIL_STEP_COUNT } from './services/trail';
 import {
   advance, FIRST_LEAD_IN_MS, isLastItem, itemPart, NEXT_LEAD_IN_MS, startQueue, withResult,
   type PracticeQueue, type SessionItem, type SessionResult
@@ -8,42 +7,13 @@ import { lapsPerItem, endlessItems, type EndlessOptions } from './services/endle
 import { DEFAULT_SESSION_SETTINGS, saveSessionSettings } from './context/sessionSettings';
 import type { SessionMode } from './components/SessionScreen';
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import {
-  Music,
-  ListChecks,
-  Grid3x3,
-  Play,
-  Route,
-  Search,
-  Sliders,
-  ArrowRight,
-  AudioLines,
-  Check,
-  Dumbbell,
-  Guitar,
-  Heart,
-  Headphones,
-  History,
-  PlugZap,
-  Target,
-  UserRound,
-  Volume2,
-  Zap,
-  Users,
-  Wifi,
-  X,
-  MessageSquareWarning,
-  CircleHelp,
-  Timer,
-  Infinity as InfinityIcon,
-  type LucideIcon
-} from 'lucide-react';
+import { Check, Volume2, X } from 'lucide-react';
 import { getDemoSong, DEMO_SONG_ID } from './services/demoSong';
 import { isRepertoireSongId } from './services/songIds';
 import { findSongInfo, findSongPart } from './services/songs';
 import { ErrorNotice } from './components/ErrorNotice';
 import { ChallengeCard } from './components/ChallengeCard';
-import { LocalRecords } from './components/LocalRecords';
+import { Landing } from './components/Landing';
 import { LegalPage } from './components/LegalPage';
 import { NotFound } from './components/NotFound';
 import { readHash, resolveLegalRoute, subscribeToHash } from './context/legalRoute';
@@ -51,7 +21,6 @@ import { consumeLocalDataCleared } from './context/localData';
 import { gameDevPreset, readDevScene } from './components/devScenes';
 import { rankingDevSetup } from './components/devRanking';
 import { CHALLENGE_PARAM, readChallengeFromSearch, type Challenge } from './services/challenge';
-import { BrandMark } from './components/BrandMark';
 import { backGuardBlocks } from './context/backGuard';
 import { openModalLayer, openScreenLayer } from './context/historyLayers';
 import { getSongMetadata, loadSongTrack } from './context/uiErrors';
@@ -63,9 +32,11 @@ import { lazyWithRetry } from './components/lazyLoad';
 import { StorageNotice } from './components/StorageNotice';
 import { TestRecorderBadge } from './components/TestRecorderBadge';
 import { openContactMail } from './content/contact';
-import { AppearanceButton, AudioChip, GuideButton, HeaderNav, ProgressButton, TabBar } from './components/SiteNav';
+import { SiteHeader, TabBar, type SiteNavProps } from './components/SiteNav';
+import type { NavActionId, NavSection } from './components/navModel';
+import type { ProgressTab } from './components/progress/tabs';
 import { claimFirstVisitTour, type TourActionId } from './components/tourSteps';
-import { CategoryIcon, ExerciseLibrary, type LibraryView } from './components/ExerciseLibrary';
+import { ExerciseLibrary, type LibraryView } from './components/ExerciseLibrary';
 import { EXERCISE_CATEGORIES, exercisePart, findExercisePart, type Exercise, type ExerciseCategoryId, type ExercisePattern } from './services/exercises';
 import { isExerciseSongId } from './services/exerciseIds';
 import { readPreferences, savePreferences, type SavedSong } from './context/preferences';
@@ -99,55 +70,8 @@ const supportUrl = import.meta.env.VITE_SUPPORT_URL?.trim();
 const supportHref = supportUrl || 'https://github.com/LeonCS5/PRGB';
 const supportLabel = supportUrl ? 'Apoie o projeto' : 'Apoie com uma estrela no GitHub';
 const SITE_TITLE = 'PRGB · Toque guitarra de verdade no navegador'; // same as index.html
-const currentYear = new Date().getFullYear();
 // Read once per page load (erasing local data reloads the page to confirm it here)
 const localDataWasCleared = consumeLocalDataCleared();
-
-const PracticePreview: React.FC = () => (
-  <figure className="relative min-w-0 lg:-mr-8" aria-label="Ilustração do modo de prática: seis cordas, notas e pontuação em tempo real">
-    <div aria-hidden="true" className="absolute -inset-8 rounded-full bg-signal-500/5 blur-3xl" />
-    <div className="relative overflow-hidden rounded-2xl border border-ink-600 bg-ink-900 shadow-panel">
-      <div className="flex items-center justify-between gap-3 border-b border-ink-700 bg-ink-850 px-4 py-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-lg border border-amp-500/25 bg-amp-500/10 text-amp-400"><Guitar size={20} /></span>
-          <div><p className="text-sm font-bold text-ink-100">Pentatônica em Lá menor</p><p className="mt-1 text-xs text-ink-300">Exercício de boas-vindas</p></div>
-        </div>
-        <span className="rounded-md border border-signal-500/25 bg-signal-500/10 px-2 py-1 font-mono text-xs font-bold tracking-wider text-signal-300">PRÁTICA</span>
-      </div>
-      <div className="flex items-center justify-between px-4 pt-5 font-mono text-xs sm:px-6">
-        <span className="text-ink-300">PONTUAÇÃO <span className="ml-1 text-ink-100">2.450</span></span>
-        <span className="text-amp-300">12× COMBO</span>
-      </div>
-      <svg viewBox="0 0 560 300" fill="none" className="my-2 w-full" aria-hidden="true">
-        <path d="M104 24V276" className="stroke-amp-400" strokeWidth="2" />
-        <path d="M96 24H112V276H96Z" className="fill-amp-500/10" />
-        {[65, 150, 235, 320, 405, 490].map((x) => <path key={x} d={`M${x} 40V268`} className="stroke-ink-700" strokeDasharray="3 7" />)}
-        {[60, 98, 136, 174, 212, 250].map((y, index) => (
-          <g key={y}>
-            <text x="26" y={y + 4} className="fill-ink-300 font-mono text-[0.75rem]">{['e', 'B', 'G', 'D', 'A', 'E'][index]}</text>
-            <path d={`M52 ${y}H540`} className="stroke-signal-500/30" strokeWidth={1 + index * 0.25} />
-          </g>
-        ))}
-        {[[104, 212, '5'], [104, 250, '0'], [203, 250, '0'], [271, 250, '0'], [339, 212, '7'], [339, 174, '9'], [437, 250, '0'], [505, 212, '5']].map(([x, y, fret], index) => (
-          <g key={index}>
-            <rect x={Number(x) - 16} y={Number(y) - 13} width="32" height="26" rx="6" className={index < 2 ? 'fill-amp-400' : 'fill-signal-300'} />
-            <text x={x} y={Number(y) + 5} textAnchor="middle" className="fill-ink-950 font-mono text-[0.875rem] font-bold">{fret}</text>
-          </g>
-        ))}
-        <text x="104" y="22" textAnchor="middle" className="fill-amp-300 font-mono text-[0.75rem]">TOQUE AQUI</text>
-        <text x="206" y="194" className="fill-hit font-display text-[1.0625rem] font-bold">Perfeito!</text>
-      </svg>
-      <div className="flex items-center justify-between gap-3 border-t border-ink-700 px-4 py-4 text-xs text-ink-300 sm:px-6">
-        <span className="flex items-center gap-2"><AudioLines size={16} className="text-signal-400" /> Sua guitarra. Suas notas.</span>
-        <span className="font-mono text-ink-300">01:24 / 06:36</span>
-      </div>
-    </div>
-    <figcaption className="mt-4 text-center font-mono text-xs tracking-widest text-ink-300">UMA PRÉVIA DO SEU PRÓXIMO RIFF</figcaption>
-    <p className="mx-auto mt-2 max-w-md text-center text-sm leading-6 text-ink-300">
-      Cada linha é uma corda (a de baixo é a mais grossa). O número é a casa: 0 é a corda solta. Toque a nota quando ela cruzar a linha laranja.
-    </p>
-  </figure>
-);
 
 const demoPart = (): GamePart => ({ tab: getDemoSong(), partId: 0, revisionId: null });
 
@@ -190,6 +114,27 @@ const clearChallengeParam = () => {
   window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
 };
 
+// The screens outside a game. The menu swaps them; a screen opened from inside another (the session built from the
+// trail) is stacked over it, so going back returns there.
+type Page = 'trail' | 'library' | 'repertoire' | 'progress' | 'session' | 'appearance' | 'chords';
+
+const PAGE_TITLES: Record<Page, string> = {
+  trail: 'Trilha', library: 'Exercícios', repertoire: 'Repertório', progress: 'Meu progresso',
+  session: 'Sessão de prática', appearance: 'Aparência', chords: 'Treino de acordes'
+};
+
+const PAGE_SECTIONS: Record<Page, NavSection> = {
+  trail: 'praticar', library: 'praticar', session: 'praticar', chords: 'praticar',
+  repertoire: 'musicas', progress: 'progresso', appearance: 'aparencia'
+};
+
+// Takes the legal page off the address, so what the menu opens is not behind it
+const leaveLegalPage = () => {
+  if (!resolveLegalRoute(readHash())) return;
+  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+};
+
 const LandingPitch: React.FC = () => {
   const latestPitch = useLatestPitch();
   if (!latestPitch) return null;
@@ -200,28 +145,6 @@ const LandingPitch: React.FC = () => {
     </div>
   );
 };
-
-const AMP_TONE = 'border-amp-500/25 bg-amp-500/10 text-amp-300';
-const SIGNAL_TONE = 'border-signal-500/25 bg-signal-500/10 text-signal-300';
-const HIT_TONE = 'border-hit/25 bg-hit/10 text-hit';
-
-interface ActionRowProps {
-  icon: LucideIcon;
-  tone: string;
-  title: string;
-  description: string;
-  disabled?: boolean;
-  onClick: () => void;
-}
-
-const ActionRow: React.FC<ActionRowProps> = ({ icon: Icon, tone, title, description, disabled = false, onClick }) => (
-  <button type="button" onClick={onClick} disabled={disabled}
-    className="group flex min-h-20 w-full cursor-pointer items-center gap-4 rounded-2xl border border-ink-700 bg-ink-900 px-4 py-3 text-left transition enabled:hover:border-ink-500 enabled:hover:bg-ink-800 disabled:cursor-default">
-    <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl border ${tone}`}><Icon size={21} aria-hidden="true" /></span>
-    <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-ink-100">{title}</span><span className="mt-0.5 block text-xs text-ink-300">{description}</span></span>
-    {!disabled && <ArrowRight size={16} className="shrink-0 text-ink-300 transition group-hover:text-amp-300" aria-hidden="true" />}
-  </button>
-);
 
 const AppContent: React.FC = () => {
   const {
@@ -255,13 +178,11 @@ const AppContent: React.FC = () => {
   const { leaveRoom } = useRoom();
   const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
   const [isFreePlayOpen, setIsFreePlayOpen] = useState(false);
-  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
-  const [isRepertoireOpen, setIsRepertoireOpen] = useState(false);
-  const [isAppearanceOpen, setIsAppearanceOpen] = useState(false);
-  const [isProgressOpen, setIsProgressOpen] = useState(false);
-  const [isTrailOpen, setIsTrailOpen] = useState(false);
-  const [isSessionOpen, setIsSessionOpen] = useState(false);
-  const [isChordsOpen, setIsChordsOpen] = useState(false);
+  const [pages, setPages] = useState<Page[]>([]);
+  const page = pages.at(-1) ?? null;
+  // The visit number remounts the screen, so asking for the records again lands on them even from another of its tabs
+  const [progressView, setProgressView] = useState<{ tab: ProgressTab; visit: number }>({ tab: 'resumo', visit: 0 });
+  const [isChordRunning, setIsChordRunning] = useState(false);
   const [sessionPreset, setSessionPreset] = useState<{ mode?: SessionMode; stageId?: string }>({});
   const [queue, setQueue] = useState<PracticeQueue | null>(null);
   const [libraryView, setLibraryView] = useState<LibraryView>({ categoryId: EXERCISE_CATEGORIES[0].id, key: 9, patterns: {} });
@@ -297,7 +218,7 @@ const AppContent: React.FC = () => {
 
   const screen = onlineSession ? 'sala' : isFreePlayOpen ? 'play_free' : session ? 'jogo' : 'inicio';
   const isPlayScreen = screen !== 'inicio';
-  const isOnScreen = isPlayScreen || isLibraryOpen || isRepertoireOpen || isAppearanceOpen || isProgressOpen || isTrailOpen || isSessionOpen || isChordsOpen;
+  const isOnScreen = isPlayScreen || page !== null;
   const hasOtherModal = isSettingsOpen || isAmpRackOpen || isFeedbackOpen || isLatencyTestOpen || isTestRecorderOpen || isSearchOpen || isRoomModalOpen || isDuoSetupOpen
     || entryMode !== null || isAccountOpen || leaderboardTarget !== null;
   // Only the first render counts: the guide is for someone who just arrived, not for whoever leaves a game later
@@ -306,7 +227,8 @@ const AppContent: React.FC = () => {
     if (claimFirstVisitTour({ isLanding: !isOnScreen && !legalRoute, hasOtherModal, hasChallengeInUrl })) setTour({ selfOpened: true });
   });
   useEffect(() => { tryOpenFirstVisitTour(); }, []);
-  const isOverLibrary = isPlayScreen && (isLibraryOpen || isRepertoireOpen || isTrailOpen || isSessionOpen);
+  const isOverPage = isPlayScreen && page !== null;
+  const isDrilled = pages.length > 1;
 
   // Duo is a session mode: leaving it restores the input channel saved in the preferences
   const soloChannelMode = () => channelMode === 'duo' ? readPreferences().channelMode : channelMode;
@@ -350,21 +272,21 @@ const AppContent: React.FC = () => {
     }
   });
 
-  // Each layer closes only its own screen: a jump back in the browser's list can close both in one go
+  const popPage = () => {
+    setIsChordRunning(false);
+    setPages((stack) => stack.slice(0, -1));
+  };
+
+  // The bottom layer is every screen above the landing: with screens open it closes them, otherwise the game
   const closeBottomScreen = useEffectEvent(() => {
-    if (isChordsOpen) setIsChordsOpen(false);
-    else if (isProgressOpen) setIsProgressOpen(false);
-    else if (isSessionOpen) setIsSessionOpen(false);
-    else if (isTrailOpen) setIsTrailOpen(false);
-    else if (isAppearanceOpen) setIsAppearanceOpen(false);
-    else if (isRepertoireOpen) setIsRepertoireOpen(false);
-    else if (isLibraryOpen) setIsLibraryOpen(false);
-    else closePlayScreen();
+    if (pages.length > 0) {
+      setIsChordRunning(false);
+      setPages([]);
+    } else closePlayScreen();
   });
 
   // The bottom screen is the game only when no other screen is open under it: then a run in progress may refuse
-  const bottomScreenKeepsRun = useEffectEvent(() =>
-    !(isChordsOpen || isProgressOpen || isSessionOpen || isTrailOpen || isAppearanceOpen || isRepertoireOpen || isLibraryOpen) && backGuardBlocks());
+  const bottomScreenKeepsRun = useEffectEvent(() => pages.length === 0 && backGuardBlocks());
 
   useEffect(() => {
     if (!isOnScreen) return;
@@ -373,11 +295,43 @@ const AppContent: React.FC = () => {
   // Closing the last screen (Esc, Back or its own button) puts the focus back on the button that opened it
   useRestoreFocus(isOnScreen);
 
-  // A game started from the library goes back to it, so it needs an entry of its own over the library's
+  // A screen opened from inside another has an entry of its own over it
   useEffect(() => {
-    if (!isOverLibrary) return;
+    if (!isDrilled) return;
+    return openModalLayer(() => popPage());
+  }, [isDrilled]);
+
+  // A game started from a screen goes back to it, so it needs an entry of its own over the screen's
+  useEffect(() => {
+    if (!isOverPage) return;
     return openModalLayer(() => closePlayScreen(), () => backGuardBlocks());
-  }, [isOverLibrary]);
+  }, [isOverPage]);
+
+  // The menu swaps screens (one entry of history); from inside a screen another one is stacked over it
+  const openPage = (next: Page, stacked = false) => {
+    songSelectionVersion.current += 1;
+    setRestoreError(null);
+    setIsChordRunning(false);
+    leaveLegalPage();
+    setPages((stack) => (stacked && stack.length > 0 && stack.at(-1) !== next ? [...stack, next] : [next]));
+  };
+
+  const goHome = () => {
+    songSelectionVersion.current += 1;
+    setRestoreError(null);
+    setIsChordRunning(false);
+    leaveLegalPage();
+    setPages([]);
+  };
+
+  // A legal page is an address: leave the screens first, and only then change it (their entry is being removed)
+  const openLegal = (address: string) => {
+    const depth = (window.history.state as { prgbLayers?: number } | null)?.prgbLayers ?? 0;
+    if (depth > 0) window.addEventListener('popstate', () => { window.location.hash = address; }, { once: true });
+    else window.location.hash = address;
+    setIsChordRunning(false);
+    setPages([]);
+  };
 
   const handleOpenFreePlay = () => {
     songSelectionVersion.current += 1;
@@ -393,21 +347,18 @@ const AppContent: React.FC = () => {
   };
 
   const handleOpenLibrary = (categoryId?: ExerciseCategoryId) => {
-    songSelectionVersion.current += 1;
-    setRestoreError(null);
     if (categoryId) setLibraryView((view) => ({ ...view, categoryId }));
-    setIsLibraryOpen(true);
+    openPage('library');
   };
 
-  const handleOpenAppearance = () => setIsAppearanceOpen(true);
+  const handleOpenProgress = (tab: ProgressTab = 'resumo') => {
+    setProgressView(({ visit }) => ({ tab, visit: visit + 1 }));
+    openPage('progress');
+  };
 
-  const handleOpenProgress = () => setIsProgressOpen(true);
-
-  const handleOpenSession = (preset: { mode?: SessionMode; stageId?: string } = {}) => {
-    songSelectionVersion.current += 1;
-    setRestoreError(null);
+  const handleOpenSession = (preset: { mode?: SessionMode; stageId?: string } = {}, stacked = false) => {
     setSessionPreset(preset);
-    setIsSessionOpen(true);
+    openPage('session', stacked);
   };
 
   // A practice session plays its exercises one after the other: the queue says which, and each one is a solo game
@@ -460,24 +411,6 @@ const AppContent: React.FC = () => {
   };
 
   const handleEndSession = () => leaveGame();
-
-  const handleOpenTrail = () => {
-    songSelectionVersion.current += 1;
-    setRestoreError(null);
-    setIsTrailOpen(true);
-  };
-
-  const handleOpenChords = () => {
-    songSelectionVersion.current += 1;
-    setRestoreError(null);
-    setIsChordsOpen(true);
-  };
-
-  const handleOpenRepertoire = () => {
-    songSelectionVersion.current += 1;
-    setRestoreError(null);
-    setIsRepertoireOpen(true);
-  };
 
   const handlePlayRepertoire = (part: GamePart) => {
     songSelectionVersion.current += 1;
@@ -538,29 +471,52 @@ const AppContent: React.FC = () => {
     }
   };
 
+  const handleOpenAmp = () => {
+    if (!isAudioRunning) void handleStartAudio();
+    setIsAmpRackOpen(true);
+  };
+
+  // Every entry of the menu, the tab bar, the landing and the guide comes through here
+  const handleNavigate = (id: NavActionId, category?: ExerciseCategoryId) => {
+    switch (id) {
+      case 'home': goHome(); break;
+      case 'continue': void handleContinue(); break;
+      case 'demo': handleLoadDemo(); break;
+      case 'trail': openPage('trail'); break;
+      case 'exercises': handleOpenLibrary(category); break;
+      case 'endless': handleOpenLibrary('frases'); break;
+      case 'session': handleOpenSession(); break;
+      case 'chords': openPage('chords'); break;
+      case 'freeplay': handleOpenFreePlay(); break;
+      case 'repertoire': openPage('repertoire'); break;
+      case 'search': handleOpenSearch(); break;
+      case 'duo': setIsDuoSetupOpen(true); break;
+      case 'online': setIsRoomModalOpen(true); break;
+      case 'ranking': handleOpenRanking(); break;
+      case 'progress': handleOpenProgress(); break;
+      case 'records': handleOpenProgress('recordes'); break;
+      case 'appearance': openPage('appearance'); break;
+      case 'account': openAccount(); break;
+      case 'connect': void handleStartAudio(); break;
+      case 'audio': handleOpenAudio(); break;
+      case 'amp': handleOpenAmp(); break;
+      case 'latency': setIsLatencyTestOpen(true); break;
+      case 'recorder': setTestRecorderOpen(true); break;
+      case 'guide': setTour({ selfOpened: false }); break;
+      case 'feedback': setIsFeedbackOpen(true); break;
+      case 'contact': openContactMail(); break;
+      case 'support': case 'licenses': case 'privacy': case 'terms': break; // plain links
+    }
+  };
+
   const handleTourAction = (id: TourActionId) => {
     setTour(null);
     switch (id) {
       case 'audio': void handleStartAudio(); break;
-      case 'trail': handleOpenTrail(); break;
-      case 'exercises': handleOpenLibrary(); break;
-      case 'session': handleOpenSession(); break;
-      case 'chords': handleOpenChords(); break;
-      case 'endless': handleOpenLibrary('frases'); break;
-      case 'repertoire': handleOpenRepertoire(); break;
-      case 'search': handleOpenSearch(); break;
-      case 'freePlay': handleOpenFreePlay(); break;
-      case 'duo': setIsDuoSetupOpen(true); break;
-      case 'online': setIsRoomModalOpen(true); break;
-      case 'amp':
-        if (!isAudioRunning) void handleStartAudio();
-        setIsAmpRackOpen(true);
-        break;
-      case 'latency': setIsLatencyTestOpen(true); break;
-      case 'appearance': handleOpenAppearance(); break;
-      case 'progress': handleOpenProgress(); break;
-      case 'ranking': handleOpenRanking(); break;
-      case 'demo': handleLoadDemo(); break;
+      case 'trail': case 'exercises': case 'session': case 'chords': case 'endless': case 'repertoire': case 'search':
+      case 'duo': case 'online': case 'amp': case 'latency': case 'appearance': case 'progress': case 'ranking': case 'demo':
+        handleNavigate(id); break;
+      case 'freePlay': handleNavigate('freeplay'); break;
     }
   };
 
@@ -635,24 +591,32 @@ const AppContent: React.FC = () => {
     }
   };
 
-  const navProps = {
+  const continueTitle = savedSong && (isAcervoEnabled() || savedSong.songId <= 0) ? savedSong.title ?? 'Sua última música' : null;
+  const navProps: SiteNavProps = {
     isAudioRunning,
-    onExercises: () => handleOpenLibrary(),
-    onTrail: handleOpenTrail,
-    onRepertoire: handleOpenRepertoire,
-    onSearch: isAcervoEnabled() ? handleOpenSearch : null,
-    onAudio: handleOpenAudio,
-    onRanking: isRankingOn ? handleOpenRanking : null,
-    onGuide: () => setTour({ selfOpened: false })
+    rankingOn: isRankingOn,
+    acervoOn: isAcervoEnabled(),
+    hasAccount,
+    continueTitle,
+    supportHref,
+    supportLabel,
+    current: page ? PAGE_SECTIONS[page] : null,
+    onNavigate: handleNavigate,
+    onLegal: openLegal
   };
+  const showShell = !isPlayScreen && !(page === 'chords' && isChordRunning);
 
   const latencyAdjustMs = Math.round(((audioOptions.inputLatencySamples + audioOptions.outputLatencySamples) / (audioEngine.getEngineInfo()?.sampleRate ?? 48000)) * 1000);
-  const pageName = onlineSession ? 'Dupla online' : isFreePlayOpen ? 'Play Free' : session ? sessionParts[0].tab.title : isProgressOpen ? 'Meu progresso' : isChordsOpen ? 'Treino de acordes' : isSessionOpen ? 'Sessão de prática' : isTrailOpen ? 'Trilha' : isAppearanceOpen ? 'Aparência' : isRepertoireOpen ? 'Repertório' : isLibraryOpen ? 'Exercícios' : legalRoute?.document.title;
+  const pageName = onlineSession ? 'Dupla online' : isFreePlayOpen ? 'Play Free' : session ? sessionParts[0].tab.title : page ? PAGE_TITLES[page] : legalRoute?.document.title;
 
   return (
-    <div className="h-dvh w-full overflow-hidden bg-ink-950 font-sans text-ink-100">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-ink-950 font-sans text-ink-100">
       <title>{pageName ? `${pageName} · PRGB` : SITE_TITLE}</title>
-      <div className="fixed inset-x-4 top-4 z-[100] mx-auto max-h-[50vh] max-w-xl space-y-3 overflow-y-auto">
+      {showShell && !legalRoute && !page && (
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[110] focus:rounded-lg focus:bg-ink-800 focus:px-3 focus:py-2 focus:text-sm">Pular para o conteúdo</a>
+      )}
+      {showShell && <SiteHeader {...navProps} />}
+      <div className={'fixed inset-x-4 z-[100] mx-auto max-h-[50vh] max-w-xl space-y-3 overflow-y-auto ' + (showShell ? 'top-20' : 'top-4')}>
         {audioError && (
           <ErrorNotice message={audioError} onDismiss={dismissAudioError}
             actionLabel="Abrir configurações de áudio" onAction={() => {
@@ -681,6 +645,7 @@ const AppContent: React.FC = () => {
             actionLabel="Tentar novamente" onAction={() => void handleAcceptChallenge(pendingChallenge)} actionDisabled={isLoadingChallenge} />
         )}
       </div>
+      <div className="min-h-0 flex-1">
       {onlineSession ? (
         <LazyScreen label="o jogo" inGame onClose={() => setOnlineSession(null)}>
         <OnlinePracticeGame
@@ -715,12 +680,12 @@ const AppContent: React.FC = () => {
             onExit={leaveGame}
             onOpenSearch={() => {
               if (isRepertoireSongId(sessionParts[0].tab.songId)) {
-                handleOpenRepertoire();
+                openPage('repertoire');
                 leaveGame();
                 return;
               }
               if (!isAcervoEnabled() || isExerciseSongId(sessionParts[0].tab.songId)) {
-                setIsLibraryOpen(true);
+                openPage('library');
                 leaveGame();
                 return;
               }
@@ -742,254 +707,49 @@ const AppContent: React.FC = () => {
             } : null}
           />
         </LazyScreen>
-      ) : isProgressOpen ? (
-        <LazyScreen label="progresso" onClose={() => setIsProgressOpen(false)}>
-          <ProgressScreen onExit={() => setIsProgressOpen(false)} onOpenExercises={() => { setIsProgressOpen(false); handleOpenLibrary(); }} />
+      ) : page === 'progress' ? (
+        <LazyScreen label="progresso" onClose={popPage}>
+          <ProgressScreen key={progressView.visit} initialTab={progressView.tab} onExit={popPage} onOpenExercises={() => openPage('library')} />
         </LazyScreen>
-      ) : isChordsOpen ? (
-        <LazyScreen label="o treino de acordes" onClose={() => setIsChordsOpen(false)}>
-          <ChordTrainer onExit={() => setIsChordsOpen(false)} onOpenAudioSettings={() => setIsSettingsOpen(true)} />
+      ) : page === 'chords' ? (
+        <LazyScreen label="o treino de acordes" onClose={popPage}>
+          <ChordTrainer onExit={popPage} onOpenAudioSettings={() => setIsSettingsOpen(true)} onRunChange={setIsChordRunning} />
         </LazyScreen>
-      ) : isSessionOpen ? (
-        <LazyScreen label="as sessões" onClose={() => setIsSessionOpen(false)}>
-          <SessionScreen onStart={handleStartSession} onExit={() => setIsSessionOpen(false)} initialMode={sessionPreset.mode} initialStageId={sessionPreset.stageId} />
+      ) : page === 'session' ? (
+        <LazyScreen label="as sessões" onClose={popPage}>
+          <SessionScreen onStart={handleStartSession} onExit={popPage} initialMode={sessionPreset.mode} initialStageId={sessionPreset.stageId} />
         </LazyScreen>
-      ) : isTrailOpen ? (
-        <LazyScreen label="a trilha" onClose={() => setIsTrailOpen(false)}>
-          <TrailScreen onPlay={handlePlayExercise} onExit={() => setIsTrailOpen(false)}
-            onSession={(stageId) => handleOpenSession(stageId ? { mode: 'etapa', stageId } : { mode: 'tempo' })} />
+      ) : page === 'trail' ? (
+        <LazyScreen label="a trilha" onClose={popPage}>
+          <TrailScreen onPlay={handlePlayExercise} onExit={popPage}
+            onSession={(stageId) => handleOpenSession(stageId ? { mode: 'etapa', stageId } : { mode: 'tempo' }, true)} />
         </LazyScreen>
-      ) : isAppearanceOpen ? (
-        <LazyScreen label="aparência" onClose={() => setIsAppearanceOpen(false)}>
-          <AppearanceScreen onExit={() => setIsAppearanceOpen(false)} />
+      ) : page === 'appearance' ? (
+        <LazyScreen label="aparência" onClose={popPage}>
+          <AppearanceScreen onExit={popPage} />
         </LazyScreen>
-      ) : isRepertoireOpen ? (
-        <LazyScreen label="repertório" onClose={() => setIsRepertoireOpen(false)}>
-          <RepertoireLibrary onPlay={handlePlayRepertoire} onSearch={handleOpenSearch} onExit={() => setIsRepertoireOpen(false)} />
+      ) : page === 'repertoire' ? (
+        <LazyScreen label="repertório" onClose={popPage}>
+          <RepertoireLibrary onPlay={handlePlayRepertoire} onSearch={handleOpenSearch} onExit={popPage} />
         </LazyScreen>
-      ) : isLibraryOpen ? (
-        <ExerciseLibrary view={libraryView} onViewChange={setLibraryView} onPlay={handlePlayExercise} onPlayAll={handleStartSession} onPlayEndless={handleStartEndless} onExit={() => setIsLibraryOpen(false)} onSession={() => handleOpenSession({ mode: 'minha' })} />
+      ) : page === 'library' ? (
+        <ExerciseLibrary view={libraryView} onViewChange={setLibraryView} onPlay={handlePlayExercise} onPlayAll={handleStartSession} onPlayEndless={handleStartEndless} onExit={popPage} onSession={() => handleOpenSession({ mode: 'minha' }, true)} />
       ) : legalRoute ? (
         <LegalPage document={legalRoute.document} sectionId={legalRoute.sectionId} />
       ) : (
-        <div className="h-full scroll-smooth overflow-y-auto overflow-x-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] motion-reduce:scroll-auto lg:pb-0">
-          <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-ink-800 focus:px-3 focus:py-2 focus:text-sm">Pular para o conteúdo</a>
-          <header className="sticky top-0 z-40 border-b border-ink-700/70 bg-ink-950/95 backdrop-blur-xl">
-            <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-5 sm:px-8 lg:px-12">
-              <div className="flex items-center gap-4 lg:gap-8">
-                <BrandMark size={32} />
-                <HeaderNav {...navProps} />
-              </div>
-              <div className="flex items-center gap-1 lg:gap-2">
-                <span role="status" className="sr-only">Áudio {isAudioRunning ? 'conectado' : 'desconectado'}</span>
-                <AudioChip isAudioRunning={isAudioRunning} onAudio={handleOpenAudio} />
-                <GuideButton onOpen={navProps.onGuide} />
-                <ProgressButton onOpen={handleOpenProgress} />
-                <AppearanceButton onOpen={handleOpenAppearance} />
-                {isRankingOn && (
-                  <button type="button" onClick={openAccount} aria-label={hasAccount ? 'Minha conta do ranking' : 'Entrar no ranking'} title={hasAccount ? 'Minha conta do ranking' : 'Entrar no ranking'}
-                    className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 transition hover:bg-ink-800 hover:text-amp-300">
-                    <UserRound size={18} className="shrink-0 text-amp-400" aria-hidden="true" /><span className="hidden 2xl:inline">{hasAccount ? 'Minha conta' : 'Entrar'}</span>
-                  </button>
-                )}
-                <a href={supportHref} target="_blank" rel="noopener noreferrer" title={supportLabel} className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 transition hover:bg-ink-800 hover:text-amp-300">
-                  <Heart size={18} className="shrink-0 text-amp-400" aria-hidden="true" /><span className="sr-only 2xl:not-sr-only">Apoiar</span>
-                </a>
-              </div>
-            </div>
-          </header>
-          <TabBar {...navProps} />
+        <div className="h-full overflow-y-auto overflow-x-hidden scroll-smooth motion-reduce:scroll-auto">
           <StorageNotice />
-
-          <main id="main-content" className="scroll-mt-16">
-            <section aria-labelledby="hero-title" className="relative isolate mx-auto max-w-7xl px-5 pb-10 pt-8 sm:px-8 sm:pt-12 lg:px-12 lg:pb-14">
-              <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-0 -z-10 size-96 rounded-full bg-amp-500/5 blur-3xl" />
-              {pendingChallenge && (isAcervoEnabled() || pendingChallenge.songId <= 0) && (
-                <ChallengeCard challenge={pendingChallenge} isLoading={isLoadingChallenge}
-                  onAccept={() => void handleAcceptChallenge(pendingChallenge)} onDismiss={handleDismissChallenge} />
-              )}
-              <div className="grid items-center gap-12 lg:grid-cols-[1.2fr_1fr]">
-                <div>
-                  <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-amp-500/25 bg-amp-500/5 px-3 py-1.5 text-xs font-medium text-amp-300">
-                    <span className="size-1.5 rounded-full bg-amp-400" aria-hidden="true" /> Grátis. Sem instalar. Só tocar.
-                  </p>
-                  <h1 id="hero-title" className="max-w-2xl font-display text-[2.5rem] leading-[1.08] font-bold tracking-[-0.045em] sm:text-5xl md:text-6xl lg:text-[2.75rem] xl:text-[3.5rem]">
-                    Guitarra de verdade.<br /><span className="text-amp-400">Direto no navegador.</span>
-                  </h1>
-                  <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-300 sm:text-lg">
-                    Conecte sua guitarra, encontre seu timbre e toque suas músicas favoritas. Cada nota é um passo no seu próximo riff.
-                  </p>
-                  <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                    <button type="button" onClick={handleLoadDemo}
-                      className="flex min-h-16 cursor-pointer items-center justify-center gap-3 rounded-xl bg-amp-400 px-6 py-3 text-ink-950 shadow-glow-amp transition hover:bg-amp-300">
-                      <Play size={22} className="fill-current" aria-hidden="true" />
-                      <span className="text-left"><span className="block text-base font-bold">Tocar agora</span><span className="mt-0.5 block text-xs font-medium">Pentatônica em Lá menor · ~20 s</span></span>
-                    </button>
-                    {isAcervoEnabled() ? (
-                      <button type="button" onClick={handleOpenSearch} className="flex min-h-16 cursor-pointer items-center justify-center gap-3 rounded-xl border border-ink-600 bg-ink-900 px-6 py-3 text-ink-100 transition hover:border-ink-400 hover:bg-ink-800">
-                        <Search size={20} className="text-signal-300" aria-hidden="true" />
-                        <span className="text-left"><span className="block text-base font-bold">Buscar músicas</span><span className="mt-0.5 block text-xs font-medium text-ink-300">Pelo nome ou pelo artista</span></span>
-                      </button>
-                    ) : (
-                      <button type="button" onClick={handleOpenRepertoire} className="flex min-h-16 cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink-600 bg-ink-900 px-6 py-3 text-sm font-semibold text-ink-100 transition hover:border-ink-400 hover:bg-ink-800">
-                        <Music size={18} aria-hidden="true" /> Repertório
-                      </button>
-                    )}
-                  </div>
-                  {savedSong && (isAcervoEnabled() || savedSong.songId <= 0) && (
-                    <button type="button" onClick={() => void handleContinue()} disabled={isRestoring}
-                      className="mt-3 flex min-h-14 w-full max-w-lg cursor-pointer items-center gap-3 rounded-xl border border-amp-500/30 bg-amp-500/5 px-4 py-2 text-left transition hover:bg-amp-500/10 disabled:cursor-wait disabled:opacity-70">
-                      <History size={18} className="shrink-0 text-amp-300" aria-hidden="true" />
-                      <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{isRestoring ? 'Abrindo…' : 'Continuar'}</span><span className="block truncate text-xs text-ink-300">{savedSong.title ?? 'Sua última música'}</span></span>
-                      <ArrowRight size={16} className="shrink-0 text-amp-300" aria-hidden="true" />
-                    </button>
-                  )}
-                  <p className="mt-4 flex items-center gap-2 text-xs text-ink-300"><Check size={14} className="text-hit" aria-hidden="true" /> Sem cadastro para tocar. O ranking é opcional.</p>
-                  <aside aria-label="O que você precisa" className="mt-4 max-w-lg rounded-xl border border-ink-700 bg-ink-900/60 px-4 py-3 text-sm leading-6 text-ink-300">
-                    <p className="font-bold text-ink-100">O que você precisa</p>
-                    <p className="mt-1">Uma guitarra ligada a uma interface de áudio USB e fones de ouvido, no Chrome, Edge ou Firefox. O navegador pede o microfone porque é por essa entrada que o PRGB escuta a guitarra: o áudio fica no seu computador e não é enviado.</p>
-                  </aside>
-                </div>
-                <div className="hidden min-w-0 lg:block"><PracticePreview /></div>
-              </div>
-            </section>
-
-            <section aria-labelledby="pick-title" className="mx-auto max-w-7xl px-5 pb-10 sm:px-8 lg:px-12 lg:pb-14">
-              <h2 id="pick-title" className="font-display text-2xl font-bold tracking-tight">O que você quer tocar?</h2>
-              <p className="mt-1 text-sm text-ink-300">Nunca tocou? Comece pela Trilha. Já tem prática? Monte uma sessão ou escolha um exercício.</p>
-              <div className="mt-4 grid gap-5 md:grid-cols-3">
-                <div className="grid content-start gap-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-300">Aprender</h3>
-                  <ActionRow icon={Route} tone={AMP_TONE} title="Trilha" description={`${TRAIL_STEP_COUNT} exercícios em ordem, do primeiro som ao material mais difícil. Nada fica bloqueado.`} onClick={handleOpenTrail} />
-                  <ActionRow icon={Dumbbell} tone={AMP_TONE} title="Exercícios" description="Escalas, acordes e técnicas, em qualquer tom. Funciona sem internet." onClick={() => handleOpenLibrary()} />
-                </div>
-                <div className="grid content-start gap-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-300">Praticar</h3>
-                  <ActionRow icon={InfinityIcon} tone={SIGNAL_TONE} title="Frases infinitas" description="Frases de blues e rock que repetem sem parar, esperando você tocar cada nota." onClick={() => handleOpenLibrary('frases')} />
-                  <ActionRow icon={ListChecks} tone={SIGNAL_TONE} title="Sessão de prática" description="Vários exercícios em sequência, por etapa, por tempo ou montada por você." onClick={() => handleOpenSession()} />
-                  <ActionRow icon={Grid3x3} tone={SIGNAL_TONE} title="Treino de acordes" description="Um acorde aparece, você toca e troca para o próximo; no desafio há cronômetro. Experimental." onClick={handleOpenChords} />
-                </div>
-                <div className="grid content-start gap-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-300">Tocar músicas</h3>
-                  <ActionRow icon={Music} tone={SIGNAL_TONE} title="Repertório" description="Peças de domínio público e originais. Cada peça diz se vale para o ranking." onClick={handleOpenRepertoire} />
-                  {isAcervoEnabled() && (
-                    <ActionRow icon={Search} tone={HIT_TONE} title="Buscar músicas (experimental)" description="Tablaturas de outros artistas, de um banco externo. Sem ranking." onClick={handleOpenSearch} />
-                  )}
-                </div>
-              </div>
-            </section>
-
-            <section aria-labelledby="exercises-title" className="mx-auto max-w-7xl px-5 pb-10 sm:px-8 lg:px-12 lg:pb-14">
-              <div className="flex items-end justify-between gap-4">
-                <h2 id="exercises-title" className="font-display text-2xl font-bold tracking-tight">Exercícios por categoria</h2>
-                <button type="button" onClick={() => handleOpenLibrary()} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-semibold text-amp-300 transition hover:text-amp-200">Ver todos <ArrowRight size={16} aria-hidden="true" /></button>
-              </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-10">
-                {EXERCISE_CATEGORIES.map((category) => (
-                  <button key={category.id} type="button" onClick={() => handleOpenLibrary(category.id)}
-                    className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-ink-700 bg-ink-900 px-1 py-2 text-xs font-semibold text-ink-100 transition hover:border-amp-500/60 hover:bg-ink-800">
-                    <CategoryIcon id={category.id} size={20} className="text-amp-300" /> {category.title}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <div className="mx-auto grid max-w-7xl gap-10 px-5 pb-12 sm:px-8 lg:grid-cols-2 lg:gap-12 lg:px-12 lg:pb-16">
-              <section id="modos" aria-labelledby="modes-title" className="scroll-mt-20">
-                <h2 id="modes-title" className="font-display text-2xl font-bold tracking-tight">Modos de jogo</h2>
-                <div className="mt-4 grid gap-3">
-                  <ActionRow icon={Guitar} tone={AMP_TONE} title="Play Free" description="Só ouvir a guitarra e ver as notas" onClick={handleOpenFreePlay} />
-                  <ActionRow icon={Users} tone={AMP_TONE} title="Jogar em dupla" description="Duas guitarras no mesmo computador. Exige uma interface de áudio com 2 entradas." onClick={() => setIsDuoSetupOpen(true)} />
-                  {isRankingOn && <ActionRow icon={Wifi} tone={SIGNAL_TONE} title="Dupla online" description="Toque junto a distância. Exige conta no ranking (18+); vocês não se ouvem, só o placar é compartilhado." onClick={() => setIsRoomModalOpen(true)} />}
-                </div>
-              </section>
-
-              <section aria-labelledby="setup-title">
-                <h2 id="setup-title" className="font-display text-2xl font-bold tracking-tight">Prepare a guitarra</h2>
-                <div className="mt-4 grid gap-3">
-                  <ActionRow icon={PlugZap} tone={isAudioRunning ? HIT_TONE : AMP_TONE} title={isAudioRunning ? 'Áudio conectado' : 'Conectar áudio'}
-                    description={isAudioRunning ? 'Entrada de áudio ativa' : 'O navegador vai pedir o microfone: é a entrada da sua interface'} disabled={isAudioRunning} onClick={() => void handleStartAudio()} />
-                  <ActionRow icon={Sliders} tone={SIGNAL_TONE} title="Áudio e afinador" description="Entrada, saída, buffer e latência" onClick={() => setIsSettingsOpen(true)} />
-                  <ActionRow icon={Zap} tone={AMP_TONE} title="Timbre do amp" description="Simulador PRGB Amp: ganho, gabinete e reverb" onClick={() => {
-                    if (!isAudioRunning) void handleStartAudio();
-                    setIsAmpRackOpen(true);
-                  }} />
-                  <ActionRow icon={Timer} tone={SIGNAL_TONE} title="Teste de latência" description={latencyAdjustMs > 0 ? `Ajuste salvo: ${latencyAdjustMs} ms` : 'Ajusta a pontuação ao seu equipamento'} onClick={() => setIsLatencyTestOpen(true)} />
-                </div>
-                <div className="mt-3"><LandingPitch /></div>
-              </section>
-            </div>
-
-            <LocalRecords />
-
-            <div className="mx-auto max-w-2xl px-5 pb-12 sm:px-8 lg:hidden"><PracticePreview /></div>
-
-            <section aria-labelledby="features-title" className="border-y border-ink-700/70 bg-ink-900/50">
-              <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
-                <div className="mb-7 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-                  <div><p className="mb-2 font-mono text-xs tracking-[0.16em] text-amp-300">SEU SETUP, SIMPLIFICADO</p><h2 id="features-title" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Menos ajustes. Mais música.</h2></div>
-                  <p className="max-w-xs text-sm leading-relaxed text-ink-300">Do primeiro acorde ao riff que não sai da cabeça. Tudo no mesmo lugar.</p>
-                </div>
-                <div className="grid gap-3 md:grid-cols-3 md:gap-4">
-                  {[
-                    { icon: Zap, label: '01 / TIMBRE', title: 'Encontre o seu timbre.', description: 'Simulador de amplificador em tempo real, o PRGB Amp. Ajuste o ganho, o gabinete e o reverb até achar o seu som.', detail: 'PRGB Amp · Simulador + gabinete + reverb', color: 'text-amp-300', surface: 'bg-amp-500/10 border-amp-500/20' },
-                    { icon: AudioLines, label: '02 / ENTRADA', title: 'Plugue. Afine. Toque.', description: 'Escolha sua interface, monte a rota de áudio e use o afinador integrado. A latência depende do seu navegador e do seu equipamento.', detail: 'Sua guitarra no centro de tudo', color: 'text-signal-300', surface: 'bg-signal-500/10 border-signal-500/20' },
-                    { icon: Target, label: '03 / PRÁTICA', title: 'Cada nota conta.', description: 'Acompanhe as tablaturas, acerte as notas e construa seu combo. Perfeito, Bom ou Errou: veja seu progresso enquanto toca.', detail: isAcervoEnabled() ? 'Exercícios próprios e busca em banco de tablaturas externo' : 'Exercícios próprios do PRGB', color: 'text-hit', surface: 'bg-hit/10 border-hit/20' }
-                  ].map(({ icon: Icon, label, title, description, detail, color, surface }) => (
-                    <article key={label} className="grid grid-cols-[auto_1fr] items-center gap-x-3 rounded-2xl border border-ink-700 bg-ink-850 p-5 sm:p-6 md:grid-rows-[auto_auto_1fr_auto]">
-                      <span className={`flex size-10 items-center justify-center rounded-xl border ${color} ${surface}`}><Icon size={20} aria-hidden="true" /></span>
-                      <p className={`hidden font-mono text-xs tracking-widest md:block ${color}`}>{label}</p>
-                      <h3 className="font-display text-xl font-bold tracking-tight md:col-span-2 md:mt-4">{title}</h3>
-                      <p className="col-span-2 mt-2 self-start text-sm leading-6 text-ink-300 md:mb-4">{description}</p>
-                      <p className="col-span-2 hidden border-t border-ink-700 pt-3 text-xs text-ink-300 md:block">{detail}</p>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            <section aria-labelledby="steps-title" className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
-              <p className="mb-2 font-mono text-xs tracking-[0.16em] text-amp-300">COMO FUNCIONA</p>
-              <h2 id="steps-title" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Do cabo ao primeiro riff.</h2>
-              <ol className="mt-7 grid gap-6 md:grid-cols-3 md:gap-10">
-                {[
-                  { icon: PlugZap, title: 'Plugue a interface', description: 'Conecte a guitarra à sua interface USB e permita o acesso ao áudio no navegador.' },
-                  { icon: Music, title: 'Escolha a música', description: 'Escolha uma peça do repertório do PRGB ou um exercício para praticar.' },
-                  { icon: Headphones, title: 'Dê o play. Toque.', description: 'Coloque os fones, ajuste seu timbre e siga as notas. Repita aquele trecho até sair.' }
-                ].map(({ icon: Icon, title, description }, index) => (
-                  <li key={title} className="relative border-t border-ink-600 pt-4">
-                    <div className="mb-2 flex items-center justify-between"><span className="font-display text-2xl font-medium text-amp-300">0{index + 1}</span><Icon size={20} className="text-ink-300" aria-hidden="true" /></div>
-                    <h3 className="font-display text-lg font-bold">{title}</h3><p className="mt-1 max-w-sm text-sm leading-6 text-ink-300">{description}</p>
-                  </li>
-                ))}
-              </ol>
-              <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl border border-amp-500/20 bg-amp-500/5 p-5 sm:flex-row sm:items-center sm:p-7">
-                <div><p className="font-display text-xl font-bold">Feito para quem quer tocar.</p><p className="mt-2 text-sm text-ink-300">PRGB é grátis. Seu apoio ajuda o projeto a seguir em frente.</p></div>
-                <a href={supportHref} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-2 rounded-lg py-2 text-sm font-semibold text-amp-300 hover:text-amp-200"><Heart size={17} className="shrink-0" aria-hidden="true" /><span>{supportLabel}</span><ArrowRight size={16} className="shrink-0" aria-hidden="true" /></a>
-              </div>
-            </section>
-          </main>
-
-          <footer className="border-t border-ink-700 bg-ink-900">
-            <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-9 sm:px-8 lg:px-12">
-              <div className="flex flex-wrap items-center justify-between gap-4"><BrandMark size={28} /><span className="font-mono text-xs tracking-widest text-ink-300">PLAY REAL GUITAR IN BROWSER</span></div>
-              <p className="max-w-3xl text-xs leading-6 text-ink-300">Tablaturas e metadados vêm de um provedor externo. O PRGB não é afiliado a esse provedor, a artistas ou a gravadoras; todas as marcas pertencem aos seus donos.</p>
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink-700 pt-5 text-xs text-ink-300">
-                <span>© {currentYear} PRGB</span>
-                <nav aria-label="Documentos legais" className="flex flex-wrap gap-x-4">
-                  <a href="#privacidade" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">Privacidade</a>
-                  <a href="#termos" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">Termos</a>
-                  <a href="/licencas-terceiros.md" target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">Licenças</a>
-                  <button type="button" onClick={() => openContactMail()} className="flex min-h-11 min-w-11 cursor-pointer items-center rounded px-1 hover:text-amp-300">Contato</button>
-                </nav>
-                <button type="button" onClick={navProps.onGuide} className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 hover:text-amp-300"><CircleHelp size={15} aria-hidden="true" /> Guia</button>
-                <button type="button" onClick={() => setIsFeedbackOpen(true)} className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 hover:text-amp-300"><MessageSquareWarning size={15} aria-hidden="true" /> Reportar problema</button>
-                <a href={supportHref} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center rounded px-1 hover:text-amp-300">{supportLabel} ↗</a>
-              </div>
-            </div>
-          </footer>
+          <Landing {...navProps}
+            challenge={pendingChallenge && (isAcervoEnabled() || pendingChallenge.songId <= 0) && (
+              <ChallengeCard challenge={pendingChallenge} isLoading={isLoadingChallenge}
+                onAccept={() => void handleAcceptChallenge(pendingChallenge)} onDismiss={handleDismissChallenge} />
+            )}
+            isRestoring={isRestoring} latencyAdjustMs={latencyAdjustMs} heard={<LandingPitch />}
+            onPlaySong={handlePlayRepertoire} onPlayExercise={handlePlayExercise} onAudioPanel={() => setIsSettingsOpen(true)} />
         </div>
       )}
+      </div>
+      {showShell && <TabBar {...navProps} />}
 
       <OnDemand open={tour !== null} label="o guia" onClose={() => setTour(null)}>
         <WelcomeTour isOpen={tour !== null} selfOpened={tour?.selfOpened ?? false} rankingOn={isRankingOn} acervoOn={isAcervoEnabled()}

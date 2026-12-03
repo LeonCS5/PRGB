@@ -9,7 +9,7 @@ import { LEVEL_NAMES } from '../services/exercises';
 import { isRankableSongId } from '../services/rankable';
 import { songSongId } from '../services/songIds';
 import { RepertoireLibrary } from './RepertoireLibrary';
-import { HeaderNav, TabBar } from './SiteNav';
+import { SheetContent, TabBar } from './SiteNav';
 
 vi.mock('../services/acervoFlag', () => ({ isAcervoEnabled: vi.fn(() => false) }));
 vi.mock('../services/records', () => ({ getPersonalBest: vi.fn(() => null) }));
@@ -69,9 +69,15 @@ describe('RepertoireLibrary', () => {
 });
 
 describe('repertoire navigation', () => {
-  it.each([HeaderNav, TabBar])('keeps the music entry with the external catalog disabled', (Nav) => {
-    vi.mocked(isAcervoEnabled).mockReturnValue(false);
-    const html = renderToStaticMarkup(createElement(Nav, { isAudioRunning: false, onExercises: vi.fn(), onTrail: vi.fn(), onRepertoire: vi.fn(), onSearch: null, onAudio: vi.fn(), onRanking: null }));
-    expect(html).toMatch(/Repertório(<\/span>)?<\/button>/);
+  it('keeps the music entry with the external catalog disabled', () => {
+    const props = {
+      isAudioRunning: false, rankingOn: false, acervoOn: false, hasAccount: false, continueTitle: null,
+      supportHref: 'https://example.test', supportLabel: 'Apoie', current: null, onNavigate: vi.fn()
+    };
+    const html = renderToStaticMarkup(createElement(SheetContent, { sheet: 'musicas', props, close: vi.fn() }));
+    expect(html).toContain('>Repertório</span>');
+    expect(html).not.toContain('Buscar');
+    // The tab of the phone that opens it is always there
+    expect(renderToStaticMarkup(createElement(TabBar, props))).toContain('Músicas</button>');
   });
 });

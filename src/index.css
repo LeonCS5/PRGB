@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles/poster.css";
 
 /* A window short in height (a laptop with the browser bars, a phone on its side): 37.5 rem, as a media query, is 600 px at
    the default root. The game and its HUD use it to fold header and footer into one line each, so the track keeps its height. */
@@ -184,6 +185,17 @@
 @media (min-width: 150rem) { html { font-size: 125%; } }
 @media (min-width: 200rem) { html { font-size: 150%; } }
 
+/* Native pieces (selects, checkboxes, scrollbars) in the dark version, like the rest of the page */
+html {
+  color-scheme: dark;
+  scrollbar-color: var(--color-ink-600) transparent;
+}
+
+@layer base {
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+}
+
 html, body, #root {
   margin: 0;
   padding: 0;
@@ -205,6 +217,31 @@ html, body, #root {
 :focus-visible {
   outline: 2px solid var(--color-signal-400);
   outline-offset: 2px;
+}
+
+/* Game HUD: a hairline between the readings, only where the screen has the room (no change of height) */
+@media (min-width: 40rem) and (min-height: 37.5rem) {
+  .hud-cell + .hud-cell {
+    border-left: 1px solid var(--color-ink-700);
+    padding-left: 0.75rem;
+  }
+}
+
+/* ---- Small motion: dialogs arrive, screens fade in, cards that lead somewhere rise a little under the pointer.
+   None of it runs with reduced motion, and "reduzir efeitos" in Appearance turns it off too. Opacity only on the
+   screens: a transform there would move their fixed and sticky parts ---- */
+@keyframes prgb-dialog { from { opacity: 0; scale: 0.98; } }
+@keyframes prgb-fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-effects="off"]) dialog[open] { animation: prgb-dialog 160ms ease-out; }
+  html:not([data-effects="off"]) main { animation: prgb-fade 200ms ease-out; }
+  html:not([data-effects="off"]) .lift { transition: translate 150ms ease-out, border-color 150ms, background-color 150ms; }
+  @media (hover: hover) {
+    html:not([data-effects="off"]) .lift:hover { translate: 0 -2px; }
+  }
+  /* A press that can be felt on the main buttons (the arcade style has its own) */
+  html:not([data-effects="off"]):not([data-ui="arcade"]) button[class*="bg-amp-"]:enabled:active { scale: 0.985; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -405,3 +442,102 @@ html[data-ui="arcade"] :focus-visible {
 html[data-effects="off"][data-ui="arcade"] button:enabled:active {
   translate: none;
 }
+
+/* ---- Game and result. Nothing here changes the size of a box in the game, so the lane keeps its height */
+@layer components {
+  .hud-meter {
+    position: absolute;
+    left: 0.75rem;
+    bottom: -4px;
+    width: 6rem;
+    max-width: calc(100% - 1.5rem);
+    height: 3px;
+    border-radius: 3px;
+    background: var(--color-ink-700);
+  }
+  .hud-meter > span { display: block; height: 100%; border-radius: 3px; background: var(--color-hit); }
+  @media (max-width: 39.99rem), (max-height: 37.5rem) {
+    .hud-meter { display: none; }
+  }
+
+  @media (min-width: 40rem) {
+    .tray { border-radius: 0.875rem; background: var(--color-ink-950); box-shadow: 0 0 0 3px var(--color-ink-950), 0 0 0 4px var(--color-ink-700); }
+  }
+
+  /* Count-in: the number in a ring, over a pool of dark so it reads on top of the lane */
+  .count-label {
+    border-radius: 9999px;
+    background: var(--color-amp-400);
+    padding: 0.125rem 0.875rem;
+    color: var(--color-ink-950);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .count-number {
+    display: flex;
+    width: 1.35em;
+    height: 1.35em;
+    margin-top: 0.5rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: radial-gradient(circle, color-mix(in srgb, var(--color-ink-950) 92%, transparent) 55%, color-mix(in srgb, var(--color-ink-950) 60%, transparent));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-amp-500) 75%, transparent), 0 0 0 12px color-mix(in srgb, var(--color-amp-500) 18%, transparent);
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1;
+  }
+  @media (max-height: 25rem) {
+    .count-label { display: none; }
+    .count-number { margin-top: 0; }
+  }
+
+  /* Result: a burst of stage light behind the score */
+  .result-stage { position: relative; isolation: isolate; }
+  .result-stage::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -1.5rem -1.5rem 0;
+    background: repeating-conic-gradient(from 0deg at 50% 68%, color-mix(in srgb, var(--color-amp-500) 16%, transparent) 0deg 7deg, transparent 7deg 18deg);
+    mask-image: radial-gradient(ellipse 62% 60% at 50% 68%, #000, transparent);
+  }
+  .result-score {
+    font-family: var(--font-poster);
+    font-weight: var(--poster-weight, 400);
+    font-size: 5rem;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: var(--color-amp-300);
+    text-shadow: 0 0 2rem color-mix(in srgb, var(--color-amp-500) 70%, transparent);
+  }
+  @media (max-height: 37.5rem) {
+    .result-score { font-size: 2.75rem; }
+  }
+  .star-won { filter: drop-shadow(0 0 0.625rem color-mix(in srgb, var(--color-amp-500) 80%, transparent)); }
+  .meter {
+    display: flex;
+    width: 6.5rem;
+    height: 6.5rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: conic-gradient(var(--color-hit) calc(var(--meter) * 1%), var(--color-ink-700) 0);
+  }
+  .meter > div {
+    display: flex;
+    width: 5.25rem;
+    height: 5.25rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: var(--color-ink-850);
+  }
+}
+
+html[data-effects="off"] .result-stage::before { display: none; }
+html[data-effects="off"] .result-score { text-shadow: none; }

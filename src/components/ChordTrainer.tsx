@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, FlaskConical, Grid3x3, Pause, Play, SkipForward, Square, Timer, Trophy } from 'lucide-react';
+import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Check, FlaskConical, Grid3x3, Pause, Play, SkipForward, Square, Timer, Trophy } from 'lucide-react';
 import { ChordDiagram } from './ChordDiagram';
 import { useAudioSession } from '../context/AudioSessionContext';
 import { GUIDED_GATE_RMS } from '../services/detection/guidedDetector';
@@ -10,6 +10,7 @@ import {
   pauseRun, resumeRun, skipChord, summarize, tickRun, timeLeftMs,
   type ChordGroup, type TrainerConfig, type TrainerRun
 } from '../services/chordTrainer';
+import { ScreenHeader } from './ScreenHeader';
 
 // "Treino de acordes": a chord appears with its diagram, the player plays it, and the next one comes. Two ways: training
 // (no clock) and a timed challenge. What the sound can prove about a chord is said on the screen (CHORD_PROOF_TEXT).
@@ -17,9 +18,10 @@ import {
 export interface ChordTrainerProps {
   onExit: () => void;
   onOpenAudioSettings: () => void;
+  onRunChange?: (running: boolean) => void; // a run takes the whole screen: the site menu steps aside
 }
 
-const card = 'rounded-2xl border border-ink-700 bg-ink-900';
+const card = 'poster';
 const btn = 'flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition';
 const btnPrimary = `${btn} bg-amp-400 text-ink-950 hover:bg-amp-300 disabled:cursor-not-allowed disabled:opacity-50`;
 const btnGhost = `${btn} border border-ink-600 text-ink-100 hover:border-ink-400 hover:bg-ink-800`;
@@ -40,7 +42,7 @@ const ToggleChip: React.FC<{ pressed: boolean; onClick: () => void; children: Re
   </button>
 );
 
-export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioSettings }) => {
+export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioSettings, onRunChange }) => {
   const { audioEngine, isAudioRunning, startAudio, audioError, audioOptions, changeAudioOptions } = useAudioSession();
   const [config, setConfig] = useState<TrainerConfig>(DEFAULT_CONFIG);
   const [run, setRun] = useState<TrainerRun | null>(null);
@@ -91,6 +93,8 @@ export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioS
 
   // One loop for the clock, the countdown and the listening: the chord is judged once per analysis tick of the engine
   const active = run !== null && run.phase !== 'result';
+  const reportRun = useEffectEvent((running: boolean) => onRunChange?.(running));
+  useEffect(() => { reportRun(active); }, [active]);
   useEffect(() => {
     if (!active) return;
     let frame = 0;
@@ -140,44 +144,39 @@ export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioS
   const difficultyId = DIFFICULTIES.find((d) => d.chordIds.length === chosenCount && d.chordIds.every((id) => config.chordIds.includes(id)))?.id;
   const canStart = chosenCount >= 2 && isAudioRunning && audioOptions.guidedDetection;
 
-  const header = (
-    <>
-      <button type="button" onClick={() => { leaveRun(); onExit(); }} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-ink-200 hover:bg-ink-800">
-        <ArrowLeft size={18} aria-hidden="true" /> Voltar ao início
-      </button>
-      <h1 ref={headingRef} tabIndex={-1} className="mt-4 flex flex-wrap items-center gap-3 font-display text-3xl font-bold">
-        <Grid3x3 size={28} className="shrink-0 text-amp-400" aria-hidden="true" /> Treino de acordes
-        <span className="flex items-center gap-1 rounded-full bg-near/15 px-2.5 py-1 text-xs font-bold text-near"><FlaskConical size={13} aria-hidden="true" /> Experimental</span>
-      </h1>
-    </>
+  const header = (lead?: React.ReactNode) => (
+    <ScreenHeader title="Treino de acordes" icon={Grid3x3} onExit={() => { leaveRun(); onExit(); }} width={lead ? 'max-w-4xl' : 'max-w-3xl'} titleRef={headingRef}
+      badge={<span className="flex items-center gap-1 rounded-full bg-near/15 px-2.5 py-1 font-sans text-xs font-bold tracking-normal normal-case text-near [text-shadow:none]"><FlaskConical size={13} aria-hidden="true" /> Experimental</span>}>
+      {lead}
+    </ScreenHeader>
   );
 
   if (run === null) {
     return (
       <main className="h-full overflow-y-auto overflow-x-hidden" aria-label="Treino de acordes">
-        <div className="mx-auto max-w-4xl px-4 pb-10 pt-6 sm:px-8">
-          {header}
+        {header(<>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300">
             Um acorde aparece na tela, com o desenho no braço. Toque o acorde e, quando o PRGB o reconhecer, vem o próximo. No Treino você vai no seu ritmo; no Desafio há um cronômetro e o jogo conta quantos acordes você acerta.
           </p>
-          <p className="mt-2 max-w-2xl text-xs leading-5 text-ink-300">{CHORD_PROOF_TEXT}</p>
+        </>)}
+        <div className="mx-auto max-w-4xl px-5 pb-6 sm:px-8">
 
           {!isAudioRunning && (
             <div className={`${card} mt-5 flex flex-wrap items-center gap-3 p-4`} role="status">
-              <p className="min-w-0 flex-1 text-sm text-ink-200">A guitarra ainda não está conectada. {audioError ?? 'Conecte para o PRGB poder ouvir os acordes.'}</p>
+              <p className="min-w-0 flex-1 text-sm text-ink-200 max-sm:basis-full">A guitarra ainda não está conectada. {audioError ?? 'Conecte para o PRGB poder ouvir os acordes.'}</p>
               <button type="button" className={btnPrimary} onClick={() => void startAudio()}>Conectar guitarra</button>
               <button type="button" className={btnGhost} onClick={onOpenAudioSettings}>Painel de áudio</button>
             </div>
           )}
           {isAudioRunning && !audioOptions.guidedDetection && (
             <div className={`${card} mt-5 flex flex-wrap items-center gap-3 p-4`} role="status">
-              <p className="min-w-0 flex-1 text-sm text-ink-200">O Treino de acordes usa a "Detecção guiada", que está desligada em Áudio.</p>
+              <p className="min-w-0 flex-1 text-sm text-ink-200 max-sm:basis-full">O Treino de acordes usa a "Detecção guiada", que está desligada em Áudio.</p>
               <button type="button" className={btnPrimary} onClick={() => void changeAudioOptions({ guidedDetection: true })}>Ligar a detecção guiada</button>
             </div>
           )}
 
-          <section className={`${card} mt-5 p-4`} aria-labelledby="modo">
-            <h2 id="modo" className="text-sm font-bold text-ink-100">Como treinar</h2>
+          <section className={`${card} poster-amp mt-5 p-4 sm:p-6`} aria-labelledby="modo">
+            <h2 id="modo" className="title-poster text-2xl text-ink-100">Como treinar</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <ToggleChip pressed={config.mode === 'treino'} onClick={() => setConfig({ ...config, mode: 'treino' })} className="text-left">
                 <span className="block font-bold">Treino</span><span className="block text-xs font-normal text-ink-300">Sem cronômetro, no seu ritmo.</span>
@@ -205,8 +204,8 @@ export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioS
             </fieldset>
           </section>
 
-          <section className={`${card} mt-5 p-4`} aria-labelledby="acordes">
-            <h2 id="acordes" className="text-sm font-bold text-ink-100">Quais acordes</h2>
+          <section className={`${card} mt-7 p-4 sm:p-6`} aria-labelledby="acordes">
+            <h2 id="acordes" className="title-poster text-2xl text-ink-100">Quais acordes</h2>
             <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Dificuldade">
               {DIFFICULTIES.map((d) => (
                 <ToggleChip key={d.id} pressed={difficultyId === d.id} onClick={() => setConfig({ ...config, chordIds: d.chordIds })}>
@@ -227,7 +226,10 @@ export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioS
             <p className="mt-3 text-xs text-ink-300">{chosenCount} {chosenCount === 1 ? 'acorde escolhido' : 'acordes escolhidos'}{chosenCount < 2 ? ': escolha pelo menos 2.' : '.'}</p>
           </section>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <p className="mt-4 rounded-lg border-l-4 border-near bg-near/5 px-4 py-3 text-xs leading-5 text-ink-300">{CHORD_PROOF_TEXT}</p>
+
+          {/* Stays at hand while the player picks chords: the list is taller than the screen */}
+          <div className="sticky bottom-0 z-10 -mx-2 mt-5 flex flex-wrap items-center gap-3 border-t border-ink-700 bg-ink-950/95 px-2 py-3 backdrop-blur">
             <button type="button" className={btnPrimary} disabled={!canStart} onClick={begin}>
               <Play size={16} className="fill-current" aria-hidden="true" /> {config.mode === 'desafio' ? `Começar o desafio de ${config.seconds} s` : 'Começar o treino'}
             </button>
@@ -235,7 +237,7 @@ export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioS
           </div>
 
           <section className={`${card} mt-8 p-4`} aria-labelledby="marcas">
-            <h2 id="marcas" className="flex items-center gap-2 text-sm font-bold text-ink-100"><Trophy size={16} className="text-amp-300" aria-hidden="true" /> Suas melhores marcas do desafio</h2>
+            <h2 id="marcas" className="title-poster flex items-center gap-2 text-2xl text-ink-100"><Trophy size={20} className="text-amp-300" aria-hidden="true" /> Suas melhores marcas do desafio</h2>
             <ul className="mt-3 grid gap-2 sm:grid-cols-3">
               {CHALLENGE_SECONDS.map((seconds) => {
                 const best = records[seconds];
@@ -264,10 +266,10 @@ export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioS
     const summary = summarize(run);
     return (
       <main className="h-full overflow-y-auto overflow-x-hidden" aria-label="Resultado do treino de acordes">
-        <div className="mx-auto max-w-3xl px-4 pb-10 pt-6 sm:px-8">
-          {header}
+        {header()}
+        <div className="mx-auto max-w-3xl px-5 pb-10 sm:px-8">
           <section className={`${card} mt-6 p-5`} aria-labelledby="resultado">
-            <h2 id="resultado" className="font-display text-2xl font-bold text-ink-100">{run.config.mode === 'desafio' ? 'Tempo esgotado' : 'Treino encerrado'}</h2>
+            <h2 id="resultado" className="title-poster text-4xl text-ink-100">{run.config.mode === 'desafio' ? 'Tempo esgotado' : 'Treino encerrado'}</h2>
             {newRecord && <p className="mt-2 flex items-center gap-2 text-sm font-bold text-hit" role="status"><Trophy size={16} aria-hidden="true" /> Nova melhor marca para {run.config.seconds} s.</p>}
             <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Stat label="Acordes" value={String(summary.chords)} />
@@ -294,7 +296,7 @@ export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioS
     return (
       <main className="flex h-full flex-col items-center justify-center gap-4 px-4 text-center" aria-label="Treino de acordes">
         <p className="text-sm text-ink-300" role="status">Prepare a guitarra. O primeiro acorde aparece quando a contagem acabar.</p>
-        <p className="font-display text-8xl font-bold text-amp-300 motion-safe:transition-opacity" aria-hidden="true">{left}</p>
+        <p className="title-poster misprint text-9xl text-amp-400" aria-hidden="true">{left}</p>
         <button type="button" className={btnGhost} onClick={() => commit(null)}>Cancelar</button>
       </main>
     );
@@ -328,7 +330,7 @@ export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioS
 
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
         <p className="text-xs font-bold uppercase tracking-wider text-ink-300">{paused ? 'Pausado' : 'Toque este acorde'}</p>
-        <p className="font-display text-6xl font-bold text-amp-300 sm:text-8xl [@media(max-height:31.25rem)]:text-5xl" aria-hidden="true">{currentChord.label}</p>
+        <p className="title-poster misprint text-7xl text-amp-400 sm:text-9xl [@media(max-height:31.25rem)]:text-5xl" aria-hidden="true">{currentChord.label}</p>
         <ChordDiagram voicing={currentChord.voicing} barre={currentChord.group === 'pestana'} className="h-[28vh] max-h-56 min-h-24 w-auto" />
         {nextPreview && <p className="text-sm text-ink-300">Depois: <span className="font-mono font-bold text-ink-100">{nextPreview.label}</span></p>}
         {listening === 'no-detector' && <p className="text-sm text-near" role="alert">Sem leitura de áudio: confira se a guitarra está conectada e se a detecção guiada está ligada.</p>}
@@ -350,7 +352,7 @@ export const ChordTrainer: React.FC<ChordTrainerProps> = ({ onExit, onOpenAudioS
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="rounded-xl border border-ink-700 px-3 py-2">
     <dt className="text-xs text-ink-300">{label}</dt>
-    <dd className="font-mono text-lg font-bold text-ink-100">{value}</dd>
+    <dd className="title-poster text-3xl text-amp-300">{value}</dd>
   </div>
 );
 

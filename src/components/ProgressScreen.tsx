@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Circle, Dumbbell, Star } from 'lucide-react';
+import { Award, Check, Circle, Dumbbell, Star } from 'lucide-react';
 import { saveWeeklyGoal } from '../context/progressStore';
 import { ACHIEVEMENTS } from '../services/achievements';
 import {
@@ -11,6 +11,11 @@ import {
   CONTENT_PAGE_SIZE, contentTitle, formatDate, hasProgress, playedContents, plural, starsText, weekDays
 } from './progress/viewModel';
 import { ACCURACY_TEXT, PICKS_TEXT, STARS_RULE_TEXT } from './progress/starRules';
+import { ScreenHeader } from './ScreenHeader';
+import { LocalDataControls } from './LocalDataControls';
+import { LocalRecords } from './LocalRecords';
+import { PickBadge } from './poster';
+import type { ProgressTab } from './progress/tabs';
 
 // Everything here is read from this browser. The wording says what the player did, never what is missing.
 
@@ -21,8 +26,37 @@ const GOAL_OPTIONS: readonly Option<number>[] = [
   { value: 0, label: 'Sem meta', hint: 'Só acompanhar os dias.' }
 ];
 
-const card = 'rounded-2xl border border-ink-700 bg-ink-900 p-4 sm:p-5';
-const sectionTitle = 'font-display text-lg font-bold text-ink-100';
+const card = 'poster p-4 sm:p-6';
+const sectionTitle = 'title-poster text-2xl text-ink-100';
+
+const TABS: readonly { id: ProgressTab; label: string }[] = [
+  { id: 'resumo', label: 'Resumo' },
+  { id: 'recordes', label: 'Recordes' },
+  { id: 'dados', label: 'Seus dados' }
+];
+
+const Tabs: React.FC<{ tab: ProgressTab; onChange: (tab: ProgressTab) => void }> = ({ tab, onChange }) => {
+  const refs = useRef<Partial<Record<ProgressTab, HTMLButtonElement | null>>>({});
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const index = TABS.findIndex((item) => item.id === tab);
+    const next = TABS[(index + (event.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length].id;
+    onChange(next);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div role="tablist" aria-label="Meu progresso" className="flex flex-wrap gap-2 border-b-2 border-ink-700">
+      {TABS.map(({ id, label }) => (
+        <button key={id} type="button" role="tab" id={`progress-tab-${id}`} aria-selected={tab === id} aria-controls="progress-panel"
+          tabIndex={tab === id ? 0 : -1} ref={(element) => { refs.current[id] = element; }} onClick={() => onChange(id)} onKeyDown={onKeyDown}
+          className={'title-poster -mb-0.5 min-h-12 cursor-pointer border-b-4 px-3 text-xl transition sm:px-5 ' + (tab === id ? 'border-amp-400 text-amp-300' : 'border-transparent text-ink-300 hover:text-ink-100')}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+};
 
 export interface ProgressViewProps {
   progress: Progress;
@@ -31,9 +65,11 @@ export interface ProgressViewProps {
   onExit: () => void;
   onOpenExercises: () => void;
   announcement?: string;
+  initialTab?: ProgressTab;
 }
 
-export const ProgressView: React.FC<ProgressViewProps> = ({ progress, now, onGoalChange, onExit, onOpenExercises, announcement = '' }) => {
+export const ProgressView: React.FC<ProgressViewProps> = ({ progress, now, onGoalChange, onExit, onOpenExercises, announcement = '', initialTab = 'resumo' }) => {
+  const [tab, setTab] = useState<ProgressTab>(initialTab);
   const [visibleContents, setVisibleContents] = useState(CONTENT_PAGE_SIZE);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -54,19 +90,26 @@ export const ProgressView: React.FC<ProgressViewProps> = ({ progress, now, onGoa
 
   return (
     <main className="h-full overflow-y-auto overflow-x-hidden">
-      <div className="mx-auto max-w-5xl px-4 pb-10 pt-6 sm:px-8">
-        <button type="button" onClick={onExit} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-ink-200 hover:bg-ink-800">
-          <ArrowLeft size={18} aria-hidden="true" /> Voltar ao início
-        </button>
-        <h1 ref={heading} tabIndex={-1} className="mt-4 font-display text-3xl font-bold">Meu progresso</h1>
+      <ScreenHeader title="Meu progresso" icon={Award} onExit={onExit} width="max-w-5xl" titleRef={heading}>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300">Estrelas, palhetas e dias de ensaio ficam guardados só neste navegador.</p>
         <p className="mt-2 max-w-2xl text-xs leading-5 text-ink-300">{STARS_RULE_TEXT} {ACCURACY_TEXT}</p>
+      </ScreenHeader>
+      <div className="mx-auto max-w-5xl px-5 pb-12 sm:px-8">
         <p role="status" className="sr-only">{announcement}</p>
-
-        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <Tabs tab={tab} onChange={setTab} />
+        <div role="tabpanel" id="progress-panel" aria-labelledby={`progress-tab-${tab}`}>
+        {tab === 'recordes' && <LocalRecords onOpenExercises={onOpenExercises} />}
+        {tab === 'dados' && (
+          <section aria-labelledby="progress-data" className={`${card} mt-6`}>
+            <h2 id="progress-data" className={sectionTitle}>Seus dados neste navegador</h2>
+            <div className="mt-3"><LocalDataControls /></div>
+          </section>
+        )}
+        {tab === 'resumo' && (<>
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <section aria-labelledby="progress-level" className={card}>
             <h2 id="progress-level" className={sectionTitle}>Nível</h2>
-            <p className="mt-3 font-display text-2xl font-bold text-amp-300">{level.name}</p>
+            <p className="title-poster misprint mt-4 text-5xl text-amp-400">{level.name}</p>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-100">
               <Star size={16} className="shrink-0 fill-amp-300 text-amp-300" aria-hidden="true" />
               <span><span className="font-mono">{level.stars}</span> {plural(level.stars, 'estrela', 'estrelas')} no total</span>
@@ -106,16 +149,15 @@ export const ProgressView: React.FC<ProgressViewProps> = ({ progress, now, onGoa
         </div>
 
         {empty ? (
-          <section aria-labelledby="progress-empty" className={`${card} mt-5 text-center`}>
+          <section aria-labelledby="progress-empty" className={`${card} mt-6 text-center`}>
             <h2 id="progress-empty" className={sectionTitle}>Sua coleção começa aqui</h2>
             <p className="mt-2 text-sm text-ink-200">Toque um exercício para começar a colecionar estrelas e palhetas.</p>
-            <button type="button" onClick={onOpenExercises}
-              className="mt-4 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-amp-400 px-5 font-bold text-ink-950 transition hover:bg-amp-300">
+            <button type="button" onClick={onOpenExercises} className="btn-ink mt-4">
               <Dumbbell size={18} aria-hidden="true" /> Abrir os exercícios
             </button>
           </section>
         ) : (
-          <section aria-labelledby="progress-contents" className={`${card} mt-5`}>
+          <section aria-labelledby="progress-contents" className={`${card} mt-6`}>
             <h2 id="progress-contents" className={sectionTitle}>Conteúdo tocado</h2>
             {contents.length === 0 ? (
               <p className="mt-2 text-sm text-ink-300">Os exercícios e as peças que você tocar aparecem aqui, com as estrelas de cada um.</p>
@@ -151,7 +193,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({ progress, now, onGoa
           </section>
         )}
 
-        <section aria-labelledby="progress-picks" className={`${card} mt-5`}>
+        <section aria-labelledby="progress-picks" className={`${card} mt-6`}>
           <h2 id="progress-picks" className={sectionTitle}>Palhetas</h2>
           <p className="mt-1 text-sm text-ink-300">{unlockedCount} de {ACHIEVEMENTS.length} palhetas conquistadas. {PICKS_TEXT}</p>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -159,18 +201,22 @@ export const ProgressView: React.FC<ProgressViewProps> = ({ progress, now, onGoa
               const at = progress.achievements[item.id];
               const got = at !== undefined;
               return (
-                <li key={item.id} className={`rounded-xl border p-3 ${got ? 'border-amp-400/60 bg-amp-500/10' : 'border-ink-700 bg-ink-850'}`}>
-                  <p className={`flex items-center gap-2 text-sm font-bold ${got ? 'text-amp-300' : 'text-ink-100'}`}>
-                    {got ? <Check size={16} className="shrink-0" aria-hidden="true" /> : <Circle size={16} className="shrink-0 text-ink-400" aria-hidden="true" />}
-                    {item.name}
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-ink-200">{item.description}</p>
-                  <p className="mt-2 text-xs font-semibold text-ink-300">{got ? `Conquistada em ${formatDate(at)}` : 'Ainda não conquistada'}</p>
+                <li key={item.id} className={`flex items-start gap-3 rounded-xl border p-3 ${got ? 'border-amp-400/60 bg-amp-500/10' : 'border-ink-700 bg-ink-850'}`}>
+                  <PickBadge filled={got} className={'size-11 ' + (got ? 'text-amp-400' : 'text-ink-500')}>
+                    {got ? <Check size={16} /> : <Circle size={12} />}
+                  </PickBadge>
+                  <div className="min-w-0">
+                    <p className={`text-sm font-bold ${got ? 'text-amp-300' : 'text-ink-100'}`}>{item.name}</p>
+                    <p className="mt-1 text-xs leading-5 text-ink-200">{item.description}</p>
+                    <p className="mt-2 text-xs font-semibold text-ink-300">{got ? `Conquistada em ${formatDate(at)}` : 'Ainda não conquistada'}</p>
+                  </div>
                 </li>
               );
             })}
           </ul>
         </section>
+        </>)}
+        </div>
       </div>
     </main>
   );
@@ -179,9 +225,10 @@ export const ProgressView: React.FC<ProgressViewProps> = ({ progress, now, onGoa
 export interface ProgressScreenProps {
   onExit: () => void;
   onOpenExercises: () => void;
+  initialTab?: ProgressTab;
 }
 
-export const ProgressScreen: React.FC<ProgressScreenProps> = ({ onExit, onOpenExercises }) => {
+export const ProgressScreen: React.FC<ProgressScreenProps> = ({ onExit, onOpenExercises, initialTab }) => {
   const [progress, setProgress] = useState(() => loadProgress());
   const [now] = useState(() => Date.now());
   const [announcement, setAnnouncement] = useState('');
@@ -191,5 +238,5 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({ onExit, onOpenEx
     setAnnouncement(goal === null ? 'Sem meta de dias por semana.' : `Meta de ${goal} dias por semana.`);
   };
 
-  return <ProgressView progress={progress} now={now} onGoalChange={handleGoalChange} onExit={onExit} onOpenExercises={onOpenExercises} announcement={announcement} />;
+  return <ProgressView progress={progress} now={now} onGoalChange={handleGoalChange} onExit={onExit} onOpenExercises={onOpenExercises} announcement={announcement} initialTab={initialTab} />;
 };

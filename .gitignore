@@ -38,5 +38,6 @@ backups/
 # Playwright
 dist-e2e
 dist-e2e-local
+dist-e2e-caminhos
 test-results
 playwright-report

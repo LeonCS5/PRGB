@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { LazyErrorBoundary } from './ErrorBoundary';
 import { markGameOpen } from './lazyLoad';
+import { StringWaves } from './poster';
 
 interface LazyScreenProps {
   label: string; // what is loading, in the loading message ("o jogo")
@@ -17,7 +18,12 @@ const LoadingMessage: React.FC<{ label: string; overlay: boolean }> = ({ label, 
         <p role="status" className="rounded-xl border border-ink-700 bg-ink-900 px-5 py-3 text-sm text-ink-100 shadow-panel">Carregando {label}…</p>
       </div>
     )
-    : <p role="status" className="p-5 text-sm text-ink-300">Carregando {label}…</p>
+    : (
+      <div className="flex h-full flex-col items-center justify-center gap-3 p-5">
+        <StringWaves className="wave-loading h-16 w-56" />
+        <p role="status" className="title-poster text-2xl text-ink-200">Carregando {label}…</p>
+      </div>
+    )
 );
 
 // Sits inside the Suspense next to a game screen: it only mounts once the game itself was downloaded, so a game that

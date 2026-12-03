@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ListChecks, Play, Route, Star } from 'lucide-react';
+import { ListChecks, Play, Route, Star } from 'lucide-react';
 import { LEVEL_NAMES, type Exercise, type ExercisePattern } from '../services/exercises';
 import { loadProgress, MAX_STARS } from '../services/progress';
 import { summarizeTrail, TRAIL_STEP_COUNT, type ResolvedStep, type StageSummary, type TrailSummary } from '../services/trail';
 import { ACCURACY_TEXT, STARS_RULE_TEXT } from './progress/starRules';
 import { plural, starsText } from './progress/viewModel';
+import { ScreenHeader } from './ScreenHeader';
+import { PickBadge } from './poster';
 
 // A path through the exercise library, easiest first. Everything is read from this browser, nothing is locked and the
 // wording says what the player has done, never what is missing.
@@ -16,7 +18,7 @@ export interface TrailViewProps {
   onSession?: (stageId?: string) => void; // opens the session builder, on a stage when one is given
 }
 
-const card = 'rounded-2xl border border-ink-700 bg-ink-900';
+const card = 'poster';
 
 const Stars: React.FC<{ count: number }> = ({ count }) => (
   <span aria-hidden="true" className="hidden shrink-0 gap-0.5 sm:flex">
@@ -66,20 +68,17 @@ export const TrailView: React.FC<TrailViewProps> = ({ summary, onPlay, onExit, o
 
   return (
     <main className="h-full overflow-y-auto overflow-x-hidden">
-      <div className="mx-auto max-w-4xl px-4 pb-10 pt-6 sm:px-8">
-        <button type="button" onClick={onExit} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-ink-200 hover:bg-ink-800">
-          <ArrowLeft size={18} aria-hidden="true" /> Voltar ao início
-        </button>
-        <h1 ref={heading} tabIndex={-1} className="mt-4 flex items-center gap-3 font-display text-3xl font-bold">
-          <Route size={28} className="shrink-0 text-amp-400" aria-hidden="true" /> Trilha
-        </h1>
+      <ScreenHeader title="Trilha" icon={Route} onExit={onExit} width="max-w-4xl" titleRef={heading}>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300">
           {TRAIL_STEP_COUNT} exercícios em {summary.stages.length} etapas, do primeiro som até o material mais difícil. Siga a ordem ou toque o que quiser: nada fica bloqueado. As estrelas ficam só neste navegador.
         </p>
         <p className="mt-2 max-w-2xl text-xs leading-5 text-ink-300">{STARS_RULE_TEXT} {ACCURACY_TEXT}</p>
+      </ScreenHeader>
+      <div className="mx-auto max-w-4xl px-5 pb-10 sm:px-8">
 
-        <section aria-labelledby="trail-summary" className={`${card} mt-5 p-4 sm:p-5`}>
-          <h2 id="trail-summary" className="font-display text-lg font-bold text-ink-100">Seu caminho</h2>
+        <section aria-labelledby="trail-summary" className={`${card} setlist p-5 sm:p-7`}>
+          <span aria-hidden="true" className="tape tape-top" />
+          <h2 id="trail-summary" className="title-poster text-3xl text-ink-100">Seu caminho</h2>
           <p className="mt-2 text-sm text-ink-100">
             <span className="font-mono">{withStars}</span> de <span className="font-mono">{TRAIL_STEP_COUNT}</span> exercícios com estrela · <span className="font-mono">{totalStars}</span> de <span className="font-mono">{maxStars}</span> estrelas
           </p>
@@ -102,13 +101,13 @@ export const TrailView: React.FC<TrailViewProps> = ({ summary, onPlay, onExit, o
           )}
         </section>
 
-        <div className="mt-5 grid gap-3">
+        <div className="trail-rail mt-8 grid gap-4">
           {summary.stages.map((item, stageIndex) => (
             <details key={item.stage.stage.id} open={item.stage.stage.id === summary.nextStageId} className={`${card} group`}>
               <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
-                <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full border border-amp-500/40 font-mono text-sm font-bold text-amp-300">{stageIndex + 1}</span>
+                <PickBadge filled={item.withStars === item.steps.length || item.stage.stage.id === summary.nextStageId} className="size-14 text-amp-400">{stageIndex + 1}</PickBadge>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-display text-lg font-bold text-ink-100">Etapa {stageIndex + 1}: {item.stage.stage.title}</span>
+                  <span className="title-poster block text-2xl text-ink-100">Etapa {stageIndex + 1}: {item.stage.stage.title}</span>
                   <span className="block text-xs text-ink-300">{item.withStars} de {item.steps.length} com estrela</span>
                 </span>
               </summary>

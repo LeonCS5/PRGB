@@ -53,7 +53,7 @@ interface Scene {
 const SPARE_READING = 'hidden sm:block [@media(max-height:31.25rem)]:hidden';
 
 const Reading: React.FC<{ label: string; className?: string; children: React.ReactNode }> = ({ label, className = '', children }) => (
-  <div className={`col-span-2 min-w-0 rounded-xl border border-ink-700 bg-ink-900 px-2 py-1 sm:col-span-1 sm:px-3 sm:py-2 ${className}`}>
+  <div className={`col-span-2 min-w-0 rounded-xl border border-ink-700 border-t-4 border-t-amp-600 bg-ink-900 px-2 py-1 sm:col-span-1 sm:px-3 sm:py-2 ${className}`}>
     <p className="text-[0.625rem] tracking-wider text-ink-300">{label}</p>
     {/* Reserve the meter's height so changing readings do not resize the canvas. */}
     <div className="mt-0.5 min-h-7 break-words font-mono text-sm font-bold text-ink-100 sm:min-h-0">{children}</div>
@@ -68,9 +68,9 @@ const PitchReadings: React.FC<{ total: number }> = ({ total }) => {
     : 'Fora do braço';
   return (
     <div className="mt-2 grid grid-cols-6 gap-2 sm:mt-3 sm:flex [@media(max-height:31.25rem)]:mt-1">
-      <div className="col-span-2 flex shrink-0 flex-col items-center justify-center rounded-xl border border-signal-500/30 bg-signal-500/5 py-1 sm:w-32 sm:py-0">
+      <div className="col-span-2 flex shrink-0 flex-col items-center justify-center rounded-xl border-2 border-signal-600 bg-signal-500/5 py-1 shadow-[0.25rem_0.25rem_0_var(--color-signal-600)] sm:w-32 sm:py-0">
         <p className="text-[0.625rem] tracking-wider text-ink-300">NOTA</p>
-        <p className="font-display text-3xl font-bold text-signal-300 sm:text-6xl [@media(max-height:31.25rem)]:text-2xl">{pitch ? pitch.noteName : '--'}</p>
+        <p className="font-poster text-3xl text-signal-300 sm:text-6xl [@media(max-height:31.25rem)]:text-2xl">{pitch ? pitch.noteName : '--'}</p>
       </div>
       <div className="contents min-w-0 flex-1 gap-2 sm:grid sm:grid-cols-3 lg:grid-cols-6 [@media(max-height:31.25rem)]:grid-cols-4">
         <Reading label="FREQUÊNCIA">{pitch ? `${pitch.frequency.toFixed(1)} Hz` : '--'}</Reading>
@@ -212,7 +212,7 @@ export const FreePlay: React.FC<FreePlayProps> = ({ onExit, onOpenAudioSettings,
             <BrandMark size={26} className="[&>span]:hidden [&>span]:text-lg sm:[&>span]:inline" />
           </button>
           <div className="min-w-0 font-display">
-            <h1 className="truncate text-base font-bold sm:text-xl">Play Free</h1>
+            <h1 className="truncate font-poster text-base font-normal tracking-wide uppercase sm:text-xl">Play Free</h1>
             <p className="truncate text-xs text-ink-300">Toque à vontade: o PRGB só escuta e mostra as notas.</p>
           </div>
           {activeInput && (

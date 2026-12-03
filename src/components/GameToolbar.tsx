@@ -8,7 +8,7 @@ export interface ToolGroupProps {
 
 // On a wide screen a group is a row of buttons with a thin divider; in the phone's "Mais" sheet it is a titled block
 export const ToolGroup: React.FC<ToolGroupProps> = ({ label, children }) => (
-  <div role="group" aria-label={label} className="contents sm:flex sm:items-center sm:gap-2 sm:border-l sm:border-ink-700 sm:pl-2">
+  <div role="group" aria-label={label} className="tray contents sm:flex sm:items-center sm:gap-2 sm:border-l sm:border-transparent sm:pl-2">
     <span aria-hidden="true" className="col-span-full pt-2 text-[0.625rem] font-semibold uppercase tracking-wider text-ink-400 sm:hidden">{label}</span>
     {children}
   </div>

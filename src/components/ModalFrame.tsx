@@ -18,6 +18,7 @@ export const ModalFrame: React.FC<ModalFrameProps> = ({ titleId, onClose, classN
     const dialog = dialogRef.current;
     dialog?.showModal();
     dialog?.focus();
+    if (selfOpened && dialog) dialog.scrollTop = 0;
     const dropLayer = selfOpened ? null : openModalLayer(() => requestClose());
     return () => {
       dropLayer?.();
@@ -28,7 +29,7 @@ export const ModalFrame: React.FC<ModalFrameProps> = ({ titleId, onClose, classN
   return (
     <dialog ref={dialogRef} aria-labelledby={titleId} tabIndex={-1}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
-      className={`fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] rounded-2xl border border-ink-700 bg-ink-900 p-5 text-ink-100 shadow-panel focus:outline-none! backdrop:bg-ink-950/85 backdrop:backdrop-blur-md sm:p-6 ${className}`}>
+      className={`modal-paper paper fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] rounded-2xl border border-ink-700 bg-ink-900 p-5 text-ink-100 shadow-panel focus:outline-none! backdrop:bg-ink-950/85 backdrop:backdrop-blur-md sm:p-6 ${className}`}>
       {children}
     </dialog>
   );

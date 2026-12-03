@@ -4,6 +4,15 @@ O histórico detalhado, com dono e status de cada item, fica em [AGENTS.md](AGEN
 
 As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/). A **1.0.0** é a primeira versão numerada e corresponde à rodada 20 (as rodadas 1 a 19, abaixo, não têm número nem tag). Daqui para frente, MINOR (1.1.0…) traz recursos novos, PATCH (1.0.1…) traz correções e MAJOR (2.0.0) marca uma mudança que quebra dados salvos ou o uso do jogo.
 
+## [Não publicado]
+
+Redesenho "lambe-lambe" (branch `claude/design-prgb`, aguardando aprovação).
+
+### Alterado
+- Menu completo em todas as telas de navegação (topo no computador, barra de abas com folhas no celular), com Dupla, Ranking, conta e progresso sempre à mão.
+- Nova direção de arte (cartazes, ingressos, setlist, palheta, fonte Anton); a pista, as notas, o espaçamento e a pontuação não mudaram.
+- Meu progresso ganhou as abas Recordes e Seus dados; o placar alterna entre o exercício original e a Ode; as peças da setlist tocam direto da página inicial.
+
 ## [1.1.2] — 2026-11-30
 
 Resíduos da revisão, backup ensaiado e dependências.

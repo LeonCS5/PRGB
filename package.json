@@ -14,6 +14,7 @@
     "check:bundle": "node scripts/check-bundle-size.mjs",
     "check:precache": "node scripts/check-precache.mjs",
     "e2e": "playwright test",
+    "e2e:caminhos": "playwright test -c playwright.caminhos.config.ts",
     "e2e:supabase": "node scripts/e2e-supabase.mjs",
     "gen:appearance-boot": "node scripts/gen-appearance-boot.mjs",
     "preview": "vite preview"

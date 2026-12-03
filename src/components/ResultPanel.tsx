@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ListOrdered, Loader2, Swords, Trophy } from 'lucide-react';
+import { ListOrdered, Loader2, Star, Swords, Trophy } from 'lucide-react';
 import { accuracyPercent, type ScoreState } from '../services/scoring';
+import { MAX_STARS } from '../services/progress';
 import type { Challenge } from '../services/challenge';
 import type { GamePart, RankedSubmission, RunSummary } from '../context/gameSession';
 import { useAudioSession } from '../context/AudioSessionContext';
@@ -15,22 +16,39 @@ const formatPoints = (value: number) => value.toLocaleString('pt-BR');
 const formatSpeed = (speed: number) => speed.toLocaleString('pt-BR') + '×';
 
 const primaryButton = 'min-h-11 w-full cursor-pointer rounded-xl bg-amp-400 px-4 font-bold text-ink-950 transition hover:bg-amp-300';
-const secondaryButton = 'mt-3 min-h-11 w-full cursor-pointer rounded-xl border border-ink-700 px-4 text-sm text-ink-200 transition hover:border-ink-500';
+const secondaryButton = 'flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink-600 px-4 text-sm font-semibold text-ink-100 transition hover:border-ink-400 hover:bg-ink-800';
 
-const JudgementCounts: React.FC<{ score: ScoreState }> = ({ score }) => (
-  <dl className="grid grid-cols-3 gap-2 font-mono text-center">
-    {[
-      { label: 'Perfeito', value: score.perfect, color: 'text-hit' },
-      { label: 'Bom', value: score.good, color: 'text-near' },
-      { label: 'Errou', value: score.miss, color: 'text-miss' }
-    ].map((item) => (
-      <div key={item.label} className="rounded-lg bg-ink-850 py-2">
-        <dt className="text-[0.625rem] text-ink-300">{item.label}</dt>
-        <dd className={'text-lg font-bold ' + item.color}>{item.value}</dd>
+// The three counts and, under them, how the run splits between them (the bar repeats the numbers: hidden from readers)
+const JudgementCounts: React.FC<{ score: ScoreState }> = ({ score }) => {
+  const items = [
+    { label: 'Perfeito', value: score.perfect, color: 'text-hit', fill: 'bg-hit' },
+    { label: 'Bom', value: score.good, color: 'text-near', fill: 'bg-near' },
+    { label: 'Errou', value: score.miss, color: 'text-miss', fill: 'bg-miss' }
+  ];
+  return (
+    <>
+      <dl className="grid grid-cols-3 gap-2 font-mono text-center">
+        {items.map((item) => (
+          <div key={item.label}>
+            <dt className="text-[0.6875rem] text-ink-300">{item.label}</dt>
+            <dd className={'text-lg font-bold ' + item.color}>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div aria-hidden="true" className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-ink-700">
+        {items.map((item) => <div key={item.label} className={item.fill} style={{ flexGrow: item.value }} />)}
       </div>
-    ))}
-  </dl>
-);
+    </>
+  );
+};
+
+// One line on what to work on next, from the counts of this run only
+const nextStep = ({ miss, good, perfect }: ScoreState): string => {
+  if (miss > perfect + good) return 'Muitas notas passaram: toque a 0,75× ou repita só um trecho no modo treino.';
+  if (miss > 0) return `${miss === 1 ? 'Ficou 1 nota' : `Ficaram ${miss} notas`} para acertar: o modo treino repete só o trecho difícil.`;
+  if (good > perfect) return 'Nenhuma nota errada. Agora toque mais em cima da linha para virar Perfeito.';
+  return 'Nenhuma nota errada. Experimente um pouco mais de velocidade ou o próximo passo da Trilha.';
+};
 
 const PersonalBestBanner: React.FC<{ summary: RunSummary; score: number }> = ({ summary, score }) => {
   const outcome = summary.personalBest;
@@ -45,7 +63,7 @@ const PersonalBestBanner: React.FC<{ summary: RunSummary; score: number }> = ({ 
   }
   if (outcome?.isNew) {
     return (
-      <div className="mt-5 rounded-xl border border-amp-400/50 bg-amp-500/10 px-4 py-3 shadow-glow-amp">
+      <div className="mt-3 rounded-full border border-amp-400/60 bg-amp-500/15 px-4 py-1.5">
         <p className="flex items-center justify-center gap-2 font-display text-xl font-bold text-amp-300"><Trophy size={20} aria-hidden="true" /> Novo recorde!</p>
         {outcome.previous && <p className="mt-1 text-xs text-ink-200">{formatPoints(score - outcome.previous.score)} pontos acima do anterior ({formatPoints(outcome.previous.score)}){speedNote}</p>}
         {!outcome.previous && summary.speed !== 1 && <p className="mt-1 text-xs text-ink-200">Recorde separado para a velocidade {formatSpeed(summary.speed)}</p>}
@@ -165,14 +183,31 @@ const SoloResult: React.FC<ResultPanelProps> = ({ titleId, summary, parts, chall
 
   return (
     <>
-      <p className="font-mono text-xs tracking-widest text-amp-300">MAIS UM RIFF NO CAMINHO</p>
-      <h2 id={titleId} className="mt-3 font-display text-3xl font-bold">Prática concluída</h2>
-      <p className="mt-2 text-sm text-ink-300">{tab.title} · {tab.trackName}{summary.speed !== 1 ? ` · ${formatSpeed(summary.speed)}` : ''}</p>
-      {tab.songId > 0 && <p className="mt-2 text-sm text-near">Música do acervo experimental: não vale para o ranking.</p>}
-      <div aria-live="polite"><PersonalBestBanner summary={summary} score={score.score} /></div>
-      <p className="mt-6 font-mono text-5xl font-bold text-amp-300">{formatPoints(score.score)}</p><p className="mt-2 text-xs text-ink-300">PONTOS</p>
-      <div className="my-5 grid grid-cols-2 gap-3 font-mono"><div><p className="text-2xl text-hit">{accuracy}%</p><p className="text-xs text-ink-300">Precisão</p></div><div><p className="text-2xl text-signal-300">{score.maxCombo}</p><p className="text-xs text-ink-300">Max combo</p></div></div>
-      <JudgementCounts score={score} />
+      <div className="result-stage">
+        <p className="short:hidden"><span className="stamp stamp-in text-amp-300">MAIS UM RIFF NO CAMINHO</span></p>
+        <h2 id={titleId} className="mt-2 short:mt-0">Prática concluída</h2>
+        <p className="mt-1 text-sm text-ink-300">{tab.title} · {tab.trackName}{summary.speed !== 1 ? ` · ${formatSpeed(summary.speed)}` : ''}</p>
+        {tab.songId > 0 && <p className="mt-2 text-sm text-near">Música do acervo experimental: não vale para o ranking.</p>}
+        {/* The same stars "Seu progresso" spells out below */}
+        {summary.progress?.report.rated && summary.progress.report.ownContent && (
+          <p aria-hidden="true" className="mt-2 flex items-end justify-center gap-2 short:mt-1">
+            {Array.from({ length: MAX_STARS }, (_, index) => (
+              <Star key={index} size={index === 1 ? 48 : 36} className={index < summary.progress!.report.stars ? 'star-won fill-amp-300 text-amp-300' : 'text-ink-500'} />
+            ))}
+          </p>
+        )}
+        <p className="result-score mt-2 short:mt-1">{formatPoints(score.score)}</p>
+        <p className="mt-1 text-xs tracking-[0.3em] text-ink-300">PONTOS</p>
+        <div aria-live="polite"><PersonalBestBanner summary={summary} score={score.score} /></div>
+      </div>
+      <div className="my-3 rounded-2xl border border-ink-700 bg-ink-850 p-3 short:p-3">
+        <div className="flex items-center gap-4 border-b border-ink-700 pb-3 font-mono">
+          <div className="meter" style={{ '--meter': accuracy } as React.CSSProperties}><div><p className="text-2xl font-bold text-hit">{accuracy}%</p><p className="text-[0.6875rem] text-ink-300">Precisão</p></div></div>
+          <div className="flex-1"><p className="text-4xl font-bold text-signal-300">{score.maxCombo}</p><p className="text-xs text-ink-300">Max combo</p></div>
+        </div>
+        <div className="pt-3"><JudgementCounts score={score} /></div>
+      </div>
+      {!suggestsLatencyTest && <p className="rounded-xl border-l-4 border-signal-400 bg-signal-500/10 px-4 py-2 text-left text-sm leading-6 text-ink-100"><strong className="block text-xs uppercase tracking-wider text-signal-300">Para a próxima</strong>{nextStep(score)}</p>}
       {summary.progress && <ProgressSummary progress={summary.progress} />}
       {challenge && <ChallengeVerdict challenge={challenge} score={score.score} counts={canChallenge} />}
       {suggestsLatencyTest && (
@@ -184,24 +219,29 @@ const SoloResult: React.FC<ResultPanelProps> = ({ titleId, summary, parts, chall
       <div role="status" aria-live="polite" className={ranked ? 'mt-5 rounded-xl border border-ink-700 bg-ink-850 px-4 py-3' : ''}>
         {ranked && <RankedResult submission={ranked} onRetry={() => onRetryRanked?.()} />}
       </div>
-      <div className="mt-6">
+      {/* The way to play again stays at hand while the player reads the result on a small screen */}
+      <div className="sticky -bottom-5 z-10 mt-3 bg-ink-900 py-3 sm:-bottom-6">
         <button type="button" onClick={onPlayAgain} className={primaryButton}>Tocar de novo</button>
+      </div>
+      <div>
         <button type="button" onClick={onChooseSong} className={secondaryButton + ' mb-3'}>{isExercise ? 'Escolher outro exercício' : 'Escolher outra música'}</button>
+        <div className="mb-3 flex flex-wrap gap-3">
         {isConfigured && isRankableSongId(tab.songId) && (
           <button type="button" onClick={() => openLeaderboard({ songId: tab.songId, partId, title: tab.title, trackName: tab.trackName })}
-            className={secondaryButton + ' mb-3 flex items-center justify-center gap-2 font-semibold'}>
+            className={secondaryButton + ' flex-1 basis-40'}>
             <ListOrdered size={16} aria-hidden="true" /> Ver ranking
           </button>
         )}
         {canChallenge ? (
-          <button type="button" onClick={() => setIsSharing(true)} className={secondaryButton + ' mb-3 flex items-center justify-center gap-2 border-amp-500/40 font-semibold text-amp-300'}>
+          <button type="button" onClick={() => setIsSharing(true)} className={secondaryButton + ' flex-1 basis-40 border-amp-500/40! text-amp-300!'}>
             <Swords size={16} aria-hidden="true" /> {challenge ? 'Responder ao desafio' : 'Desafiar um amigo'}
           </button>
         ) : (
-          <p className="mb-3 text-xs text-ink-300">
+          <p className="basis-full text-xs text-ink-300">
             {counts ? `Desafios valem só na velocidade 1×. Toque em 1× para ${challenge ? 'responder' : 'desafiar um amigo'}.` : summary.section ? 'O treino de um trecho não vale para desafio.' : summary.laps > 1 ? 'O modo treino não vale para desafio.' : summary.jumped ? 'Jogada com saltos não vale para desafio.' : 'Jogada com troca de velocidade não vale para desafio.'}
           </p>
         )}
+        </div>
       </div>
     </>
   );
@@ -237,7 +277,7 @@ const DuoResult: React.FC<ResultPanelProps & { names: [string, string] }> = ({ t
       <p className="mt-4 text-xs text-ink-300">Resultados em dupla não entram nos recordes pessoais deste navegador.</p>
       <div className="mt-5">
         <button type="button" onClick={onPlayAgain} className={primaryButton}>Tocar de novo</button>
-        <button type="button" onClick={onChooseSong} className={secondaryButton}>Escolher outra música</button>
+        <button type="button" onClick={onChooseSong} className={secondaryButton + ' mt-3'}>Escolher outra música</button>
       </div>
     </>
   );

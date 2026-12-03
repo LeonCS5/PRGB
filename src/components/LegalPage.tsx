@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { BrandMark } from './BrandMark';
 import { LocalDataControls } from './LocalDataControls';
 import { formatLegalDate, PRIVACY_POLICY, TERMS_OF_USE, type LegalDocument } from '../content/legal';
 import { ContactEmail, ContactText } from './ContactEmail';
@@ -29,18 +28,12 @@ export const LegalPage: React.FC<LegalPageProps> = ({ document, sectionId }) => 
 
   return (
     <div ref={scrollRef} className="h-full overflow-y-auto overflow-x-hidden">
-      <header className="sticky top-0 z-40 border-b border-ink-700/70 bg-ink-950/95 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-16 max-w-3xl items-center justify-between gap-3 px-5 sm:px-8">
-          <a href="#" aria-label="PRGB: voltar ao início" className="rounded-lg"><BrandMark size={28} /></a>
-          <a href="#" className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-200 hover:text-amp-300">
-            <ArrowLeft size={16} aria-hidden="true" /> Voltar ao início
-          </a>
-        </div>
-      </header>
-
       <main className="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
-        <p className="font-mono text-xs tracking-widest text-amp-300">PRGB · DOCUMENTO LEGAL</p>
-        <h1 ref={headingRef} tabIndex={-1} className="mt-3 font-display text-4xl font-bold tracking-tight focus:outline-none! sm:text-5xl">{document.title}</h1>
+        <a href="#" className="-mt-4 mb-4 flex min-h-11 w-fit items-center gap-2 rounded-lg text-sm font-semibold text-ink-200 hover:text-amp-300">
+          <ArrowLeft size={16} aria-hidden="true" /> Voltar ao início
+        </a>
+        <p className="stamp text-amp-300">PRGB · documento legal</p>
+        <h1 ref={headingRef} tabIndex={-1} className="title-poster misprint mt-5 text-5xl focus:outline-none! sm:text-6xl">{document.title}</h1>
         <p className="mt-3 text-sm text-ink-300">Última atualização: <time dateTime={document.updatedAt}>{formatLegalDate(document.updatedAt)}</time></p>
 
         <section aria-labelledby="legal-summary" className="mt-8 rounded-2xl border border-amp-500/25 bg-amp-500/5 p-5 sm:p-6">

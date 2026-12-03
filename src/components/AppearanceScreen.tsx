@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, Eye } from 'lucide-react';
+import { ChevronDown, Eye, Palette } from 'lucide-react';
 import { applyPreset, isPresetCustomized, resetAppearance, setAppearance, useAppearance, useGameplayAppearance } from '../appearance/useAppearance';
 import { useGamePalette } from '../appearance/useGamePalette';
 import { GuideSection } from './appearance/GuideSection';
@@ -9,6 +9,7 @@ import {
   AccessibilitySection, BackgroundSection, EffectsSection, InterfaceSection, NotesSection, ThemesSection
 } from './appearance/sections';
 import { useReducedMotion } from './appearance/useReducedMotion';
+import { ScreenHeader } from './ScreenHeader';
 
 export interface AppearanceScreenProps {
   onExit: () => void;
@@ -32,12 +33,10 @@ export const AppearanceScreen: React.FC<AppearanceScreenProps> = ({ onExit, exit
 
   return (
     <main className="relative h-full overflow-y-auto overflow-x-hidden">
-      <div className="mx-auto max-w-7xl px-4 pb-10 pt-6 sm:px-8 lg:px-12">
-        <button type="button" onClick={onExit} className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-ink-200 hover:bg-ink-800">
-          <ArrowLeft size={18} aria-hidden="true" /> {exitLabel}
-        </button>
-        <h1 id={titleId} ref={heading} tabIndex={-1} className="mt-4 font-display text-3xl font-bold">Aparência</h1>
+      <ScreenHeader title="Aparência" icon={Palette} onExit={onExit} exitLabel={exitLabel} width="max-w-7xl" titleRef={heading} titleId={titleId}>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300">Escolha como o PRGB parece. As mudanças valem na hora e ficam salvas neste navegador.</p>
+      </ScreenHeader>
+      <div className="mx-auto max-w-7xl px-4 pb-10 sm:px-8">
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)_21rem] lg:items-start xl:grid-cols-[14rem_minmax(0,1fr)_24rem]">
           <nav aria-label="Categorias de aparência" className="min-w-0 lg:sticky lg:top-4">
