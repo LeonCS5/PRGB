@@ -53,3 +53,6 @@
   color: #eceef5;
   font-family: system-ui, sans-serif;
 }
+.boot-noscript a {
+  color: #ff9a4d;
+}
