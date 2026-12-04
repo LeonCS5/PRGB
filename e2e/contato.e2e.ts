@@ -71,8 +71,8 @@ test('"Reportar problema" oferece o e-mail por clique, também quando o envio fa
   await revealIn(dialog.getByRole('alert'));
 });
 
-test('security.txt aponta para o relato privado do repositório', async ({ request }) => {
+test('security.txt aponta para a página com o contato', async ({ request }) => {
   const text = await (await request.get('/.well-known/security.txt')).text();
-  expect(text).toContain('Contact: https://github.com/LeonCS5/PRGB/security/advisories/new');
+  expect(text).toContain('Contact: https://prgb.vercel.app/#privacidade');
   expect(text).not.toMatch(ADDRESS);
 });

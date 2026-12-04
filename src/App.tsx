@@ -65,8 +65,8 @@ const ChordTrainer = lazyWithRetry(() => import('./components/ChordTrainer'), (m
 const RepertoireLibrary = lazyWithRetry(() => import('./components/RepertoireLibrary'), (module) => module.RepertoireLibrary);
 
 const supportUrl = import.meta.env.VITE_SUPPORT_URL?.trim();
-const supportHref = supportUrl || 'https://github.com/LeonCS5/PRGB';
-const supportLabel = supportUrl ? 'Apoie o projeto' : 'Apoie com uma estrela no GitHub';
+const supportHref = supportUrl || '/apoie/';
+const supportLabel = 'Apoie o projeto';
 const SITE_TITLE = 'PRGB · Toque guitarra de verdade no navegador'; // same as index.html
 // Read once per page load (erasing local data reloads the page to confirm it here)
 const localDataWasCleared = consumeLocalDataCleared();

@@ -362,6 +362,11 @@ const HowItWorks: React.FC<Pick<LandingProps, 'supportHref' | 'supportLabel'>> =
         </div>
         <a href={supportHref} target="_blank" rel="noopener noreferrer" className="btn-line max-w-full"><Heart size={17} className="shrink-0 text-amp-300" aria-hidden="true" /><span>{supportLabel}</span></a>
       </div>
+      <div className="mt-6">
+        <p className="title-poster text-2xl text-ink-100">Conheça mais projetos</p>
+        <p className="mt-1 text-sm text-ink-300">Riffhero é um site separado, com a própria Privacidade e os próprios Termos: busque tablaturas e toque com a sua guitarra.</p>
+        <a href="https://riffhero.vercel.app/" target="_blank" rel="noopener noreferrer" className="btn-line mt-3 max-w-full"><span>Conhecer o Riffhero</span><ArrowRight size={16} className="shrink-0" aria-hidden="true" /></a>
+      </div>
     </div>
   </section>
 );

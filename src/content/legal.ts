@@ -211,7 +211,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       id: 'compartilhamento',
       title: 'Com quem compartilhamos',
       paragraphs: [
-        'Não vendemos nem alugamos dados pessoais. O site não usa serviços de terceiros para estatísticas, publicidade ou fontes: até as fontes são servidas pelo próprio PRGB. Links externos, como o de doação e o do GitHub, levam a sites com regras e políticas de privacidade próprias.',
+        'Não vendemos nem alugamos dados pessoais. O site não usa serviços de terceiros para estatísticas, publicidade ou fontes: até as fontes são servidas pelo próprio PRGB. Links externos, como o do Riffhero, levam a sites com regras e políticas de privacidade próprias. Se você doar por Pix, os dados que o banco informa a quem recebe, como o seu nome, são usados só para a conta bancária e as obrigações legais.',
         'Compartilhamos dados só com quem está listado abaixo. O Supabase atua como operador: trata os dados do ranking e os relatos em nosso nome, sob um adendo de tratamento de dados. A Vercel hospeda o site e trata os registros de acesso pelos termos e pela política de privacidade dela. A Cloudflare faz a verificação anti-robô e trata os dados dessa verificação pela política de privacidade dela.',
         'O Supabase lista seus suboperadores em supabase.com/legal/customer-resources/subprocessor-list, e a Vercel, em security.vercel.com.'
       ],
@@ -456,7 +456,7 @@ export const TERMS_OF_USE: LegalDocument = {
         'perda de recordes, histórico ou outros dados guardados no navegador;',
         'mudanças, erros ou retirada de músicas e exercícios do site;',
         'danos causados por uso inadequado do equipamento de áudio ou por volume excessivo;',
-        'conteúdo e funcionamento de sites externos, como a plataforma de doação.'
+        'conteúdo e funcionamento de sites e serviços externos, como o aplicativo do seu banco.'
       ]
     },
     {
@@ -480,7 +480,7 @@ export const TERMS_OF_USE: LegalDocument = {
       id: 'doacoes',
       title: 'Doações',
       paragraphs: [
-        'Doar para o projeto é opcional, não dá vantagens no jogo nem no ranking e é feito numa plataforma externa, com regras e política de privacidade próprias. Pedidos sobre uma doação, como estornos, seguem as regras dessa plataforma.'
+        'Doar para o projeto é opcional e não dá vantagens no jogo nem no ranking. A doação é feita por Pix, no aplicativo do seu banco, direto para a pessoa indicada na página "Apoie o projeto". O PRGB não processa o pagamento. Como em qualquer Pix, quem recebe vê no extrato os dados que o banco informa, como o seu nome. Para pedir a devolução de uma doação, use o contato destes termos.'
       ]
     },
     {

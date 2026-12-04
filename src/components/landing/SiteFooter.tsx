@@ -42,6 +42,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ onNavigate, supportHref,
         <button type="button" onClick={() => onNavigate('guide')} className={LINK}><CircleHelp size={15} aria-hidden="true" /> Guia</button>
         <button type="button" onClick={() => onNavigate('feedback')} className={LINK}><MessageSquareWarning size={15} aria-hidden="true" /> Reportar problema</button>
         <a href={supportHref} target="_blank" rel="noopener noreferrer" className={LINK}>{supportLabel} ↗</a>
+        <a href="https://riffhero.vercel.app/" target="_blank" rel="noopener noreferrer" className={LINK}>Conheça mais projetos: Riffhero ↗</a>
       </div>
     </div>
   </footer>

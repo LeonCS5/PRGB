@@ -34,9 +34,9 @@ describe('contact address in the repository', () => {
     expect(leaks).toEqual([]);
   });
 
-  it('is replaced in security.txt by the private report form of the repository', () => {
+  it('is replaced in security.txt by the page that reveals it on click', () => {
     const security = readFileSync(join(ROOT, 'public/.well-known/security.txt'), 'utf8');
-    expect(security).toMatch(/^Contact: https:\/\/github\.com\/LeonCS5\/PRGB\/security\/advisories\/new\r?$/m);
+    expect(security).toMatch(/^Contact: https:\/\/prgb\.vercel\.app\/#privacidade\r?$/m);
     expect(security).not.toContain('mailto:');
     expect(security).toMatch(/^Expires: /m);
   });
