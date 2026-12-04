@@ -3,6 +3,7 @@ import { Music, Play } from 'lucide-react';
 import { SONG_CATALOG } from '../content/songs';
 import type { GamePart } from '../context/gameSession';
 import { getPersonalBest } from '../services/records';
+import { SPEED_OPTIONS } from '../context/sessionSettings';
 import { LEVEL_NAMES } from '../services/exercises';
 import { isRankableSongId } from '../services/rankable';
 import { songSongId } from '../services/songIds';
@@ -70,7 +71,7 @@ export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, on
               </p>
               {info.parts.map((part, partIndex) => {
                 const songId = songSongId(info.code, part.code);
-                const bests = [1, 0.75, 0.5].flatMap((speed) => {
+                const bests = [...SPEED_OPTIONS].reverse().flatMap((speed) => {
                   const best = getPersonalBest(songId, 0, speed);
                   return best ? [best] : [];
                 });

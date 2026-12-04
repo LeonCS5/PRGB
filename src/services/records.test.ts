@@ -8,6 +8,7 @@ import {
   type RunMode,
   type RunResult
 } from './records';
+import { SPEED_OPTIONS } from '../context/sessionSettings';
 
 const STORAGE_KEY = 'prgb:records:v1';
 
@@ -105,6 +106,14 @@ describe('recordRun and getPersonalBest', () => {
     expect(recordRun(run({ mode: 'duo-local', accuracy: 100 }), storage).isPersonalBest).toBe(true);
   });
 
+  it('saves a record at every speed the game offers', () => {
+    for (const speed of SPEED_OPTIONS) {
+      const storage = memoryStorage();
+      expect(recordRun(run({ speed }), storage).isPersonalBest, `${speed}`).toBe(true);
+      expect(getPersonalBest(123, 0, speed, storage)?.speed).toBe(speed);
+    }
+  });
+
   it('keeps at most 500 records, dropping the songs left unplayed the longest', () => {
     // Most recently played first: song 500 is the one left unplayed the longest
     const bests = Array.from({ length: 500 }, (_, i) => run({ songId: i + 1 }));
@@ -140,7 +149,7 @@ describe('validation', () => {
       { score: -1 }, { score: 1.5 }, { score: Number.NaN }, { score: Number.POSITIVE_INFINITY },
       { accuracy: 101 }, { accuracy: -1 }, { accuracy: Number.NaN },
       { maxCombo: 2.5 }, { perfect: -3 }, { good: Number.NaN }, { miss: 1e300 },
-      { speed: 2 }, { speed: 0 }, { songId: 0 }, { songId: -2 }, { songId: 1.5 }, { partId: -1 },
+      { speed: 3 }, { speed: 0 }, { songId: 0 }, { songId: -2 }, { songId: 1.5 }, { partId: -1 },
       { mode: 'online' as unknown as RunMode }, { playedAt: 'ontem' }, { playedAt: '2026-13-45T99:99:99Z' }
     ];
     for (const overrides of invalid) {

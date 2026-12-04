@@ -14,9 +14,8 @@ export interface GamePart {
   revisionId: number | null;
 }
 
-// A session that starts with the ranked switch on. 'reloaded': the server counted a newer revision of the
-// tab, so the game was remounted with it.
-export type RankedStart = 'on' | 'reloaded';
+// A session that starts with the ranked switch on
+export type RankedStart = 'on';
 
 export interface SoloSession {
   mode: 'solo';

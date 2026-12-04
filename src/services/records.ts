@@ -1,6 +1,7 @@
 // Personal bests and recent runs, kept only in this browser: no account, nothing leaves the device.
 // Storage can be blocked, full or tampered with, so every read is validated and nothing here throws.
 
+import { SPEED_OPTIONS } from '../context/sessionSettings';
 import { isExerciseSongId } from './exerciseIds';
 import { isRepertoireSongId } from './songIds';
 
@@ -18,7 +19,7 @@ export interface RunResult {
   perfect: number;
   good: number;
   miss: number;
-  speed: number; // 0.5 | 0.75 | 1
+  speed: number; // one of SPEED_OPTIONS
   mode: RunMode;
   playedAt: string; // ISO 8601
 }
@@ -43,7 +44,6 @@ const DATA_VERSION = 1;
 const HISTORY_LIMIT = 50;
 const BESTS_LIMIT = 500;
 const TEXT_MAX = 120;
-const SPEEDS = [0.5, 0.75, 1];
 const MODES: readonly RunMode[] = ['solo', 'duo-local', 'duo-online'];
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
 // Control characters, lone surrogates and bidi overrides/isolates (they garble the text around them)
@@ -61,7 +61,7 @@ const isSongId = (value: unknown): value is number => isCount(value) ? value >= 
 const isAccuracy = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
 
-const isSpeed = (value: unknown): value is number => typeof value === 'number' && SPEEDS.includes(value);
+const isSpeed = (value: unknown): value is number => typeof value === 'number' && SPEED_OPTIONS.includes(value);
 
 const isMode = (value: unknown): value is RunMode => MODES.some((mode) => mode === value);
 

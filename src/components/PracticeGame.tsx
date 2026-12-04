@@ -126,6 +126,7 @@ import {
   type ScoreState
 } from '../services/scoring';
 import { getPersonalBest, recordRun } from '../services/records';
+import { runRules } from '../services/runRules';
 import { recordRunProgress } from '../context/progressStore';
 import {
   AmpEngine,
@@ -159,7 +160,6 @@ interface PracticeGameProps {
   ampEngine?: AmpEngine | null;
   onOpenAmpRack?: () => void;
   rankedStart?: RankedStart | null;
-  onRankedTabOutdated?: () => Promise<string | null>;
   devPreset?: GameDevPreset | null;
   online?: OnlineRun | null;
   session?: SessionRunProps | null; // set while a practice session runs: solo exercises only
@@ -217,7 +217,6 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   ampEngine,
   onOpenAmpRack,
   rankedStart = null,
-  onRankedTabOutdated,
   devPreset = null,
   online = null,
   session = null,
@@ -258,7 +257,6 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     // The server only ranks content seeded in the database
     part: isDuo || !isRankableSongId(mainTab.songId) ? null : lanes[0].part,
     start: rankedStart,
-    reloadTab: onRankedTabOutdated,
     devSessionId: devPreset?.rankedSessionId
   });
   const rankedHelpId = useId();
@@ -709,16 +707,15 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       expirePendingNotes();
     }
     const endlessRun = endless !== null;
-    const speedChanged = integrityRef.current.speedChanged || endlessRun;
     const laps = lapRef.current;
-    // Several laps add up to more than one run could score, so they go no further than the result
     const section = loopSectionRef.current;
-    const jumped = integrityRef.current.jumped || laps > 1 || section || endlessRun;
+    const rules = runRules({ ...integrityRef.current, section, endless: endlessRun, laps, speed });
+    const { speedChanged, countsForRecord } = rules;
     const finalScores = playersRef.current.slice(0, lanes.length).map((run) => run.score);
-    const summary: RunSummary = { scores: finalScores, speed, jumped: integrityRef.current.jumped || section || endlessRun, section, speedChanged, laps, personalBest: null };
+    const summary: RunSummary = { scores: finalScores, speed, jumped: rules.jumped, section, speedChanged, laps, personalBest: null };
     // The test recorder ("Gravar teste"), when armed, takes what was played and judged; otherwise this does nothing
     if (runTapActive() && !devPreset) {
-      emitRunFinish(collectRunTap({ tabs: lanes.map((lane) => lane.part.tab), states: noteStatesRef.current, speed, laps, jumped, speedChanged, latencyCompensationMs: audioEngine.getLatencyCompensationMs() }));
+      emitRunFinish(collectRunTap({ tabs: lanes.map((lane) => lane.part.tab), states: noteStatesRef.current, speed, laps, jumped: rules.ranked.jumped, speedChanged, latencyCompensationMs: audioEngine.getLatencyCompensationMs() }));
     }
 
     // Online runs never touch the personal records or the ranking
@@ -735,8 +732,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       if (devPreset) {
         // Preview what recordRun would say, without saving a made-up run
         const previous = getPersonalBest(tab.songId, partId, speed);
-        personalBest = { isNew: !jumped && !speedChanged && score.score > (previous?.score ?? 0), previous };
-      } else if (jumped || speedChanged) {
+        personalBest = { isNew: countsForRecord && score.score > (previous?.score ?? 0), previous };
+      } else if (!countsForRecord) {
         personalBest = { isNew: false, previous: getPersonalBest(tab.songId, partId, speed) };
       } else {
         const outcome = recordRun({
@@ -774,8 +771,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     if (!hasNextInSession) setRunSummary({ ...summary, personalBest, progress });
     // The session keeps what this exercise earned, to show it at the end
     if (!isDuo) session?.onRunFinished({ title: lanes[0].part.tab.title, stars: progress?.report.stars ?? 0, accuracy: accuracyPercent(finalScores[0]), score: finalScores[0].score, ...(endlessRun ? { laps, playedMs: playedMsRef.current } : {}) });
-    // The server can only see a run that was too fast, so a slower one must never be sent
-    if (!isDuo) ranked.controller.submitRun(finalScores[0], { jumped, speedChanged: speedChanged || speed !== 1 });
+    if (!isDuo) ranked.controller.submitRun(finalScores[0], rules.ranked);
   };
 
   // Metronome: clicks are scheduled on the audio clock; the render loop only reports the song position
