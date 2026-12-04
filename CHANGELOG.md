@@ -4,20 +4,29 @@ O histórico detalhado, com dono e status de cada item, fica em [AGENTS.md](AGEN
 
 As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/). A **1.0.0** é a primeira versão numerada e corresponde à rodada 20 (as rodadas 1 a 19, abaixo, não têm número nem tag). Daqui para frente, MINOR (1.1.0…) traz recursos novos, PATCH (1.0.1…) traz correções e MAJOR (2.0.0) marca uma mudança que quebra dados salvos ou o uso do jogo.
 
-## [Não publicado]
+## [2.0.0] — 2026-12-04
+
+O PRGB fica só com a escola (a busca em provedor externo saiu), ganha o redesenho e a página de doação.
 
 ### Removido
 - **Busca de músicas em provedor externo**, com os proxies (`/api/tabs`, `/cdn/tabs`, `/cdn2/tabs`), a variável `VITE_ACERVO_ENABLED` e o inspetor de tablatura de desenvolvimento. Recordes dessas músicas continuam no navegador, mas elas não podem mais ser abertas; links de desafio delas são ignorados. A Política e os Termos mudaram (`LEGAL_VERSION` 2026-12-04): quem tem conta no ranking aceita de novo.
 
 ### Adicionado
+- "Conheça mais projetos": link para o Riffhero na página inicial e no rodapé.
+- Página "Apoie o projeto" (`/apoie/`) para doação por Pix; os Termos e a Política descrevem a doação.
 - As duas duplas (no mesmo computador e online) escolhem entre o exercício original, as peças do repertório e os exercícios.
-
-Redesenho "lambe-lambe" (branch `claude/design-prgb`, aguardando aprovação).
+- Meu progresso ganhou as abas Recordes e Seus dados; o placar alterna entre o exercício original e a Ode; as peças da setlist tocam direto da página inicial.
 
 ### Alterado
 - Menu completo em todas as telas de navegação (topo no computador, barra de abas com folhas no celular), com Dupla, Ranking, conta e progresso sempre à mão.
 - Nova direção de arte (cartazes, ingressos, setlist, palheta, fonte Anton); a pista, as notas, o espaçamento e a pontuação não mudaram.
-- Meu progresso ganhou as abas Recordes e Seus dados; o placar alterna entre o exercício original e a Ode; as peças da setlist tocam direto da página inicial.
+
+### Corrigido
+- O contato de segurança (`security.txt`) agora aponta para a Política, porque o repositório passou a ser privado.
+- Estrelas só valem com a música na velocidade 1× (o espaçamento das notas não conta). As já ganhas continuam.
+- Controles deslizantes do áudio mais altos, nome do timbre sem corte e linhas mais curtas nas páginas de guia.
+- Recordes e histórico agora são salvos em todas as velocidades (antes só em 0,5×, 0,75× e 1×).
+- Removidas do banco as partes registradas do acervo externo (migration `20261204120000_remove_external_parts`, aplicada na publicação).
 
 ## [1.1.2] — 2026-11-30
 
