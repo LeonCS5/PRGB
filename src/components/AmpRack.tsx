@@ -198,7 +198,7 @@ export const AmpRack: React.FC<AmpRackProps> = ({
                 max={100}
                 value={settings?.gain ?? 50}
                 onChange={(e) => ampEngine?.setGain(Number(e.target.value))}
-                className="w-full accent-amp-400 h-1.5 bg-ink-700 rounded-lg cursor-pointer"
+                className="h-11 w-full cursor-pointer accent-amp-400"
               />
               <span className="text-xs font-mono font-bold text-amp-400 mt-2">
                 {settings?.gain ?? 50}%
@@ -216,7 +216,7 @@ export const AmpRack: React.FC<AmpRackProps> = ({
                 step={0.5}
                 value={settings?.bass ?? 0}
                 onChange={(e) => ampEngine?.setBass(Number(e.target.value))}
-                className="w-full accent-amp-400 h-1.5 bg-ink-700 rounded-lg cursor-pointer"
+                className="h-11 w-full cursor-pointer accent-amp-400"
               />
               <span className="text-xs font-mono font-bold text-ink-200 mt-2">
                 {settings?.bass ? `${settings.bass > 0 ? '+' : ''}${settings.bass} dB` : '0 dB'}
@@ -234,7 +234,7 @@ export const AmpRack: React.FC<AmpRackProps> = ({
                 step={0.5}
                 value={settings?.mid ?? 0}
                 onChange={(e) => ampEngine?.setMid(Number(e.target.value))}
-                className="w-full accent-amp-400 h-1.5 bg-ink-700 rounded-lg cursor-pointer"
+                className="h-11 w-full cursor-pointer accent-amp-400"
               />
               <span className="text-xs font-mono font-bold text-ink-200 mt-2">
                 {settings?.mid ? `${settings.mid > 0 ? '+' : ''}${settings.mid} dB` : '0 dB'}
@@ -252,7 +252,7 @@ export const AmpRack: React.FC<AmpRackProps> = ({
                 step={0.5}
                 value={settings?.treble ?? 0}
                 onChange={(e) => ampEngine?.setTreble(Number(e.target.value))}
-                className="w-full accent-amp-400 h-1.5 bg-ink-700 rounded-lg cursor-pointer"
+                className="h-11 w-full cursor-pointer accent-amp-400"
               />
               <span className="text-xs font-mono font-bold text-ink-200 mt-2">
                 {settings?.treble ? `${settings.treble > 0 ? '+' : ''}${settings.treble} dB` : '0 dB'}
@@ -270,7 +270,7 @@ export const AmpRack: React.FC<AmpRackProps> = ({
                 step={0.5}
                 value={settings?.presence ?? 0}
                 onChange={(e) => ampEngine?.setPresence(Number(e.target.value))}
-                className="w-full accent-amp-400 h-1.5 bg-ink-700 rounded-lg cursor-pointer"
+                className="h-11 w-full cursor-pointer accent-amp-400"
               />
               <span className="text-xs font-mono font-bold text-ink-200 mt-2">
                 {settings?.presence ? `${settings.presence > 0 ? '+' : ''}${settings.presence} dB` : '0 dB'}
@@ -288,7 +288,7 @@ export const AmpRack: React.FC<AmpRackProps> = ({
                 step={0.01}
                 value={settings?.masterVolume ?? 0.75}
                 onChange={(e) => ampEngine?.setMasterVolume(Number(e.target.value))}
-                className="w-full accent-amp-400 h-1.5 bg-ink-700 rounded-lg cursor-pointer"
+                className="h-11 w-full cursor-pointer accent-amp-400"
               />
               <span className="text-xs font-mono font-bold text-hit mt-2">
                 {Math.round((settings?.masterVolume ?? 0.75) * 100)}%
@@ -337,7 +337,7 @@ export const AmpRack: React.FC<AmpRackProps> = ({
               max={-20}
               value={settings?.gateThreshold ?? -45}
               onChange={(e) => ampEngine?.setGateThreshold(Number(e.target.value))}
-              className="w-full accent-amp-400 h-1.5 bg-ink-700 rounded-lg cursor-pointer"
+              className="h-11 w-full cursor-pointer accent-amp-400"
             />
             <p className="text-[0.625rem] text-ink-400 mt-1">
               Corta ruídos e chiados de captadores quando você não está tocando.
@@ -363,7 +363,7 @@ export const AmpRack: React.FC<AmpRackProps> = ({
               step={0.02}
               value={settings?.reverbMix ?? 0.15}
               onChange={(e) => ampEngine?.setReverbMix(Number(e.target.value))}
-              className="w-full accent-amp-400 h-1.5 bg-ink-700 rounded-lg cursor-pointer"
+              className="h-11 w-full cursor-pointer accent-amp-400"
             />
             <p className="text-[0.625rem] text-ink-400 mt-1">
               Simula o som de uma sala.
