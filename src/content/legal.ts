@@ -36,7 +36,7 @@ export interface ConsentCopy {
   clearLocalLabel: string;
 }
 
-export const LEGAL_VERSION: string = '2026-11-16';
+export const LEGAL_VERSION: string = '2026-12-04';
 
 export const LEGAL_CONTACT: LegalContact = {
   controller: 'Leonam Candido'
@@ -65,7 +65,7 @@ export const PRIVACY_POLICY: LegalDocument = {
   summary: [
     'Para tocar, você não precisa de conta: preferências, recordes e histórico ficam só no seu navegador.',
     'O som da guitarra ou do microfone é processado no seu aparelho e nunca é gravado nem enviado.',
-    'As tablaturas do acervo externo são de terceiros: o PRGB não as licencia nem as hospeda, e esse recurso é experimental. O ranking não usa o acervo externo.',
+    'As músicas e os exercícios do PRGB são de domínio público ou originais. O site não busca tablaturas em serviços de terceiros.',
     'Ranking e sala online são opcionais, só para maiores de 18 anos, e dependem do seu consentimento.',
     'No ranking, a conta é anônima: guardamos o apelido que você escolher (público), um ID aleatório e suas pontuações, sem e-mail, senha, nome real ou telefone.',
     'Ao criar a conta do ranking, uma verificação anti-robô da Cloudflare recebe dados técnicos do seu navegador. Quem só joga, sem ranking, nunca carrega nada da Cloudflare.',
@@ -94,7 +94,6 @@ export const PRIVACY_POLICY: LegalDocument = {
         'Áudio da guitarra ou do microfone: usado só dentro do seu navegador, para detectar as notas, mostrar o afinador e simular o amplificador. Nunca é gravado nem enviado a nenhum servidor.',
         'Dados guardados no seu navegador: preferências, recordes, histórico e apelido local. Ficam no seu aparelho e não são enviados ao PRGB (veja “O que fica só no seu navegador”).',
         'Registros técnicos de acesso: como qualquer site, a hospedagem (Vercel) registra dados técnicos de cada visita, como endereço IP, data e hora, endereço da página e informações do navegador (user agent). Quando você abre o ranking ou usa a sala online, o Supabase registra dados técnicos parecidos das conexões. Se você tiver conta no ranking, o sistema de login do Supabase também guarda, junto da conta, dados das sessões de acesso (como endereço IP e navegador); eles são apagados quando a conta é excluída.',
-        'Busca de músicas: o termo pesquisado e a música que você abre são repassados ao provedor externo de tablaturas.',
         'Ranking (opcional, para maiores de 18 anos): apelido, ID aleatório da conta, pontuações e datas, detalhados em “Ranking: o que guardamos”.',
         'Verificação anti-robô (só ao criar a conta do ranking): dados técnicos do navegador e da conexão, recebidos e tratados pela Cloudflare, e não pelo PRGB, detalhados em “Verificação anti-robô”.',
         'Sala online em dupla (opcional, para maiores de 18 anos): apelido e placar ao vivo, repassados ao seu parceiro sem serem gravados, e o registro temporário da sua vaga na sala (código da sala, ID pseudônimo e horário de entrada).',
@@ -123,13 +122,12 @@ export const PRIVACY_POLICY: LegalDocument = {
       ]
     },
     {
-      id: 'acervo-externo',
-      title: 'Acervo externo de tablaturas',
+      id: 'acervo-encerrado',
+      title: 'Busca de músicas de terceiros (encerrada)',
       paragraphs: [
-        'As tablaturas das músicas que você busca vêm de um acervo externo, de terceiros. O PRGB não as licencia nem as hospeda: elas passam pelo seu navegador, a partir do provedor externo, só quando você busca ou abre uma música, e não ficam guardadas em servidor nosso.',
-        'É um recurso experimental. Ele pode mudar, ficar indisponível ou ser retirado a qualquer momento, sem aviso. O ranking não usa o acervo externo: só vale para ele o conteúdo do próprio PRGB.',
-        'Do acervo, o PRGB guarda no banco do ranking apenas o título, o artista, o nome da faixa e as contagens de notas das músicas que já foram registradas para o ranking, conforme descrito em “Ranking: o que guardamos”. O que o provedor externo recebe na busca está em “Com quem compartilhamos”.',
-        `Se você é titular de direitos e quer a retirada de um conteúdo, peça pelo e-mail ${CONTACT_MARK}. A resposta segue o mesmo prazo de 15 dias dos demais pedidos.`
+        'O PRGB já teve uma busca de tablaturas em um provedor externo. Ela foi retirada: o site não envia mais pesquisas nem pedidos de música a esse provedor.',
+        'Continuam no banco do ranking apenas o título, o artista, o nome da faixa e as contagens de notas das músicas dessa busca que já tinham sido registradas para o ranking, conforme descrito em “Ranking: o que guardamos”. Recordes dessas músicas guardados no seu navegador ficam só nele, e você pode apagá-los quando quiser.',
+        `Se você é titular de direitos e quer a retirada de um desses registros, peça pelo e-mail ${CONTACT_MARK}. A resposta segue o mesmo prazo de 15 dias dos demais pedidos.`
       ]
     },
     {
@@ -187,7 +185,6 @@ export const PRIVACY_POLICY: LegalDocument = {
       ],
       items: [
         'entregar o site e mantê-lo seguro e funcionando;',
-        'buscar as tablaturas no provedor externo;',
         'mostrar o ranking, guardar suas pontuações e calcular sua posição;',
         'conferir automaticamente se as pontuações são possíveis e evitar trapaças e abusos;',
         'impedir que robôs criem contas no ranking automaticamente;',
@@ -219,12 +216,10 @@ export const PRIVACY_POLICY: LegalDocument = {
         'O Supabase lista seus suboperadores em supabase.com/legal/customer-resources/subprocessor-list, e a Vercel, em security.vercel.com.'
       ],
       items: [
-        'Vercel (Vercel Inc., Estados Unidos): hospeda o site, entrega os arquivos por uma rede global de servidores e repassa ao provedor de tablaturas os pedidos de busca e de música. Trata os registros técnicos de acesso.',
-        'Supabase (Supabase Pte. Ltd., Singapura): guarda os dados do ranking e os relatos de problemas em servidores na região de São Paulo e transmite as mensagens da sala online. O ranking vale só para faixas do próprio PRGB, já guardadas no banco: o jogo não pede ao Supabase que consulte o provedor de tablaturas. Faixas do acervo externo registradas antes dessa mudança continuam guardadas, conforme a retenção descrita nesta Política.',
+        'Vercel (Vercel Inc., Estados Unidos): hospeda o site, entrega os arquivos por uma rede global de servidores. Trata os registros técnicos de acesso.',
+        'Supabase (Supabase Pte. Ltd., Singapura): guarda os dados do ranking e os relatos de problemas em servidores na região de São Paulo e transmite as mensagens da sala online. O ranking vale só para faixas do próprio PRGB, já guardadas no banco. Faixas de terceiros registradas quando existia a busca continuam guardadas, conforme a retenção descrita nesta Política.',
         'Cloudflare (Cloudflare, Inc., Estados Unidos): faz a verificação anti-robô quando você cria a conta do ranking, carregada de challenges.cloudflare.com só nesse momento. Recebe dados técnicos do navegador e da conexão, como endereço IP, informações do navegador e sinais de interação com a página, e os trata conforme a política de privacidade dela. O PRGB recebe só o resultado da verificação e não o guarda.',
-        'Provedor externo de tablaturas: serviço de terceiro que fornece o acervo de músicas. Recebe, repassados pela Vercel, o termo que você busca e os códigos da música e da faixa que você abre. Esses pedidos podem levar dados técnicos, como endereço IP e tipo de navegador, que ele trata conforme a política de privacidade dele. Ele nunca recebe dados da sua conta do ranking. Você pode pedir o nome desse provedor pelo e-mail desta Política.',
-        'Outros jogadores: veem seu apelido e suas pontuações no ranking e, na sala online, seu placar ao vivo.',
-        'Autoridades: só quando a lei ou uma ordem judicial exigir.'
+
       ]
     },
     {
@@ -260,7 +255,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         'ranking semanal: 8 semanas;',
         'registros técnicos das partidas ranqueadas: 7 dias;',
         'sala online: mensagens e placar ao vivo não são gravados; o registro da vaga na sala é apagado em até 6 horas, e os horários de criação de salas, em cerca de 1 hora;',
-        'contadores de uso por conta (quantas vezes por hora você criou perfil, trocou apelido, entrou em sala ou exportou seus dados) e a cota de buscas de faixas, usados só para limitar abusos: apagados em até 2 dias, e junto com a conta se você a excluir;',
+        'contadores de uso por conta (quantas vezes por hora você criou perfil, trocou apelido, entrou em sala ou exportou seus dados) e a cota de consultas de faixas, usados só para limitar abusos: apagados em até 2 dias, e junto com a conta se você a excluir;',
         'registro de quem cadastrou uma faixa no banco do ranking: 7 dias;',
         'contas anônimas criadas que não chegam a ter perfil: apagadas em até 3 dias;',
         'registros técnicos de acesso da Vercel e do Supabase: pelos prazos definidos por esses fornecedores;',
@@ -341,7 +336,7 @@ export const TERMS_OF_USE: LegalDocument = {
   updatedAt: LEGAL_VERSION,
   summary: [
     'O PRGB é gratuito e oferecido no estado em que se encontra, sem garantia de que estará sempre disponível.',
-    'As tablaturas vêm de um acervo externo, de terceiros, que não tem relação com o PRGB; o PRGB não as licencia nem as hospeda e esse recurso é experimental. As músicas pertencem aos seus titulares.',
+    'As músicas e os exercícios do PRGB são de domínio público ou originais, com arranjos do próprio projeto.',
     'Ranking e sala online são só para maiores de 18 anos.',
     'Não vale apelido ofensivo ou que imite outra pessoa ou a equipe, nem trapaça ou envio automatizado.',
     'Podemos remover apelidos e pontuações e encerrar contas que violem estas regras.',
@@ -376,20 +371,19 @@ export const TERMS_OF_USE: LegalDocument = {
       ]
     },
     {
-      id: 'conteudo-de-terceiros',
-      title: 'Tablaturas e conteúdo de terceiros',
+      id: 'musicas-do-site',
+      title: 'Músicas e exercícios',
       paragraphs: [
-        'As tablaturas e os dados das músicas vêm de um provedor externo e são buscados quando você os pede. O PRGB não é afiliado, patrocinado nem endossado por esse provedor, por artistas ou por gravadoras.',
-        'Músicas, tablaturas, nomes de artistas e marcas pertencem aos seus titulares. Não garantimos que esse conteúdo esteja correto, completo ou disponível, e ele pode deixar de aparecer se o provedor mudar ou bloquear o acesso.',
-        'Esse acervo externo é um recurso experimental: o PRGB não licencia nem hospeda essas tablaturas, que passam pelo navegador de quem busca. Ele pode mudar, ficar indisponível ou ser retirado a qualquer momento, sem aviso. O ranking não usa o acervo externo, só o conteúdo do próprio PRGB.',
-        'O PRGB exibe esse conteúdo para você praticar. Copiar, baixar em massa ou redistribuir tablaturas pode violar os direitos dos titulares.'
+        'As peças do repertório são obras de domínio público ou originais do PRGB, com arranjos do próprio projeto. Os exercícios são gerados pelo PRGB.',
+        'O PRGB não busca nem exibe tablaturas de provedores externos. Marcas de terceiros citadas no site pertencem aos seus titulares, e o PRGB não é afiliado, patrocinado nem endossado por eles.',
+        'Não garantimos que o conteúdo esteja correto, completo ou disponível, e ele pode mudar sem aviso.'
       ]
     },
     {
       id: 'direitos-autorais',
       title: 'Direitos autorais e pedidos de remoção',
       paragraphs: [
-        'O PRGB não guarda tablaturas em servidor próprio: elas vêm do provedor externo quando você as abre. Guardamos dados básicos da faixa, como título, artista, quantidade de notas e duração, para conferir pontuações.',
+        'No banco do ranking guardamos dados básicos das faixas, como título, artista, quantidade de notas e duração, para conferir pontuações.',
         `Se você é titular de direitos, ou representa quem é, e acha que algo no PRGB viola esses direitos, escreva para ${CONTACT_MARK} dizendo quem você é, qual é a obra, onde ela aparece no PRGB e por que o uso é indevido. Analisamos cada pedido e, se ele proceder, tiramos o conteúdo do alcance do PRGB o quanto antes. Respondemos em até 15 dias, o mesmo prazo dos demais pedidos.`,
         'Quem discordar de uma remoção pode pedir revisão pelo mesmo e-mail.'
       ]
@@ -414,7 +408,7 @@ export const TERMS_OF_USE: LegalDocument = {
         'usar apelido que se passe por outra pessoa, artista ou marca, ou pela equipe do PRGB (como “admin”, “moderador” ou “suporte”);',
         'usar apelido com dados pessoais de outras pessoas;',
         'trapacear: enviar pontuações que não vieram de uma partida de verdade, alterar o funcionamento do app ou explorar falhas para ganhar pontos;',
-        'automatizar envios ou acessos (robôs, scripts ou requisições em massa) ao ranking, à sala online ou à busca de músicas;',
+        'automatizar envios ou acessos (robôs, scripts ou requisições em massa) ao ranking ou à sala online;',
         'tentar acessar contas ou dados de outras pessoas, sobrecarregar o serviço ou contornar suas proteções;',
         'usar o PRGB para assediar outras pessoas ou para qualquer fim ilegal.'
       ]
@@ -460,7 +454,7 @@ export const TERMS_OF_USE: LegalDocument = {
         'indisponibilidade, lentidão ou erros do site;',
         'erros na detecção de notas ou na pontuação;',
         'perda de recordes, histórico ou outros dados guardados no navegador;',
-        'mudanças, erros ou retirada de conteúdo de terceiros, como as tablaturas do provedor externo;',
+        'mudanças, erros ou retirada de músicas e exercícios do site;',
         'danos causados por uso inadequado do equipamento de áudio ou por volume excessivo;',
         'conteúdo e funcionamento de sites externos, como a plataforma de doação.'
       ]

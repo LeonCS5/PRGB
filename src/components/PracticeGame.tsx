@@ -153,7 +153,7 @@ interface PracticeGameProps {
   parts: GamePart[]; // one part (solo) or two (duo: player 1 first)
   playerNames?: [string, string] | null;
   challenge?: Challenge | null;
-  onOpenSearch: () => void;
+  onChangeSong: () => void;
   onExit: () => void;
   onOpenAudioSettings: () => void;
   ampEngine?: AmpEngine | null;
@@ -211,7 +211,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   parts,
   playerNames = null,
   challenge = null,
-  onOpenSearch,
+  onChangeSong,
   onExit,
   onOpenAudioSettings,
   ampEngine,
@@ -1566,7 +1566,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
             </>
           )}
           {!isOnline && !session && (
-            <button onClick={onOpenSearch} aria-label={changeLabel} className={toolClass}><Search size={17} /><span className="hidden lg:inline">{changeLabel}</span></button>
+            <button onClick={onChangeSong} aria-label={changeLabel} className={toolClass}><Search size={17} /><span className="hidden lg:inline">{changeLabel}</span></button>
           )}
         </div>
         {isDuo ? <DuoHud scores={scores} names={names} /> : <SoloHud score={scores[0]} goal={challenge?.score} />}
@@ -1715,7 +1715,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         {session && <SessionStrip queue={session.queue} onEnd={session.onEnd} />}
         <ResultPanel titleId="practice-result" summary={runSummary} parts={lanes.map((lane) => lane.part)} names={isDuo ? names : null}
           challenge={challenge} initialShareOpen={devPreset?.shareOpen} ranked={ranked.submission} onRetryRanked={ranked.controller.retrySubmission}
-          onPlayAgain={restartRun} onChooseSong={() => { resetRun(false); if (session) session.onEnd(); else onOpenSearch(); }} />
+          onPlayAgain={restartRun} onChooseSong={() => { resetRun(false); if (session) session.onEnd(); else onChangeSong(); }} />
       </ModalFrame>}
     </div>
   );

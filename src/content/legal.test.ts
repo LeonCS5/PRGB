@@ -61,7 +61,7 @@ describe('legal documents', () => {
     const retention = sectionText(PRIVACY_POLICY, 'retencao');
     for (const period of ['12 meses', '8 semanas', '7 dias', '180 dias']) expect(retention).toContain(period);
     const sharing = sectionText(PRIVACY_POLICY, 'compartilhamento');
-    for (const party of ['Vercel', 'Supabase', 'Cloudflare', 'Provedor externo de tablaturas']) expect(sharing).toContain(party);
+    for (const party of ['Vercel', 'Supabase', 'Cloudflare']) expect(sharing).toContain(party);
     const transfer = sectionText(PRIVACY_POLICY, 'transferencia-internacional');
     expect(transfer).toContain('Estados Unidos');
     expect(transfer).toContain('Cloudflare');
@@ -84,21 +84,19 @@ describe('legal documents', () => {
     expect(CONSENT_COPY.rankingSummary.join('\n')).toContain('Cloudflare');
   });
 
-  // The external catalog is third-party and experimental; the legal texts must say so (round of the provider's written answer).
-  it('say the external catalog is third-party, unlicensed, experimental and outside the ranking, with a takedown channel', () => {
-    expect(LEGAL_VERSION).toBe('2026-11-16');
-    const policy = sectionText(PRIVACY_POLICY, 'acervo-externo');
-    for (const fact of ['de terceiros', 'não as licencia nem as hospeda', 'experimental', 'a qualquer momento, sem aviso',
-      'O ranking não usa o acervo externo', 'titular de direitos', CONTACT_MARK, '15 dias']) {
+  // The search of third-party tabs was removed: the texts must not promise or describe it as running, and the
+  // records kept from that time keep a takedown channel
+  it('say the third-party search is gone, what stays in the ranking database and how to ask for removal', () => {
+    expect(LEGAL_VERSION).toBe('2026-12-04');
+    const policy = sectionText(PRIVACY_POLICY, 'acervo-encerrado');
+    for (const fact of ['Ela foi retirada', 'Continuam no banco do ranking', 'titular de direitos', CONTACT_MARK, '15 dias']) {
       expect(policy).toContain(fact);
     }
-    const terms = sectionText(TERMS_OF_USE, 'conteudo-de-terceiros');
-    for (const fact of ['experimental', 'não licencia nem hospeda', 'O ranking não usa o acervo externo']) expect(terms).toContain(fact);
+    expect(sectionText(PRIVACY_POLICY, 'compartilhamento')).not.toContain('Provedor externo de tablaturas:');
+    expect(sectionText(TERMS_OF_USE, 'musicas-do-site')).toContain('domínio público');
     const takedown = sectionText(TERMS_OF_USE, 'direitos-autorais');
     expect(takedown).toContain(CONTACT_MARK);
     expect(takedown).toContain('15 dias');
-    expect(PRIVACY_POLICY.summary.join('\n')).toContain('experimental');
-    expect(TERMS_OF_USE.summary.join('\n')).toContain('experimental');
   });
 
   // Nothing leaves the device, so this text did not need a new LEGAL_VERSION
@@ -115,11 +113,6 @@ describe('legal documents', () => {
     expect(local).toContain('preferências de aparência (tema, estilo das notas e efeitos)');
     expect(local).toContain('entram na exportação');
     expect(CONSENT_COPY.localDataDescription).toContain('aparência');
-  });
-
-  it('never name the external provider', () => {
-    // The name stays out of the UI: it is given only on request by e-mail.
-    expect(sectionText(PRIVACY_POLICY, 'compartilhamento')).toContain('Você pode pedir o nome desse provedor');
   });
 
   it('name the controller and the channel for data subjects and the ANPD', () => {

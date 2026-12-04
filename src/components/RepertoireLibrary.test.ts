@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SONG_CATALOG } from '../content/songs';
 import { ORIGINAL_COMPOSER } from '../services/songs';
-import { isAcervoEnabled } from '../services/acervoFlag';
 import { getPersonalBest, type RunResult } from '../services/records';
 import { LEVEL_NAMES } from '../services/exercises';
 import { isRankableSongId } from '../services/rankable';
@@ -11,16 +10,15 @@ import { songSongId } from '../services/songIds';
 import { RepertoireLibrary } from './RepertoireLibrary';
 import { SheetContent, TabBar } from './SiteNav';
 
-vi.mock('../services/acervoFlag', () => ({ isAcervoEnabled: vi.fn(() => false) }));
 vi.mock('../services/records', () => ({ getPersonalBest: vi.fn(() => null) }));
 
-const render = () => renderToStaticMarkup(createElement(RepertoireLibrary, { onPlay: vi.fn(), onSearch: vi.fn(), onExit: vi.fn() }));
+const render = () => renderToStaticMarkup(createElement(RepertoireLibrary, { onPlay: vi.fn(), onExit: vi.fn() }));
 
 afterEach(() => vi.clearAllMocks());
 
 describe('RepertoireLibrary', () => {
   it('marks the pieces nobody has played yet as under review', () => {
-    const html = renderToStaticMarkup(createElement(RepertoireLibrary, { onPlay: () => undefined, onSearch: () => undefined, onExit: () => undefined }));
+    const html = renderToStaticMarkup(createElement(RepertoireLibrary, { onPlay: () => undefined, onExit: () => undefined }));
     const pending = SONG_CATALOG.filter(({ info }) => info.reviewed !== true).length;
     expect(html.split('Em revisão').length - 1).toBe(pending);
     expect(pending).toBeLessThan(SONG_CATALOG.length);
@@ -45,16 +43,9 @@ describe('RepertoireLibrary', () => {
     loads.forEach((load) => { expect(load).not.toHaveBeenCalled(); load.mockRestore(); });
   });
 
-  it('keeps repertoire available when the external catalog is disabled', () => {
-    vi.mocked(isAcervoEnabled).mockReturnValue(false);
+  it('offers no search of an external catalog', () => {
     expect(render()).not.toContain('Buscar músicas');
     expect(render()).toContain('Tocar Melodia');
-  });
-
-  it('offers the external catalog only when enabled', () => {
-    vi.mocked(isAcervoEnabled).mockReturnValue(true);
-    expect(render()).toContain('Buscar músicas (experimental)');
-    vi.mocked(isAcervoEnabled).mockReturnValue(false);
   });
 
   it('shows personal points at their saved speed using repertoire ids', () => {
@@ -69,9 +60,9 @@ describe('RepertoireLibrary', () => {
 });
 
 describe('repertoire navigation', () => {
-  it('keeps the music entry with the external catalog disabled', () => {
+  it('keeps the music entry, with no search in it', () => {
     const props = {
-      isAudioRunning: false, rankingOn: false, acervoOn: false, hasAccount: false, continueTitle: null,
+      isAudioRunning: false, rankingOn: false, hasAccount: false, continueTitle: null,
       supportHref: 'https://example.test', supportLabel: 'Apoie', current: null, onNavigate: vi.fn()
     };
     const html = renderToStaticMarkup(createElement(SheetContent, { sheet: 'musicas', props, close: vi.fn() }));

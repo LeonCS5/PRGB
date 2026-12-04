@@ -2,7 +2,6 @@
 // The link is forgeable by design: anyone can write any score into it. That is fine for a challenge
 // between friends; only the online ranking needs scores checked by the server.
 
-import { isAcervoEnabled } from './acervoFlag';
 import { isExerciseSongId } from './exerciseIds';
 import { isRepertoireSongId } from './songIds';
 import { containsBlockedTerm, validateNickname } from './nickname';
@@ -27,8 +26,6 @@ type ChallengeTuple = [1, number, number, string, string, string, number, number
 
 const MAX_CODE_LENGTH = 2000;
 const MAX_SCORE = 10_000_000;
-// Ids of downloaded songs are small numbers; a link with 9e15 would make the app ask the provider for it
-export const MAX_ACERVO_SONG_ID = 99_999_999;
 const TEXT_MAX = 120;
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 // Control characters, lone surrogates, bidi marks, overrides and isolates (they garble the text around
@@ -42,7 +39,7 @@ const LINK = /https?:|www\.|@|\b[a-z0-9-]+\.(?:com|net|org|br|io|app|xyz|me|link
 const isInteger = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 
-const isSongId = (value: unknown): value is number => value === -1 || isExerciseSongId(value) || isRepertoireSongId(value) || isInteger(value, 1, MAX_ACERVO_SONG_ID);
+const isSongId = (value: unknown): value is number => value === -1 || isExerciseSongId(value) || isRepertoireSongId(value);
 
 const isPartId = (value: unknown): value is number => isInteger(value, 0, Number.MAX_SAFE_INTEGER);
 
@@ -145,10 +142,7 @@ export function buildChallengeUrl(baseUrl: string, challenge: Challenge): string
 
 export function readChallengeFromSearch(search: string): Challenge | null {
   const codes = new URLSearchParams(search).getAll(CHALLENGE_PARAM);
-  const challenge = codes.length === 1 ? decodeChallenge(codes[0]) : null;
-  // A downloaded song (positive id) can't be played when the external catalog is off: the card would offer a
-  // challenge whose "Aceitar" does nothing
-  return challenge && challenge.songId > 0 && !isAcervoEnabled() ? null : challenge;
+  return codes.length === 1 ? decodeChallenge(codes[0]) : null;
 }
 
 const scoreFormat = new Intl.NumberFormat('pt-BR');

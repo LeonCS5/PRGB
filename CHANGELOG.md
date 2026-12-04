@@ -6,6 +6,12 @@ As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Removido
+- **Busca de músicas em provedor externo**, com os proxies (`/api/tabs`, `/cdn/tabs`, `/cdn2/tabs`), a variável `VITE_ACERVO_ENABLED` e o inspetor de tablatura de desenvolvimento. Recordes dessas músicas continuam no navegador, mas elas não podem mais ser abertas; links de desafio delas são ignorados. A Política e os Termos mudaram (`LEGAL_VERSION` 2026-12-04): quem tem conta no ranking aceita de novo.
+
+### Adicionado
+- As duas duplas (no mesmo computador e online) escolhem entre o exercício original, as peças do repertório e os exercícios.
+
 Redesenho "lambe-lambe" (branch `claude/design-prgb`, aguardando aprovação).
 
 ### Alterado

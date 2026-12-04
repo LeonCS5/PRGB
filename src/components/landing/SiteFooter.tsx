@@ -24,7 +24,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ onNavigate, supportHref,
         </div>
         <span className="stamp text-amp-300">Grátis · feito para tocar</span>
       </div>
-      <p className="max-w-3xl text-xs leading-6 text-ink-300">Tablaturas e metadados vêm de um provedor externo. O PRGB não é afiliado a esse provedor, a artistas ou a gravadoras; todas as marcas pertencem aos seus donos.</p>
+      <p className="max-w-3xl text-xs leading-6 text-ink-300">Músicas de domínio público e originais do PRGB. Todas as marcas citadas pertencem aos seus donos.</p>
       <nav aria-label="Guias" className="flex flex-wrap gap-x-4 text-xs text-ink-300">
         <a href="/trilha/" className={LINK}>Guia da trilha</a>
         <a href="/exercicios/" className={LINK}>Exercícios de guitarra</a>

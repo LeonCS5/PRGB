@@ -187,7 +187,6 @@ const SoloResult: React.FC<ResultPanelProps> = ({ titleId, summary, parts, chall
         <p className="short:hidden"><span className="stamp stamp-in text-amp-300">MAIS UM RIFF NO CAMINHO</span></p>
         <h2 id={titleId} className="mt-2 short:mt-0">Prática concluída</h2>
         <p className="mt-1 text-sm text-ink-300">{tab.title} · {tab.trackName}{summary.speed !== 1 ? ` · ${formatSpeed(summary.speed)}` : ''}</p>
-        {tab.songId > 0 && <p className="mt-2 text-sm text-near">Música do acervo experimental: não vale para o ranking.</p>}
         {/* The same stars "Seu progresso" spells out below */}
         {summary.progress?.report.rated && summary.progress.report.ownContent && (
           <p aria-hidden="true" className="mt-2 flex items-end justify-center gap-2 short:mt-1">
@@ -258,7 +257,6 @@ const DuoResult: React.FC<ResultPanelProps & { names: [string, string] }> = ({ t
       <p className="font-mono text-xs tracking-widest text-amp-300">DUPLA NO MESMO COMPUTADOR</p>
       <h2 id={titleId} className="mt-3 font-display text-3xl font-bold">{isExerciseSongId(parts[0].tab.songId) ? 'Fim do exercício' : 'Fim da música'}</h2>
       <p className="mt-2 text-sm text-ink-300">{parts[0].tab.title}</p>
-      {parts[0].tab.songId > 0 && <p className="mt-2 text-sm text-near">Música do acervo experimental: não vale para o ranking.</p>}
       <p className="mt-6 font-mono text-5xl font-bold text-amp-300">{formatPoints(team)}</p><p className="mt-2 text-xs text-ink-300">PLACAR DA EQUIPE</p>
       <p className="mt-4 flex items-center justify-center gap-2 font-display text-lg font-bold text-ink-100">
         <Trophy size={18} className="text-amp-300" aria-hidden="true" /> {leader ? `${leader} fez mais pontos!` : 'Empate!'}

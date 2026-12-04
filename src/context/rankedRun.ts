@@ -62,7 +62,7 @@ const withTimeout = <T,>(promise: Promise<T>, ms: number): Promise<T> => new Pro
 });
 
 export const RELOADED_NOTICE: RankedNotice = {
-  text: 'A tablatura desta música mudou no acervo. Carregamos a versão nova.',
+  text: 'A tablatura desta música mudou. Carregamos a versão nova.',
   tone: 'info'
 };
 

@@ -24,8 +24,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
-  if (request.method !== 'GET' || url.origin !== self.location.origin
-    || /^\/(api|cdn2?)\/tabs\//.test(url.pathname)) {
+  if (request.method !== 'GET' || url.origin !== self.location.origin) {
     return
   }
 

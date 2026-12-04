@@ -42,7 +42,7 @@ test.describe('online pair against the local Supabase (Realtime)', () => {
       const guestName = randomNickname();
 
       const code = await hostRoom(host, hostName);
-      await room(host).getByLabel('Exercícios do PRGB').selectOption('demo');
+      await room(host).getByLabel('Músicas e exercícios do PRGB').selectOption('song:-1');
       await expect(room(host).getByText('Música selecionada')).toBeVisible();
 
       await joinRoom(guest, code, guestName);
@@ -98,6 +98,33 @@ test.describe('online pair against the local Supabase (Realtime)', () => {
 
       await expectCleanRun(host.page, host.diagnostics);
       await expectCleanRun(guest.page, guest.diagnostics);
+    } finally {
+      await host.context.close();
+      await guest.context.close();
+    }
+  });
+
+  test('a repertoire piece chosen by the host loads on both sides and the pair can start', async ({ browser, baseURL }) => {
+    const host = await newPlayer(browser, baseURL!);
+    const guest = await newPlayer(browser, baseURL!);
+    try {
+      for (const player of [host, guest]) await installNotePlayer(player.page);
+      const code = await hostRoom(host, randomNickname());
+      await room(host).getByLabel('Músicas e exercícios do PRGB').selectOption({ label: 'Ode à Alegria' });
+      await expect(room(host).getByText('Música selecionada')).toBeVisible();
+      await joinRoom(guest, code, randomNickname());
+      await room(guest).getByRole('button', { name: 'Tocar a mesma faixa do anfitrião' }).click();
+      for (const player of [host, guest]) {
+        await room(player).getByRole('button', { name: 'Conectar guitarra' }).click();
+        const ready = room(player).getByRole('button', { name: /Estou pronto/ });
+        await expect(ready).toBeEnabled();
+        await ready.click();
+      }
+      await room(host).getByRole('button', { name: 'Começar partida' }).click();
+      for (const player of [host, guest]) {
+        await expect(player.page.getByRole('region', { name: 'Progresso da dupla online' })).toBeVisible({ timeout: 30_000 });
+      }
+      for (const player of [host, guest]) await expectCleanRun(player.page, player.diagnostics);
     } finally {
       await host.context.close();
       await guest.context.close();

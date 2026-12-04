@@ -18,11 +18,11 @@ const broken = (what: 'read' | 'write' | 'both') => ({
 });
 
 const landing: AutoOpenFacts = { isLanding: true, hasOtherModal: false, hasChallengeInUrl: false };
-const ids = (options: { rankingOn: boolean; acervoOn: boolean }) => tourSteps(options).map((step) => step.id);
+const ids = (options: { rankingOn: boolean }) => tourSteps(options).map((step) => step.id);
 
 describe('tour steps', () => {
   it('covers every action of the landing and the game, in a stable order with unique ids', () => {
-    const all = tourSteps({ rankingOn: true, acervoOn: true });
+    const all = tourSteps({ rankingOn: true });
     expect(new Set(all.map((step) => step.id)).size).toBe(all.length);
     expect(all[0].id).toBe('welcome');
     expect(all.at(-1)?.id).toBe('ingame-wait');
@@ -37,19 +37,13 @@ describe('tour steps', () => {
   });
 
   it('hides the online duo and the ranking when the ranking is not configured', () => {
-    expect(ids({ rankingOn: false, acervoOn: true })).not.toContain('online');
-    expect(ids({ rankingOn: false, acervoOn: true })).not.toContain('ranking');
-    expect(ids({ rankingOn: true, acervoOn: true })).toContain('ranking');
-  });
-
-  it('shows the catalog search only while the catalog is on', () => {
-    expect(ids({ rankingOn: true, acervoOn: true })).toContain('search');
-    expect(ids({ rankingOn: true, acervoOn: false })).not.toContain('search');
-    expect(tourSteps({ rankingOn: true, acervoOn: true }).find((step) => step.id === 'search')?.action?.id).toBe('search');
+    expect(ids({ rankingOn: false })).not.toContain('online');
+    expect(ids({ rankingOn: false })).not.toContain('ranking');
+    expect(ids({ rankingOn: true })).toContain('ranking');
   });
 
   it('does not leak internal fields', () => {
-    for (const step of tourSteps({ rankingOn: true, acervoOn: true })) {
+    for (const step of tourSteps({ rankingOn: true })) {
       expect(Object.keys(step)).not.toContain('needs');
     }
   });

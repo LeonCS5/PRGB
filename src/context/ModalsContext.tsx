@@ -1,15 +1,12 @@
-import { isAcervoEnabled } from '../services/acervoFlag';
-import React, { useCallback, createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useMemo, useState } from 'react';
 
 export interface ModalsValue {
-  isSearchOpen: boolean;
   isSettingsOpen: boolean;
   isAmpRackOpen: boolean;
   isFeedbackOpen: boolean;
   isLatencyTestOpen: boolean;
   isTestRecorderOpen: boolean;
   setTestRecorderOpen: (open: boolean) => void;
-  setSearchOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   setAmpRackOpen: (open: boolean) => void;
   setFeedbackOpen: (open: boolean) => void;
@@ -19,8 +16,6 @@ export interface ModalsValue {
 const ModalsContext = createContext<ModalsValue | null>(null);
 
 export const ModalsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isSearchOpen, setSearchState] = useState(false);
-  const setSearchOpen = useCallback((open: boolean) => setSearchState(open && isAcervoEnabled()), []);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [isAmpRackOpen, setAmpRackOpen] = useState(false);
   const [isFeedbackOpen, setFeedbackOpen] = useState(false);
@@ -28,8 +23,8 @@ export const ModalsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [isTestRecorderOpen, setTestRecorderOpen] = useState(false);
 
   const value = useMemo(
-    () => ({ isSearchOpen, isSettingsOpen, isAmpRackOpen, isFeedbackOpen, isLatencyTestOpen, isTestRecorderOpen, setSearchOpen, setSettingsOpen, setAmpRackOpen, setFeedbackOpen, setLatencyTestOpen, setTestRecorderOpen }),
-    [isSearchOpen, isSettingsOpen, isAmpRackOpen, isFeedbackOpen, isLatencyTestOpen, isTestRecorderOpen, setSearchOpen]
+    () => ({ isSettingsOpen, isAmpRackOpen, isFeedbackOpen, isLatencyTestOpen, isTestRecorderOpen, setSettingsOpen, setAmpRackOpen, setFeedbackOpen, setLatencyTestOpen, setTestRecorderOpen }),
+    [isSettingsOpen, isAmpRackOpen, isFeedbackOpen, isLatencyTestOpen, isTestRecorderOpen]
   );
 
   return <ModalsContext.Provider value={value}>{children}</ModalsContext.Provider>;

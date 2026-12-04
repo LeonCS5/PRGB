@@ -1,34 +1,28 @@
-import { isAcervoEnabled } from '../services/acervoFlag';
 import { PickBadge } from './poster';
-import { DEMO_SONG_ID, getDemoSong } from '../services/demoSong';
-import { EXERCISE_CATEGORIES, exercisePart, findExercisePart } from '../services/exercises';
 // Dupla online: criar ou entrar em sala, escolher música e faixa, ficar pronto e iniciar juntos.
 // O apelido vem do perfil: a sala exige conta, e ele já passou pela moderação.
 
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, Check, Copy, Loader2, LogIn, Mic, Signal, X } from 'lucide-react';
 import { ModalFrame } from './ModalFrame';
 import { ErrorNotice } from './ErrorNotice';
-import { SongSearchModal } from './SongSearchModal';
-import { TrackSelector, TrackSelectorSkeleton } from './TrackSelector';
+import { LocalSongSelect } from './LocalSongSelect';
+import { TrackSelector } from './TrackSelector';
 import { closeButton, primaryButton, secondaryButton, textInput } from './rankingStyles';
 import { useRoom } from '../context/useRoom';
 import { useRanking } from '../context/ranking';
 import { useAudioSession } from '../context/AudioSessionContext';
-import { getRoomErrorByCode, getRoomErrorMessage, getSongMetadata, loadSongTrack } from '../context/uiErrors';
+import { getRoomErrorByCode, getRoomErrorMessage } from '../context/uiErrors';
 import { canStart } from '../context/room';
-import { getPersonalBest } from '../services/records';
+import { TUNING } from '../services/musicTheory';
+import { loadLocalPart } from '../services/localParts';
 import type { GamePart } from '../context/gameSession';
-import type { SongMeta } from '../services/tabsApi';
 
 export interface RoomModalProps {
   isOpen: boolean;
   onClose: () => void;
   onStartGame: (part: GamePart, partnerName: string, startAtMs: number) => void;
 }
-
-const localPart = (songId: number, partId: number): GamePart | null =>
-  songId === DEMO_SONG_ID && partId === 0 ? { tab: getDemoSong(), partId: 0, revisionId: null } : findExercisePart(songId, partId);
 
 const ROLE_LABEL: Record<'host' | 'guest', string> = { host: 'Anfitrião', guest: 'Convidado' };
 
@@ -82,55 +76,6 @@ const PlayerCard: React.FC<{
   </div>
 );
 
-// The guest's own track: the same cards the host picks from, with the choice marked.
-// Remounted with `key` when the song changes
-const PartSelector: React.FC<{
-  songId: number;
-  currentPartId: number | null;
-  isLoadingPart: boolean;
-  onSelect: (partId: number, trackName: string) => void;
-}> = ({ songId, currentPartId, isLoadingPart, onSelect }) => {
-  const [meta, setMeta] = useState<SongMeta | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  const headingId = useId();
-
-  useEffect(() => {
-    let cancelled = false;
-    getSongMetadata(songId).then((loaded) => {
-      if (!cancelled) setMeta(loaded);
-    }).catch((error: unknown) => {
-      if (!cancelled) setLoadError(error instanceof Error ? error.message : 'Não foi possível carregar as faixas.');
-    });
-    return () => { cancelled = true; };
-  }, [songId, loadAttempt]);
-
-  const bestScores = useMemo(() => meta?.tracks.map((track) => getPersonalBest(meta.songId, track.partId, 1)?.score), [meta]);
-
-  // Dismissing retries too: with no tracks loaded there would be nothing left to show
-  const retry = () => {
-    setLoadError(null);
-    setLoadAttempt((attempt) => attempt + 1);
-  };
-
-  if (loadError) return <ErrorNotice message={loadError} onDismiss={retry} actionLabel="Tentar novamente" onAction={retry} />;
-  if (!meta) return <TrackSelectorSkeleton />;
-
-  const selected = meta.tracks.findIndex((track) => track.partId === currentPartId);
-  return (
-    <>
-      <p id={headingId} className="mb-2 text-sm font-semibold text-ink-200">Sua faixa</p>
-      <TrackSelector tracks={meta.tracks} labelledBy={headingId} selectedIndex={selected < 0 ? null : selected}
-        busyIndex={isLoadingPart && selected >= 0 ? selected : null} bestScores={bestScores}
-        className="max-h-[40dvh] overflow-y-auto p-1"
-        onSelect={(index) => {
-          const track = meta.tracks[index];
-          onSelect(track.partId, track.name || track.instrument);
-        }} />
-    </>
-  );
-};
-
 export const RoomModal: React.FC<RoomModalProps> = ({ isOpen, onClose, onStartGame }) => {
   const { state, controller, openRoom, enterRoom, parseCode, leaveRoom } = useRoom();
   const { requestAccount } = useRanking();
@@ -140,7 +85,6 @@ export const RoomModal: React.FC<RoomModalProps> = ({ isOpen, onClose, onStartGa
   const [joinCode, setJoinCode] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [loadedPart, setLoadedPart] = useState<GamePart | null>(null);
   const [partError, setPartError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -150,33 +94,25 @@ export const RoomModal: React.FC<RoomModalProps> = ({ isOpen, onClose, onStartGa
 
   const songId = state.song?.songId ?? null;
   const { myPartId, phase, localStartTimeMs } = state;
-  const myPart = (isAcervoEnabled() || (songId !== null && songId <= 0)) && loadedPart && loadedPart.tab.songId === songId && loadedPart.partId === myPartId ? loadedPart : null;
-  const isSongAllowed = songId !== null && (songId <= 0 || isAcervoEnabled());
-  const hasSelection = isSongAllowed && myPartId !== null;
+  const myPart = loadedPart && loadedPart.tab.songId === songId && loadedPart.partId === myPartId ? loadedPart : null;
+  const hasSelection = songId !== null && myPartId !== null;
 
   // The tab comes down before "Estou pronto": fetching it after the start could eat the whole countdown
   useEffect(() => {
-    if (songId === null || myPartId === null || myPart || !isSongAllowed) return;
+    if (songId === null || myPartId === null || myPart) return;
     let cancelled = false;
     const load = async () => {
       try {
-        if (songId <= 0) {
-          const part = localPart(songId, myPartId);
-          if (!part) throw new Error('Este exercício não está disponível.');
-          if (!cancelled) setLoadedPart(part);
-          return;
-        }
-        const meta = await getSongMetadata(songId);
-        const trackIndex = meta.tracks.findIndex((track) => track.partId === myPartId);
-        const tab = await loadSongTrack(meta, trackIndex);
-        if (!cancelled) setLoadedPart({ tab, partId: myPartId, revisionId: meta.revisionId });
+        const part = await loadLocalPart(songId, myPartId);
+        if (!part) throw new Error('Esta música não está disponível no PRGB. Peça ao anfitrião para escolher outra.');
+        if (!cancelled) setLoadedPart(part);
       } catch (error) {
         if (!cancelled) setPartError(error instanceof Error ? error.message : 'Não foi possível carregar a faixa.');
       }
     };
     void load();
     return () => { cancelled = true; };
-  }, [songId, myPartId, myPart, loadAttempt, isSongAllowed]);
+  }, [songId, myPartId, myPart, loadAttempt]);
 
   const partnerName = state.peer?.nickname || 'Parceiro';
   useEffect(() => {
@@ -279,8 +215,7 @@ export const RoomModal: React.FC<RoomModalProps> = ({ isOpen, onClose, onStartGa
     const isHost = state.role === 'host';
     const readyBlocker = !myPart ? 'Carregando sua faixa…' : !isAudioRunning ? 'Conecte a guitarra para ficar pronto' : null;
     const errorText = state.error ? getRoomErrorByCode(state.error) : null;
-    const guestSong = !isHost && isSongAllowed ? state.song : null;
-    const isLoadingPart = myPartId !== null && !myPart && !partError;
+    const guestSong = !isHost ? state.song : null;
     // A failed track shows next to the guest's cards, where they are looking
     const partNotice = partError && (
       <ErrorNotice message={partError} onDismiss={() => setPartError(null)} actionLabel="Tentar novamente" onAction={retryPart} />
@@ -322,16 +257,10 @@ export const RoomModal: React.FC<RoomModalProps> = ({ isOpen, onClose, onStartGa
             <p className="text-xs font-semibold text-ink-300">Música selecionada</p>
             <p className="mt-1 font-bold text-ink-100">{state.song.title}</p>
             <p className="text-xs text-ink-300">{state.song.artist}</p>
-            {isHost && isAcervoEnabled() && (
-              <button type="button" onClick={() => setIsSearchOpen(true)} className="mt-3 cursor-pointer text-xs text-amp-300 underline hover:text-amp-200">
-                Mudar música
-              </button>
-            )}
           </div>
         ) : isHost ? (
           <div className="mt-5">
             <p className="mb-2 text-sm text-ink-300">Você é o anfitrião: escolha a música que os dois vão tocar.</p>
-            {isAcervoEnabled() && <button type="button" onClick={() => setIsSearchOpen(true)} className={primaryButton + ' w-full'}>Escolher música</button>}
           </div>
         ) : (
           <p className="mt-5 text-sm text-ink-300">Aguardando o anfitrião escolher a música…</p>
@@ -339,50 +268,23 @@ export const RoomModal: React.FC<RoomModalProps> = ({ isOpen, onClose, onStartGa
 
         {isHost && (
           <div className="mt-4">
-            <label htmlFor={titleId + '-exercise'} className="mb-1.5 block text-sm font-semibold text-ink-200">Exercícios do PRGB</label>
-            <select id={titleId + '-exercise'} value="" className="min-h-11 w-full rounded-xl border border-ink-700 bg-ink-800 px-3 text-sm text-ink-100"
-              onChange={(event) => {
-                if (event.target.value === 'demo') {
-                  selectLocalPart({ tab: getDemoSong(), partId: 0, revisionId: null });
-                } else {
-                  const exercise = EXERCISE_CATEGORIES.flatMap((category) => category.groups.flatMap((group) => group.exercises)).find((item) => String(item.code) === event.target.value);
-                  if (exercise) selectLocalPart(exercisePart(exercise, 9));
-                }
-              }}>
-              <option value="" disabled>Escolha um exercício…</option>
-              <option value="demo">Pentatônica em Lá menor</option>
-              {EXERCISE_CATEGORIES.map((category) => (
-                <optgroup key={category.id} label={category.title}>
-                  {category.groups.flatMap((group) => group.exercises).map((exercise) => (
-                    <option key={exercise.code} value={exercise.code}>{exercise.title}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            <LocalSongSelect onSelect={selectLocalPart} />
           </div>
         )}
-        {state.song && !isSongAllowed && <p className="mt-4 text-sm text-near">A busca de músicas está desativada. O anfitrião precisa escolher um exercício do PRGB.</p>}
         {guestSong && (
           <div className="mt-4 space-y-3">
             {partNotice}
-            {guestSong.songId > 0 ? (
-              <div>
-                <PartSelector key={guestSong.songId} songId={guestSong.songId} currentPartId={myPartId}
-                  isLoadingPart={isLoadingPart} onSelect={choosePart} />
-              </div>
-            ) : (
-              // Exercises have a single part: the host's
-              <div>
-                <p id={titleId + '-part'} className="mb-2 text-sm font-semibold text-ink-200">Sua faixa</p>
-                <TrackSelector labelledBy={titleId + '-part'} selectedIndex={myPartId === guestSong.partId ? 0 : null}
-                  onSelect={() => choosePart(guestSong.partId, guestSong.trackName)}
-                  tracks={[{
-                    name: guestSong.trackName, instrument: guestSong.title,
-                    tuning: localPart(guestSong.songId, guestSong.partId)?.tab.tuning ?? [],
-                    note: 'Tocar a mesma faixa do anfitrião'
-                  }]} />
-              </div>
-            )}
+            {/* Every PRGB song has one part: the host's */}
+            <div>
+              <p id={titleId + '-part'} className="mb-2 text-sm font-semibold text-ink-200">Sua faixa</p>
+              <TrackSelector labelledBy={titleId + '-part'} selectedIndex={myPartId === guestSong.partId ? 0 : null}
+                onSelect={() => choosePart(guestSong.partId, guestSong.trackName)}
+                tracks={[{
+                  name: guestSong.trackName, instrument: guestSong.title,
+                  tuning: loadedPart?.tab.songId === guestSong.songId ? loadedPart.tab.tuning : TUNING,
+                  note: 'Tocar a mesma faixa do anfitrião'
+                }]} />
+            </div>
           </div>
         )}
 
@@ -423,21 +325,7 @@ export const RoomModal: React.FC<RoomModalProps> = ({ isOpen, onClose, onStartGa
       </ModalFrame>
     );
 
-    return (
-      <>
-        {lobby}
-        <SongSearchModal isOpen={isAcervoEnabled() && isSearchOpen} onClose={() => setIsSearchOpen(false)}
-          onSelectSong={(tab, song, revisionId) => {
-            setLoadedPart({ tab, partId: song.partId, revisionId });
-            setPartError(null);
-            controller.selectSong({
-              songId: song.songId, revisionId, title: tab.title, artist: tab.artist,
-              trackName: tab.trackName, partId: song.partId,
-            });
-            setIsSearchOpen(false);
-          }} />
-      </>
-    );
+    return lobby;
   }
 
   return (
