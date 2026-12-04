@@ -153,20 +153,6 @@ export const noteDiameterFor = (stringSpacing: number, sizeScale = 1, rootPx = D
 /** The size of a note over the size the effects of the canvas were drawn for (a 46 px note is 1). */
 export const noteScaleOf = (noteDiameter: number): number => (noteDiameter > 0 ? noteDiameter / MAX_NOTE_HEIGHT : 1);
 
-export const computeLaneMetrics = (lane: LaneLayout, sizeScale = 1, rootPx = DEFAULT_ROOT_PX): LaneMetrics => ({
-  rootPx,
-  stringSpacing: lane.stringSpacing,
-  noteDiameter: noteDiameterFor(lane.stringSpacing, sizeScale, rootPx),
-  readableMin: NOTE_READABLE_REM * rootPx,
-  fretFontFloor: FRET_FONT_FLOOR_REM * rootPx
-});
-
-/** The same for a lane described by its height and number of strings (the layout formula of layoutLanes, one lane). */
-export const noteDiameterPx = (laneHeight: number, stringCount: number, sizeScale = 1, rootPx = DEFAULT_ROOT_PX): number => {
-  const [lane] = layoutLanes(laneHeight, [stringCount], rootPx);
-  return noteDiameterFor(lane.stringSpacing, sizeScale, rootPx);
-};
-
 export const noteHeightFor = (lane: LaneLayout, sizeScale = 1, rootPx = DEFAULT_ROOT_PX): number =>
   noteDiameterFor(lane.stringSpacing, sizeScale, rootPx);
 

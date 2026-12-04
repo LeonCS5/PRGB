@@ -20,16 +20,6 @@ export {
   type SongMeta
 } from '../../supabase/functions/_shared/tabNormalizer.ts';
 
-export interface TabTrack {
-  instrumentId: number;
-  instrument: string;
-  name: string;
-  tuning: number[]; // MIDI notes, e.g. [64, 59, 55, 50, 45, 40]
-  difficulty?: number;
-  hash: string;
-  partId?: number;
-}
-
 export class TabsApi {
   /**
    * Convert the raw measure/beat hierarchy into a clean linear note timeline for the game
