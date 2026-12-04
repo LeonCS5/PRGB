@@ -5,7 +5,7 @@ export const TOUR_STORAGE_KEY = 'prgb:tour:v1';
 
 // Which landing action a step's "Abrir isto agora" button runs. App.tsx maps each one to the handler the landing already uses.
 export type TourActionId =
-  | 'audio' | 'trail' | 'exercises' | 'session' | 'chords' | 'repertoire' | 'search' | 'freePlay' | 'duo' | 'online'
+  | 'audio' | 'trail' | 'exercises' | 'session' | 'chords' | 'repertoire' | 'freePlay' | 'duo' | 'online'
   | 'endless' | 'amp' | 'latency' | 'appearance' | 'progress' | 'ranking' | 'demo';
 
 export interface TourStep {
@@ -17,7 +17,6 @@ export interface TourStep {
 
 export interface TourOptions {
   rankingOn: boolean; // the ranking and the online duo exist only when the ranking is configured
-  acervoOn: boolean; // the external catalog search follows the catalog flag
 }
 
 type StepDef = TourStep & { needs?: keyof TourOptions };
@@ -69,13 +68,6 @@ const STEPS: readonly StepDef[] = [
     title: 'Repertório',
     text: 'Peças de domínio público e originais do PRGB, com tablatura para seguir. Cada peça diz se vale para o ranking, e algumas ainda estão marcadas como em revisão.',
     action: { id: 'repertoire', label: 'Abrir o Repertório' }
-  },
-  {
-    id: 'search',
-    title: 'Buscar músicas (experimental)',
-    text: 'Tablaturas de outros artistas, vindas de um banco externo. É experimental, pode falhar e não vale para o ranking.',
-    action: { id: 'search', label: 'Buscar músicas' },
-    needs: 'acervoOn'
   },
   {
     id: 'freeplay',

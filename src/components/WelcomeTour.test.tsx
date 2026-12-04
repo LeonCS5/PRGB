@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { WelcomeTour } from './WelcomeTour';
 import { tourSteps } from './tourSteps';
 
-const render = (props: { isOpen?: boolean; rankingOn?: boolean; acervoOn?: boolean } = {}): string =>
+const render = (props: { isOpen?: boolean; rankingOn?: boolean } = {}): string =>
   renderToStaticMarkup(createElement(WelcomeTour, {
-    isOpen: props.isOpen ?? true, selfOpened: true, rankingOn: props.rankingOn ?? true, acervoOn: props.acervoOn ?? true,
+    isOpen: props.isOpen ?? true, selfOpened: true, rankingOn: props.rankingOn ?? true,
     onClose: () => undefined, onAction: () => undefined
   }));
 
@@ -17,7 +17,7 @@ describe('WelcomeTour', () => {
 
   it('starts at the first step, as a labelled dialog, with a step counter and no way back', () => {
     const html = render();
-    const total = tourSteps({ rankingOn: true, acervoOn: true }).length;
+    const total = tourSteps({ rankingOn: true }).length;
     expect(html).toContain('<dialog');
     expect(html).toContain('aria-labelledby="WelcomeTour-title"');
     expect(html).toContain(`Passo 1 de ${total}`);
@@ -37,9 +37,9 @@ describe('WelcomeTour', () => {
     expect(html).toContain('role="progressbar"');
   });
 
-  it('counts fewer steps without the ranking and one more with the catalog', () => {
-    const base = tourSteps({ rankingOn: false, acervoOn: false }).length;
-    expect(render({ rankingOn: false, acervoOn: false })).toContain(`de ${base}`);
-    expect(render({ rankingOn: false, acervoOn: true })).toContain(`de ${base + 1}`);
+  it('counts fewer steps without the ranking', () => {
+    const base = tourSteps({ rankingOn: false }).length;
+    expect(base).toBeLessThan(tourSteps({ rankingOn: true }).length);
+    expect(render({ rankingOn: false })).toContain(`de ${base}`);
   });
 });

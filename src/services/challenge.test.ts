@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CHALLENGE_PARAM,
-  MAX_ACERVO_SONG_ID,
   buildChallengeUrl,
   challengeShareText,
   decodeChallenge,
@@ -12,7 +11,7 @@ import {
 
 const challenge = (overrides: Partial<Challenge> = {}): Challenge => ({
   v: 1,
-  songId: 123,
+  songId: -200010,
   partId: 2,
   title: 'Ação e Reação 🎸',
   artist: 'Björk',
@@ -35,7 +34,7 @@ const codeForBytes = (bytes: Uint8Array): string => {
 const codeFor = (json: string): string => codeForBytes(new TextEncoder().encode(json));
 
 const tuple = (overrides: Record<number, unknown> = {}): unknown[] => {
-  const values: unknown[] = [1, 123, 2, 'Título', 'Artista', 'Faixa', 1000, 50, 'Leo'];
+  const values: unknown[] = [1, -200010, 2, 'Título', 'Artista', 'Faixa', 1000, 50, 'Leo'];
   for (const [index, value] of Object.entries(overrides)) values[Number(index)] = value;
   return values;
 };
@@ -55,7 +54,7 @@ describe('encodeChallenge and decodeChallenge', () => {
   });
 
   it('encodes the documented compact tuple', () => {
-    const expected = codeFor(JSON.stringify([1, 123, 2, 'Ação e Reação 🎸', 'Björk', 'Guitarra — solo', 123456, 92, 'João']));
+    const expected = codeFor(JSON.stringify([1, -200010, 2, 'Ação e Reação 🎸', 'Björk', 'Guitarra — solo', 123456, 92, 'João']));
     expect(encodeChallenge(challenge())).toBe(expected);
   });
 
@@ -76,12 +75,12 @@ describe('encodeChallenge and decodeChallenge', () => {
     // Latin-1 letters take 2 bytes in UTF-8, the most a character of a valid nickname can take
     const longestNickname = 'Ç'.repeat(20);
     const huge = challenge({
-      songId: MAX_ACERVO_SONG_ID, title: emoji, artist: emoji, trackName: emoji, nickname: longestNickname
+      songId: -299999, title: emoji, artist: emoji, trackName: emoji, nickname: longestNickname
     });
     const code = encodeChallenge(huge);
     expect(code.length).toBeLessThanOrEqual(2000);
     const decoded = decodeChallenge(code);
-    expect(decoded).toMatchObject({ songId: MAX_ACERVO_SONG_ID, score: 123456, nickname: longestNickname });
+    expect(decoded).toMatchObject({ songId: -299999, score: 123456, nickname: longestNickname });
     // Shortened to fit, never emptied
     const titleLength = Array.from(decoded?.title ?? '').length;
     expect(titleLength).toBeGreaterThan(0);
@@ -117,7 +116,7 @@ describe('encodeChallenge and decodeChallenge', () => {
 describe('decodeChallenge strictness', () => {
   it('accepts hand-built tuples in the same format', () => {
     expect(decodeChallenge(codeFor(JSON.stringify(tuple())))).toEqual({
-      v: 1, songId: 123, partId: 2, title: 'Título', artist: 'Artista', trackName: 'Faixa', score: 1000, accuracy: 50, nickname: 'Leo'
+      v: 1, songId: -200010, partId: 2, title: 'Título', artist: 'Artista', trackName: 'Faixa', score: 1000, accuracy: 50, nickname: 'Leo'
     });
   });
 
@@ -128,7 +127,7 @@ describe('decodeChallenge strictness', () => {
     }
     // Valid content, but a code longer than 2000 characters is refused before decoding
     const giant = codeFor(JSON.stringify(tuple({
-      1: MAX_ACERVO_SONG_ID, 3: '🎸'.repeat(120), 4: '🎸'.repeat(120), 5: '🎸'.repeat(120), 8: 'Ç'.repeat(20)
+      1: -299999, 3: '🎸'.repeat(120), 4: '🎸'.repeat(120), 5: '🎸'.repeat(120), 8: 'Ç'.repeat(20)
     })));
     expect(giant.length).toBeGreaterThan(2000);
     expect(decodeChallenge(giant)).toBeNull();
@@ -180,11 +179,11 @@ describe('decodeChallenge strictness', () => {
 
   it('rejects JSON with the wrong shape or types', () => {
     const wrong: unknown[] = [
-      { v: 1, songId: 123 },
+      { v: 1, songId: -200010 },
       tuple().slice(0, 8),
       [...tuple(), 'extra'],
       tuple({ 0: 2 }), tuple({ 0: '1' }),
-      tuple({ 1: '123' }), tuple({ 1: 0 }), tuple({ 1: -2 }), tuple({ 1: 1.5 }),
+      tuple({ 1: '-200010' }), tuple({ 1: 0 }), tuple({ 1: -2 }), tuple({ 1: 1.5 }),
       tuple({ 2: -1 }), tuple({ 2: '0' }),
       tuple({ 3: 5 }), tuple({ 3: null }), tuple({ 4: [] }), tuple({ 5: {} }),
       tuple({ 6: -1 }), tuple({ 6: 10_000_001 }), tuple({ 6: 1.5 }), tuple({ 6: '100' }),
@@ -277,25 +276,13 @@ describe('links', () => {
     expect(readChallengeFromSearch(`?utm=zap&desafio=${code}&x=1`)).toEqual(challenge());
   });
 
-  it('drops a challenge of a downloaded song when the external catalog is off, and only that one', () => {
-    vi.stubEnv('VITE_ACERVO_ENABLED', 'false');
-    const search = (songId: number) => `?desafio=${encodeChallenge(challenge({ songId, partId: 0 }))}`;
-    expect(readChallengeFromSearch(search(123))).toBeNull();
-    expect(readChallengeFromSearch(search(-1))?.songId).toBe(-1);
-    expect(readChallengeFromSearch(search(-200010))?.songId).toBe(-200010);
-    expect(readChallengeFromSearch(search(-1000))?.songId).toBe(-1000);
-    vi.stubEnv('VITE_ACERVO_ENABLED', 'true');
-    expect(readChallengeFromSearch(search(123))?.songId).toBe(123);
-  });
-
-  it('refuses a song id that is no real id, so a link cannot send the app to the provider with it', () => {
-    for (const songId of [MAX_ACERVO_SONG_ID + 1, 9e15, Number.MAX_SAFE_INTEGER]) {
+  it('refuses a positive id: the songs of the old external catalog are gone', () => {
+    for (const songId of [1, 123, 9e15, Number.MAX_SAFE_INTEGER]) {
       expect(() => encodeChallenge(challenge({ songId })), String(songId)).toThrow(RangeError);
       const tuple = [1, songId, 0, 't', 'a', 'n', 1, 1, null];
       const code = btoa(JSON.stringify(tuple)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       expect(readChallengeFromSearch(`?desafio=${code}`), String(songId)).toBeNull();
     }
-    expect(encodeChallenge(challenge({ songId: MAX_ACERVO_SONG_ID }))).toMatch(/^[A-Za-z0-9_-]+$/);
   });
 
   it('ignores missing, empty, repeated or broken params', () => {

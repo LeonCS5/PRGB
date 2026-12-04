@@ -4,7 +4,7 @@ import { RankingError, type RankingErrorCode, type RankingProfile, type Register
 import { applyJudgement, createScoreState, type Judgement, type ScoreState } from '../services/scoring';
 import type { NormalizedSongTab } from '../services/tabsApi';
 import type { GamePart } from './gameSession';
-import { RankedRunController, RANKING_TIMEOUT_MS, RELOADED_NOTICE, type RankedRunDeps } from './rankedRun';
+import { RankedRunController, RANKING_TIMEOUT_MS, type RankedRunDeps } from './rankedRun';
 
 const PROFILE: RankingProfile = {
   nickname: 'Ana', ageConfirmedAt: 'x', consentAt: 'x', consentVersion: 'v1', createdAt: 'x', lastSeenAt: 'x'
@@ -25,7 +25,7 @@ const setup = (overrides: Partial<RankedRunDeps> = {}) => {
   };
   const requestAccount = vi.fn<RankedRunDeps['requestAccount']>(async () => PROFILE);
   const forgetAccount = vi.fn();
-  const controller = new RankedRunController({ api, part: PART, isReload: false, requestAccount, forgetAccount, ...overrides });
+  const controller = new RankedRunController({ api, part: PART, requestAccount, forgetAccount, ...overrides });
   return { api, requestAccount, forgetAccount, controller };
 };
 
@@ -80,38 +80,11 @@ describe('preparing a ranked run', () => {
     expect(await controller.beginRun()).toBe(false);
   });
 
-  it('reloads the tab when the server counted another revision, and does not call the run ready', async () => {
-    const reloadTab = vi.fn(async () => null);
-    const { api, controller } = setup({ reloadTab });
+  it('refuses a part the server counted with another revision', async () => {
+    const { api, controller } = setup();
     api.registerPart.mockResolvedValue(registered(51));
     expect(await controller.turnOn()).toBe(false);
-    expect(reloadTab).toHaveBeenCalledTimes(1);
-    expect(controller.getState().phase).toBe('preparing'); // until the game remounts
-  });
-
-  it('shows why the tab could not be reloaded', async () => {
-    const { api, controller } = setup({ reloadTab: async () => 'Sem internet.' });
-    api.registerPart.mockResolvedValue(registered(51));
-    await controller.turnOn();
-    expect(controller.getState()).toMatchObject({ phase: 'off', notice: { text: 'Sem internet.', tone: 'error' } });
-  });
-
-  it('does not reload in a loop when the new tab is still another revision', async () => {
-    const reloadTab = vi.fn(async () => null);
-    const { api, controller } = setup({ reloadTab, isReload: true });
-    expect(controller.getState().notice).toEqual(RELOADED_NOTICE);
-    api.registerPart.mockResolvedValue(registered(52));
-    expect(await controller.prepare()).toBe(false);
-    expect(reloadTab).not.toHaveBeenCalled();
     expect(controller.getState()).toMatchObject({ phase: 'off', notice: { tone: 'error' } });
-  });
-
-  it('keeps the notice of a reload while preparing, and clears it when the player turns it on again', async () => {
-    const { controller } = setup({ isReload: true });
-    await controller.prepare();
-    expect(controller.getState()).toMatchObject({ phase: 'ready', notice: RELOADED_NOTICE });
-    controller.turnOff();
-    expect(controller.getState().notice).toBeNull();
   });
 
   it('turns off and explains a failure', async () => {
@@ -185,14 +158,12 @@ describe('starting a run', () => {
     expect(controller.getState()).toMatchObject({ phase: 'ready', notice: { tone: 'error' } });
   });
 
-  it('reloads the tab when the part moved to a newer revision before the start', async () => {
-    const reloadTab = vi.fn(async () => null);
-    const { api, controller } = setup({ reloadTab });
+  it('does not open a session when the part moved to another revision before the start', async () => {
+    const { api, controller } = setup();
     await controller.turnOn();
     api.startRankedSession.mockImplementationOnce(failWith('revision_mismatch'));
     api.registerPart.mockResolvedValue(registered(51));
     expect(await controller.beginRun()).toBe(false);
-    expect(reloadTab).toHaveBeenCalledTimes(1);
     expect(api.startRankedSession).toHaveBeenCalledTimes(1);
   });
 

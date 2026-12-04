@@ -245,7 +245,7 @@ const trimContents = (contents: Record<string, ContentProgress>, archivedStars: 
  * Apply a finished run. Pure: returns the new state and what changed.
  * Rehearsal time always counts. Stars and picks only come from own content (songId <= 0), and only when the
  * run was not seeked and its speed did not change (the same rule as personal records); stars also need a
- * single lap, since training laps add up. A run with invalid ids changes nothing.
+ * single lap, since training laps add up, at 1× song speed. A run with invalid ids changes nothing.
  */
 export function recordRun(progress: Progress, run: FinishedRun, now: number): { progress: Progress; report: RunReport } {
   const levelBefore = levelFor(progress);
@@ -258,13 +258,15 @@ export function recordRun(progress: Progress, run: FinishedRun, now: number): { 
   const laps = Math.round(clampNumber(run.laps, 1, MAX_LAPS));
   const valid = !run.jumped && !run.speedChanged;
   const rated = ownContent && valid && laps === 1;
+  // Song speed, not note spacing: only a run at 1× can earn stars
+  const starred = rated && run.speed === 1;
 
   const key = contentKey(run.songId, run.partId);
   const previous = progress.contents[key];
   const previousStars = previous?.stars ?? 0;
   let contents = progress.contents;
   let archivedStars = progress.totals.archivedStars;
-  const stars = rated ? starsFor(run.score) : 0;
+  const stars = starred ? starsFor(run.score) : 0;
 
   if (ownContent) {
     const base: ContentProgress = previous ?? { bestAccuracy: 0, bestCombo: 0, stars: 0, plays: 0, lastPlayedAt: 0 };
@@ -297,7 +299,7 @@ export function recordRun(progress: Progress, run: FinishedRun, now: number): { 
     progress: finalProgress,
     report: {
       ownContent,
-      rated,
+      rated: starred,
       stars,
       previousStars,
       starsGained: Math.max(0, stars - previousStars),

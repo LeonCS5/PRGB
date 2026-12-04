@@ -88,12 +88,3 @@ export const TrackSelector: React.FC<TrackSelectorProps> = ({
     </div>
   );
 };
-
-export const TrackSelectorSkeleton: React.FC = () => (
-  <div role="status" className="space-y-2">
-    <p className="flex items-center gap-2 text-xs text-ink-300">
-      <Loader2 size={13} className="animate-spin" aria-hidden="true" /> Carregando faixas…
-    </p>
-    {[0, 1, 2].map((index) => <div key={index} aria-hidden="true" className="h-16 animate-pulse rounded-xl border border-ink-800 bg-ink-900/80" />)}
-  </div>
-);

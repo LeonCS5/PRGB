@@ -36,7 +36,6 @@ O **PRGB** (*Play Real Guitar in Browser*) é uma aplicação web gratuita para 
 6. **Jogo em Canvas 2D:** trilhos coloridos por corda, detecção de pitch em tempo real (NSDF/MPM), julgamento *Perfect / Good / Miss*, combo e pontuação, com suporte a telas de alta densidade. A pista mostra as técnicas (hammer-on, pull-off, slide, palm mute, vibrato e bend), uma **sombra-guia** que salta para a próxima nota a tocar e notas com tamanho e espaçamento que se ajustam à tela e à música.
 7. **PRGB Amp:** um simulador de amplificador feito em software (noise gate, saturação, tone stack de 4 bandas, simulação de gabinete e reverb) para ouvir a guitarra enquanto toca.
 8. **Sem conta para tocar & PWA:** o áudio é processado no navegador e nunca é enviado. Ranking e dupla online são opcionais e usam o Supabase. O app pode ser instalado e guarda o essencial em cache para uso offline.
-9. **Extra experimental:** a busca em um acervo externo de tablaturas, de terceiros, sem afiliação com o PRGB. Pode ser desligada por configuração (`VITE_ACERVO_ENABLED=false`) e não vale para o ranking.
 
 ---
 
@@ -109,7 +108,7 @@ Motor DSP construído com a Web Audio API, um simulador que não reproduz com ex
 
 ### 📱 Progressive Web App (PWA)
 - Instalável no desktop (Chrome/Edge) ou dispositivos móveis como aplicativo nativo.
-- Service Worker (`sw.js`) com cache do app shell para abrir a interface sem rede. Tablaturas do acervo externo nunca vão para o cache.
+- Service Worker (`sw.js`) com cache do app shell para abrir a interface sem rede.
 
 ### 🔔 Tratamento de Erros Amigável (`ErrorNotice`)
 - Avisos de erro acessíveis (`role="alert"`) com mensagens claras em Português Brasileiro (pt-BR).
@@ -185,7 +184,7 @@ npm run dev
 
 | Comando | Descrição |
 |---|---|
-| `npm run dev` | Inicia o servidor Vite local com proxies da API de tablaturas |
+| `npm run dev` | Inicia o servidor Vite local |
 | `npm run build` | Valida a tipagem TypeScript (`tsc -b`) e gera o bundle de produção em `dist/` |
 | `npm run lint` | Executa o linter ultrarrápido [oxlint](https://oxc.rs) |
 | `npm run check:bundle` | Confere o tamanho do JavaScript em gzip depois do build: primeira carga (entrada + React) até 140 kB e todos os chunks juntos até 350 kB (o total só pesa no cache offline). Os limites estão em `scripts/check-bundle-size.mjs` |
@@ -230,7 +229,7 @@ PRGB/
 ├── src/
 │   ├── components/   # Telas e componentes (jogo em canvas, modais, ranking, exercícios)
 │   ├── context/      # Estado global: áudio, modais, ranking, salas, preferências
-│   ├── services/     # Áudio, pitch, pontuação, exercícios, acervo, backend (cada um com seu teste)
+│   ├── services/     # Áudio, pitch, pontuação, exercícios, repertório, backend (cada um com seu teste)
 │   └── content/      # Política de Privacidade e Termos (LGPD)
 ├── e2e/              # Testes de ponta a ponta (Playwright); e2e/supabase/ usa um Supabase local
 ├── supabase/         # Migrations, Edge Function e testes de banco
@@ -262,4 +261,4 @@ PRGB/
 
 ## 📄 Licença
 
-O código-fonte está público para consulta, mas ainda não tem licença de uso: todos os direitos reservados a Leonam Candido, exceto as bibliotecas e fontes de terceiros, que seguem as próprias licenças (veja `/licencas-terceiros.md` no site). Tablaturas e metadados musicais vêm de um provedor externo, sem afiliação com o PRGB.
+O código-fonte está público para consulta, mas ainda não tem licença de uso: todos os direitos reservados a Leonam Candido, exceto as bibliotecas e fontes de terceiros, que seguem as próprias licenças (veja `/licencas-terceiros.md` no site). As músicas do site são de domínio público ou originais do PRGB.

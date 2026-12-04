@@ -31,13 +31,10 @@ export interface RankedRunState {
 export interface RankedRunDeps {
   api: Pick<RankingApi, 'registerPart' | 'startRankedSession' | 'submitScore'>;
   part: GamePart | null; // null: duo, never ranked
-  isReload: boolean; // this tab was already loaded again because the server had a newer revision
   requestAccount: () => Promise<RankingProfile | null>;
   // Looks the account up without opening the entry flow; with it, every lookup is cut off by the timeout
   loadProfile?: () => Promise<RankingProfile | null>;
   forgetAccount: () => void;
-  // Loads the tab again, which remounts the game; returns why it couldn't, or null
-  reloadTab?: () => Promise<string | null>;
   sessionId?: string | null; // DEV scenes start at the end of a run
 }
 
@@ -61,11 +58,6 @@ const withTimeout = <T,>(promise: Promise<T>, ms: number): Promise<T> => new Pro
   );
 });
 
-export const RELOADED_NOTICE: RankedNotice = {
-  text: 'A tablatura desta música mudou no acervo. Carregamos a versão nova.',
-  tone: 'info'
-};
-
 export class RankedRunController {
   private state: RankedRunState;
   private readonly listeners = new Set<() => void>();
@@ -82,7 +74,7 @@ export class RankedRunController {
       automatic: false,
       sessionId,
       submission: null,
-      notice: deps.isReload ? RELOADED_NOTICE : null
+      notice: null
     };
   }
 
@@ -116,16 +108,13 @@ export class RankedRunController {
     if (accountGone) this.deps.forgetAccount();
   }
 
-  // False when the run can't go on with this tab: the game is being remounted, or the reason is on screen
+  // False when the player moved on while the server answered
   private async register(part: GamePart, request: number): Promise<boolean> {
     const { tab, partId, revisionId } = part;
     const registered = await withTimeout(this.deps.api.registerPart(tab.songId, partId, revisionId ?? undefined), RANKING_TIMEOUT_MS);
     if (request !== this.request) return false;
-    if (revisionId === null || registered.revisionId === revisionId) return true;
-    if (this.deps.isReload || !this.deps.reloadTab) throw new RankingError('revision_mismatch');
-    const failure = await this.deps.reloadTab();
-    if (failure && request === this.request) this.update({ phase: 'off', notice: { text: failure, tone: 'error' } });
-    return false;
+    if (revisionId !== null && registered.revisionId !== revisionId) throw new RankingError('revision_mismatch');
+    return true;
   }
 
   // The account on the current terms, or null. An automatic check never opens the entry or reaccept flow.

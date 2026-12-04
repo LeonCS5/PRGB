@@ -9,10 +9,9 @@ Guia para quem mantém o site em produção. Não contém segredos nem e-mails d
 | Serviço | Para quê | Plano | Dono |
 |---|---|---|---|
 | GitHub, repositório `LeonCS5/PRGB` | Código (público), CI | Free | Leonam Candido |
-| Vercel, projeto `prgb` | Site estático, rewrites do acervo, deploy | Hobby | Leonam Candido |
+| Vercel, projeto `prgb` | Site estático, deploy | Hobby | Leonam Candido |
 | Supabase, projeto de São Paulo | Auth anônimo, RPCs, Edge Function `register-part`, Realtime, pg_cron | Free | Leonam Candido |
 | Cloudflare Turnstile, widget `PRGB` | CAPTCHA na criação de conta | Grátis | Leonam Candido |
-| Provedor de tablaturas | Conteúdo das músicas | Sem contrato | Risco legal conhecido (AGENTS.md › Pendências) |
 | E-mail de contato (Gmail) | Só recebe: titulares da LGPD e relatos que falharam | Grátis | Leonam Candido |
 
 Hoje uma única pessoa é dona de tudo. Isso é um ponto único de falha (seção 8).
@@ -112,17 +111,14 @@ Modelo de aviso curto: "Em [data], identificamos [o que ocorreu]. Foram afetados
 
 Hoje não há monitor de queda, alerta de erro nem coleta de erros do navegador (decisão de privacidade: nada sai do navegador; o console é o único registro). **Pendente, ação do dono:** criar um monitor externo gratuito (por exemplo, UptimeRobot) para `https://prgb.vercel.app/` com alerta por e-mail, e acompanhar a página de status do Supabase e da Vercel.
 
-## 10. Retirada de conteúdo (takedown) e desligamento do acervo
+## 10. Retirada de conteúdo (takedown)
 
-Contexto: o acervo externo de tablaturas é um recurso experimental, de terceiros, que o PRGB não licencia nem hospeda (veja Política e Termos). O provedor disse por escrito que não pode autorizar a exibição fora do site dele; quem pode são os titulares dos direitos. O ranking não usa o acervo externo. Este procedimento vale para um pedido de titular de direitos, para uma ordem do provedor ou para a decisão de desligar o acervo. Não é parecer jurídico.
+O PRGB só tem conteúdo próprio (repertório em domínio público ou original, e exercícios gerados). No banco do ranking podem restar título, artista, faixa e contagens de músicas da antiga busca externa. Não é parecer jurídico.
 
-1. **Receber e registrar.** O pedido chega pelo e-mail de contato da Política. No mesmo dia, anote (fora do repositório, se houver dado pessoal): data e hora do recebimento, quem pede (nome e vínculo com a obra), o que pede (obra, música ou faixa e onde aparece no PRGB) e o motivo. Guarde o e-mail original.
-2. **Desligar o acervo na hora, se o caso pedir.** Na Vercel, projeto do PRGB, Settings › Environment Variables: definir `VITE_ACERVO_ENABLED=false` em **Production** e publicar de novo (Deployments › Redeploy, sem cache de build). **A confirmar:** isso depende da tarefa que cria o interruptor; até ela entrar em `main`, a variável não faz nada. Para desligar só uma obra, não há mecanismo hoje (a confirmar): desligue o acervo inteiro enquanto a análise corre.
-3. **Conferir em produção.** Abra `https://prgb.vercel.app` numa janela anônima, depois de o novo deploy estar ativo, e confirme que a busca de músicas sumiu ou avisa que o acervo está indisponível e que os exercícios do PRGB seguem funcionando. Compare o conteúdo do bundle com o log do build (o status sozinho não prova nada, veja o AGENTS.md › Deploy). Registre o horário em que o acervo saiu do ar.
-4. **Responder ao solicitante em até 15 dias** (o prazo da Política) pelo mesmo e-mail: confirme o recebimento, diga o que foi feito (acervo desligado, conteúdo fora do alcance do PRGB) e lembre que o PRGB não hospeda as tablaturas, que vêm do provedor externo. Se o pedido não proceder, explique o motivo e ofereça revisão, como dizem os Termos. Avise também o provedor externo se a retirada precisar ser feita na origem.
-5. **Registrar o incidente** em `docs/incidentes/AAAA-MM-DD.md` (nota sem culpados): data, quem pediu, o que foi pedido, o que foi feito, quando o acervo saiu do ar, quando respondeu e o que mudar. Sem dados pessoais do solicitante além do necessário.
-6. **Peça do repertório próprio** (quando esse repertório existir; **a confirmar**, o local e o formato ainda não estão definidos): apagar o arquivo da peça e o registro de procedência dela, publicar de novo e conferir em produção como no passo 3. Se a peça já estiver no ranking ou em recordes e desafios, a decisão sobre esses dados é do dono; registre-a na nota do passo 5.
-7. **Religar o acervo** só depois de resolvido o caso: variável de volta para `true` (ou removida), novo deploy, conferência e nota no registro do passo 5.
+1. **Receber e registrar.** O pedido chega pelo e-mail de contato da Política. Anote data, quem pede, qual obra, onde aparece e o motivo. Guarde o e-mail original.
+2. **Tirar o conteúdo.** Peça do repertório: apagar o arquivo em `src/content/songs/` e a linha no catálogo, publicar e conferir em produção. Registro antigo no ranking: apagar a faixa por SQL (o dono decide o que fazer com os recordes ligados a ela).
+3. **Responder em até 15 dias** (o prazo da Política), dizendo o que foi feito ou por que o pedido não procede.
+4. **Registrar** em `docs/incidentes/AAAA-MM-DD.md`, sem dados pessoais além do necessário.
 
 ## 11. Riscos aceitos e procedimentos da revisão crítica (2026-11-18)
 
@@ -162,7 +158,7 @@ Desde que virou somente leitura (só devolve faixa já guardada), a função nã
 
 ### 11.4 Limite de banda dos rewrites do acervo (SEG-08)
 
-Os rewrites de `/api/tabs`, `/cdn/tabs` e `/cdn2/tabs` no `vercel.json` funcionam como proxy de banda: qualquer cliente pode usá-los. **Recomendação, ação do dono:** no painel da Vercel, projeto do PRGB › Firewall › Rules, criar uma regra de **rate limit** para esses três prefixos (por exemplo, 60 requisições por minuto por IP, ação "Too Many Requests") e conferir o resultado em Firewall › Traffic. Não foi verificado se já existe uma regra assim. Se aparecer consumo anormal, o Attack Challenge Mode (seção 6) é o freio de emergência, e `VITE_ACERVO_ENABLED=false` desliga o caminho (seção 10).
+Encerrado: os rewrites foram removidos junto com a busca externa. **Ação do dono:** apagar a regra `Limite do acervo` no Firewall da Vercel e, se existir, a variável `VITE_ACERVO_ENABLED`.
 
 ### 11.5 Anotações de segurança menores (SEG-10)
 
@@ -184,7 +180,7 @@ Os rewrites de `/api/tabs`, `/cdn/tabs` e `/cdn2/tabs` no `vercel.json` funciona
 
 **O que cobre (8 testes, ~1,5 min):** placar aberto sem conta; criar conta (consentimento 18+, perfil e `consent_version` no banco); partida ranqueada do exercício original aceita pelo servidor (a `register-part` responde 200 com a chave publicável), no placar da semana e geral; exportar os dados e excluir a conta (nada sobra em `profiles`, `scores_*`, `play_sessions` e `auth.users`); limite por hora (`update_nickname`, 10 por jogador: o 11º é recusado com `rate_limited`); dupla online com dois contextos de navegador (criar, entrar, escolher faixa, ficar pronto, começar no mesmo relógio, mesmo placar da equipe nas duas telas, sair e voltar com o código, sala cheia e código desconhecido). O microfone é um oscilador que toca as notas do exercício no relógio do jogo (Chrome só apita), porque o servidor recusa partida sem nota acertada (`empty_run`).
 
-**Limites conhecidos:** só testado no Edge do Windows com Docker Desktop; o CI tem um job `e2e-supabase` separado e com `continue-on-error`, **ainda não executado no GitHub**; o CAPTCHA fica desligado no ambiente local (`VITE_TURNSTILE_SITE_KEY` vazio), então o caminho do Turnstile não é exercitado; o `create_profile` (5 por hora) não é testado porque um jogador só cria um perfil; o Edge precisa da permissão `local-network-access` porque a página servida pelo Playwright chama a API em outra porta.
+**Limites conhecidos:** só testado no Edge do Windows com Docker Desktop; o CI tem um job `e2e-supabase` separado, que falha o CI se os testes falharem (passou no GitHub em 2026-12-03); o CAPTCHA fica desligado no ambiente local (`VITE_TURNSTILE_SITE_KEY` vazio), então o caminho do Turnstile não é exercitado; o `create_profile` (5 por hora) não é testado porque um jogador só cria um perfil; o Edge precisa da permissão `local-network-access` porque a página servida pelo Playwright chama a API em outra porta.
 
 ## 13. Gravações de teste ("Gravar um teste")
 

@@ -15,7 +15,7 @@
 
 1. **Conectar sua guitarra real** via interface de áudio USB
 2. **Ouvir o som processado** em tempo real pelo motor DSP **PRGB Amp** (simulador de amplificador, gabinete, noise gate, reverb)
-3. **Praticar com exercícios, trilha de evolução, repertório próprio e sessões**, com detecção de pitch e gamificação (score, combo, acertos Perfect/Good/Miss); a busca em um acervo externo de tablaturas é um extra experimental
+3. **Praticar com exercícios, trilha de evolução, repertório próprio e sessões**, com detecção de pitch e gamificação (score, combo, acertos Perfect/Good/Miss)
 
 **Sem servidor próprio.** O jogo roda 100% no navegador (todo o áudio via Web Audio API, nunca enviado); ranking e salas online, opcionais e só com consentimento 18+, usam Supabase gerenciado (Auth anônimo, RPC security definer, Edge Function, Realtime — região São Paulo). Regras em AGENTS.md › Regras INVIOLÁVEIS 1 e 11.
 
@@ -32,7 +32,7 @@
 | Ícones | lucide-react | 1.x |
 | Linter | oxlint | 1.x |
 | Áudio | Web Audio API (nativo do browser) | — |
-| Dados | API de tablaturas (não oficial, via proxy Vite) | — |
+| Dados | Músicas e exercícios próprios, no próprio bundle | — |
 
 ### Comandos do projeto
 
@@ -110,14 +110,13 @@ src/
 │   ├── RankingAccountModal.tsx / RankingEntryModal.tsx / RankingModals.tsx  # Modais de ranking
 │   ├── ResultPanel.tsx              # Painel de resultado após a música
 │   ├── SiteNav.tsx                  # Menu superior, estado do áudio e barra de abas do celular
-│   ├── SongSearchModal.tsx          # Modal de busca de músicas no acervo
 │   ├── AmpRack.tsx          # Modal do rack completo do amp modeler PRGB Amp
 │   ├── AppearanceScreen.tsx         # Tela Aparência (lazy); peças em components/appearance/ (GameplayPreviewCanvas, PreviewPanel, controls, options, sections, GuideSection, useReducedMotion)
 │   ├── AudioRoutePanel.tsx / AudioRouting.tsx / NeuralAmpSection.tsx  # Rota de áudio, medidor de entrada e modelo neural do jogador
 │   ├── ErrorBoundary.tsx / NotFound.tsx / StorageNotice.tsx / FeedbackModal.tsx  # Recuperação de erro, 404, aviso de armazenamento e "Reportar problema"
 │   ├── OnDemand.tsx                 # Monta modais e telas só depois da primeira abertura (lazy + Suspense)
 │   ├── ProgressScreen.tsx / ProgressSummary.tsx / progress/viewModel.ts  # Meu progresso e resumo de estrelas e palhetas
-│   ├── RepertoireLibrary.tsx        # Porta de entrada do repertório próprio (o acervo externo fica dentro, como extra)
+│   ├── RepertoireLibrary.tsx        # Porta de entrada do repertório próprio
 │   ├── SessionScreen.tsx / SessionStrip.tsx  # Sessão de prática (lazy) e o resumo final sobre o último resultado
 │   ├── TrailScreen.tsx              # Trilha de evolução (lazy)
 │   ├── gameEffects.ts / hudGlow.ts  # Efeitos opcionais do canvas e brilho do COMBO
@@ -140,7 +139,7 @@ src/
 │   ├── phraseLicks.ts / endlessPhrases.ts  # Frases infinitas: frases de blues e rock em notação compacta e a lógica do modo infinito (fila de tons ou frases); docs/frases-infinitas.md
 │   ├── progress.ts / achievements.ts  # Progresso local (estrelas, palhetas, ensaio da semana) e as palhetas
 │   ├── songs.ts / songIds.ts / rankable.ts  # Motor do repertório, ids das peças e o que vale para o ranking
-│   ├── acervoFlag.ts                # VITE_ACERVO_ENABLED=false esconde todo caminho para o acervo externo
+│   ├── localParts.ts                # As músicas do PRGB achadas por id
 │   ├── audioDevices.ts / neuralAmp.ts  # Escolha de entrada e saída; validação dos modelos .nam
 │   ├── textSafety.ts                # Filtro de texto de outro jogador (controle/bidi, links, termos bloqueados)
 │   ├── latencyTest.ts               # Lógica do teste de latência (pura)
@@ -148,7 +147,7 @@ src/
 │   ├── noteTrail.ts                 # Histórico das notas tocadas no Play Free (lógica pura)
 │   ├── records.ts                   # Recordes pessoais locais (localStorage)
 │   ├── scoring.ts                   # Motor de scoring: judgeNote, multiplier, accuracy; notas ligadas (hammer-on, pull-off, slide)
-│   ├── tabsApi.ts                   # Client da API de tablaturas: busca, meta, download de tabs, normalização
+│   ├── tabsApi.ts                   # Formato de tablatura do jogo e invólucro do parser
 │   ├── turnstile.ts                 # CAPTCHA da Cloudflare, carregado sob demanda
 │   ├── synthAudio.ts                # Sintetizador de notas, MetronomeScheduler e efeitos sonoros do jogo
 │   ├── ampEngine.ts               # ⭐ DSP engine: preamp, waveshaper, tone stack, cab sim, reverb
@@ -174,15 +173,6 @@ public/
 vercel.json                          # Deploy com rewrites de tablaturas (ver AGENTS.md › Deploy)
 ```
 
-### Proxies Vite (vite.config.ts)
-
-O Vite faz proxy reverso para acessar a API de tablaturas sem CORS:
-
-- `/api/tabs/*` → API do provedor
-- `/cdn/tabs/*` → CDN de tablaturas JSON
-- `/cdn2/tabs/*` → CDN alternativo
-
-Em produção esses mesmos caminhos são reescritos pelo `vercel.json`.
 
 ---
 
@@ -263,7 +253,7 @@ O backlog fica **só** no `AGENTS.md` (seção "Problemas Conhecidos"), com dono
 - **Nunca migrar de Tailwind CSS** para outra solução de styling
 - **Nunca adicionar servidor próprio** — só Supabase gerenciado, para ranking/salas, e o jogo funciona sem ele
 - **Manter toda a UI em Português Brasileiro**
-- **Preservar a API de proxy do Vite** (`/api/tabs`, `/cdn/tabs`, `/cdn2/tabs`)
+- **Não recriar busca em provedor externo** (proxy ou rewrite) sem pedido do dono
 
 ### RECOMENDADO
 - Ao criar novos componentes, seguir o padrão `React.FC<Props>` existente
@@ -306,13 +296,13 @@ npm run lint
 
 ## 9. Fluxo do Usuário
 
-1. **Landing Page** → Usuário vê tela inicial com opções "Tocar agora" ou "Buscar música"
+1. **Landing Page** → Usuário vê tela inicial com opções "Tocar agora" ou "Repertório"
 2. **Conectar Áudio** → Ao clicar em qualquer botão, `getUserMedia` é chamado (permissão de mic)
 3. **PRGB Amp Ativo** → Som da guitarra começa a sair pelos fones/caixas em tempo real
-4. **Carregar Música** → Tab é baixada do CDN do acervo e parseada em `NoteEvent[]`
+4. **Carregar Música** → Peça do repertório ou exercício vira `NoteEvent[]`
 5. **Jogo (PracticeGame)** → Canvas mostra rails coloridos com notas scrollando. Pitch detection compara nota tocada com nota da tab
 6. **Scoring** → Perfect (de 70 ms antes a 110 ms depois da linha + MIDI exato), Good (de 150 ms antes a 260 ms depois + até um semitom ou uma oitava), Miss (passou da janela)
-7. **Modais** → Usuário pode ajustar interface de áudio, trocar preset do PRGB Amp, buscar outra música
+7. **Modais** → Usuário pode ajustar interface de áudio, trocar preset do PRGB Amp, escolher outra música
 
 ---
 
@@ -325,6 +315,5 @@ npm run lint
 | Cab Sim | Cabinet Simulation — emulação de gabinete de alto-falante de guitarra |
 | Tone Stack | Equalizador de 4 bandas (Bass, Mid, Treble, Presence) |
 | WaveShaper | Nó Web Audio que aplica distorção não-linear (emulação de válvula) |
-| Acervo | Provedor externo de tablaturas (API não oficial) |
 | Rails | As linhas horizontais coloridas do jogo onde as notas passam |
 | Hit Window | Janela de tolerância temporal para acertar uma nota (de 150 ms antes a 260 ms depois da linha) |

@@ -1,6 +1,6 @@
 import {
   AudioLines, Award, Bug, CircleHelp, CircleUserRound, Contact, Dumbbell, FileText, Gauge, Guitar, Heart,
-  History, Infinity as InfinityIcon, ListChecks, ListMusic, Palette, PlugZap, Route, Scale, Search, ShieldCheck,
+  History, Infinity as InfinityIcon, ListChecks, ListMusic, Palette, PlugZap, Route, Scale, ShieldCheck,
   SlidersHorizontal, Trophy, Grid3x3, Mic, Users, Wifi, type LucideIcon
 } from 'lucide-react';
 
@@ -9,7 +9,7 @@ import {
 
 export type NavActionId =
   | 'home' | 'continue' | 'trail' | 'exercises' | 'endless' | 'session' | 'chords' | 'freeplay'
-  | 'repertoire' | 'search' | 'duo' | 'online' | 'ranking' | 'progress' | 'records' | 'appearance' | 'account'
+  | 'repertoire' | 'duo' | 'online' | 'ranking' | 'progress' | 'records' | 'appearance' | 'account'
   | 'demo' | 'connect' | 'audio' | 'amp' | 'latency' | 'recorder'
   | 'guide' | 'feedback' | 'support' | 'privacy' | 'terms' | 'licenses' | 'contact';
 
@@ -18,7 +18,6 @@ export type NavSection = 'praticar' | 'musicas' | 'progresso' | 'aparencia' | nu
 
 export interface NavState {
   rankingOn: boolean; // without it there is no ranking, account or online pair
-  acervoOn: boolean; // the external catalog search follows its flag
   isAudioRunning: boolean;
   hasAccount: boolean;
   continueTitle: string | null; // the last song, when there is one to go back to
@@ -45,9 +44,8 @@ export const practiceEntries = ({ continueTitle }: NavState, withFreePlay = true
   ...(withFreePlay ? [{ id: 'freeplay' as const, label: 'Play Free', hint: 'Só ouvir a guitarra e ver as notas.', icon: Guitar }] : [])
 ];
 
-export const musicEntries = ({ acervoOn }: NavState): NavEntry[] => [
-  { id: 'repertoire', label: 'Repertório', hint: 'A setlist da casa: peças prontas para tocar.', icon: ListMusic },
-  ...(acervoOn ? [{ id: 'search' as const, label: 'Buscar músicas', hint: 'Tablaturas de um banco externo (experimental).', icon: Search }] : [])
+export const musicEntries = (): NavEntry[] => [
+  { id: 'repertoire', label: 'Repertório', hint: 'A setlist da casa: peças prontas para tocar.', icon: ListMusic }
 ];
 
 export const duoEntries = ({ rankingOn }: NavState): NavEntry[] => [

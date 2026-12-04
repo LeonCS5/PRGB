@@ -80,7 +80,6 @@ const MENU_PATHS: Path[] = [
   { name: 'F08 Sessão de prática', go: (p) => openPlace(p, 'Praticar', /^Sessão de prática/), arrives: heading('Sessão de prática') },
   { name: 'F09 Treino de acordes', go: (p) => openPlace(p, 'Praticar', /^Treino de acordes/), arrives: heading(/^Treino de acordes/) },
   { name: 'F10 Repertório', go: (p) => openPlace(p, 'Músicas', /^Repertório/), arrives: heading('Repertório') },
-  { name: 'F11 Buscar músicas', go: (p) => openPlace(p, 'Músicas', /^Buscar músicas/), arrives: dialog(/Acervo externo/) },
   {
     name: 'F13 Play Free', arrives: heading('Play Free'),
     go: (p) => isWide(p) ? button(p.getByRole('banner'), 'Play Free').click() : openPlace(p, 'Praticar', /^Play Free/)
@@ -108,8 +107,7 @@ const MENU_PATHS: Path[] = [
 const HOME_PATHS: Path[] = [
   { name: 'F01 Tocar agora', go: (p) => button(main(p), /^Tocar agora/).click(), arrives: game },
   { name: 'F02 Continuar (herói)', go: (p) => button(main(p), /^Continuar/).click(), arrives: game },
-  { name: 'F11 Buscar (herói)', go: (p) => button(main(p), /^Buscar músicas/).click(), arrives: dialog(/Acervo externo/) },
-  { name: 'F11 Buscar (campo da setlist)', go: (p) => button(main(p), /^Buscar uma música/).click(), arrives: dialog(/Acervo externo/) },
+  { name: 'F10 Repertório (herói)', go: (p) => button(main(p), /^Repertório Peças/).click(), arrives: heading('Repertório') },
   { name: 'F14 Dupla no mesmo computador (herói)', go: (p) => button(main(p), 'No mesmo computador').click(), arrives: dialog(/Dupla no mesmo computador/) },
   { name: 'F15 Dupla online (herói)', go: (p) => button(main(p), 'Online, com código').click(), arrives: dialog('Dupla online') },
   { name: 'F10 Peça da setlist toca direto', go: (p) => button(main(p), /^Tocar Greensleeves/).click(), arrives: game },
@@ -205,14 +203,14 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       for (const name of ['Privacidade', 'Termos', 'Licenças']) await expect(footer.getByRole('link', { name })).toBeVisible();
       await expect(footer.getByRole('button', { name: 'Contato' })).toBeVisible();
       await expect(footer.getByRole('link', { name: /Apoie/ })).toBeAttached();
-      await expect(footer.getByText(/não é afiliado a esse provedor/)).toBeAttached();
+      await expect(footer.getByText(/domínio público e originais do PRGB/).last()).toBeAttached();
       await expect(page.getByRole('complementary', { name: 'O que você precisa' })).toBeAttached();
       await expect(page.getByRole('heading', { level: 2, name: 'Do cabo ao primeiro riff.' })).toBeAttached();
     });
 
     test('a dupla está inteira na primeira dobra e não há rolagem lateral', async ({ page }) => {
       await home(page);
-      for (const name of [/^Continuar/, /^Tocar agora/, /^Buscar músicas/, 'No mesmo computador', 'Online, com código']) {
+      for (const name of [/^Continuar/, /^Tocar agora/, /^Repertório Peças/, 'No mesmo computador', 'Online, com código']) {
         await expect(button(main(page), name)).toBeInViewport({ ratio: 1 });
       }
       await expect(tabs(page)).toBeVisible();
@@ -360,7 +358,7 @@ test.describe('celular deitado', () => {
 
   test('as ações do herói e a dupla estão na primeira dobra', async ({ page }) => {
     await home(page);
-    for (const name of [/^Continuar/, /^Tocar agora/, /^Buscar músicas/, /^No mesmo computador/, /^Online, com código/]) {
+    for (const name of [/^Continuar/, /^Tocar agora/, /^Repertório Peças/, /^No mesmo computador/, /^Online, com código/]) {
       await expect(button(main(page), name)).toBeInViewport({ ratio: 1 });
     }
   });

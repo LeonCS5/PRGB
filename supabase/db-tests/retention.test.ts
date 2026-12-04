@@ -122,3 +122,18 @@ describe('retention', () => {
     expect(after).toEqual({ orphan: false, sessions: 1 });
   });
 });
+
+describe('removal of the external catalog', () => {
+  it('deletes the parts of the catalog, with what hangs on them, and keeps our own', async () => {
+    await db.query(
+      `insert into public.song_parts (song_id, part_id, revision_id, title, artist, track_name, scorable_notes, duration_ms, max_score)
+       values (900, 0, 1, 'De fora', 'Banda', 'Guitarra', 10, 60000, 4500)`);
+    const own = 'select song_id from public.song_parts where song_id <= 0 order by song_id';
+    const before = (await db.query(own)).rows;
+
+    await db.exec(readMigration('remove_external_parts'));
+
+    expect((await db.query('select 1 from public.song_parts where song_id > 0')).rows).toEqual([]);
+    expect((await db.query(own)).rows).toEqual(before);
+  });
+});

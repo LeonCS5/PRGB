@@ -101,7 +101,7 @@ export const OnlinePracticeGame: React.FC<OnlinePracticeGameProps> = ({
 
   return (
     <div className="h-dvh w-full">
-      <PracticeGame parts={[myPart]} playerNames={null} challenge={null} onOpenSearch={() => undefined} onExit={exit}
+      <PracticeGame parts={[myPart]} playerNames={null} challenge={null} onChangeSong={() => undefined} onExit={exit}
         onOpenAudioSettings={onOpenAudioSettings} ampEngine={ampEngine} onOpenAmpRack={onOpenAmpRack} online={online} />
       <Countdown startAtMs={startAtMs} />
       {myRun && (

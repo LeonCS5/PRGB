@@ -216,7 +216,7 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
                           key={pid}
                           type="button"
                           onClick={() => ampEngine?.setPreset(pid)}
-                          className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition truncate cursor-pointer ${
+                          className={`min-h-11 py-2 px-1 rounded-xl text-xs leading-tight font-bold border transition cursor-pointer ${
                             isSel
                               ? 'border-amp-500 bg-amp-700/60 text-amp-300'
                               : 'border-ink-800 bg-ink-800 text-ink-300 hover:text-ink-100'
@@ -245,7 +245,7 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
                     step={0.01}
                     value={toneSettings?.masterVolume ?? 0.75}
                     onChange={(e) => ampEngine?.setMasterVolume(Number(e.target.value))}
-                    className="w-full accent-amp-400 h-1.5 bg-ink-800 rounded-lg cursor-pointer"
+                    className="h-11 w-full cursor-pointer accent-amp-400"
                   />
                 </div>
               </div>

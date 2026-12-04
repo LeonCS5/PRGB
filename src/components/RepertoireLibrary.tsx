@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Music, Play, Search } from 'lucide-react';
+import { Music, Play } from 'lucide-react';
 import { SONG_CATALOG } from '../content/songs';
 import type { GamePart } from '../context/gameSession';
-import { isAcervoEnabled } from '../services/acervoFlag';
 import { getPersonalBest } from '../services/records';
+import { SPEED_OPTIONS } from '../context/sessionSettings';
 import { LEVEL_NAMES } from '../services/exercises';
 import { isRankableSongId } from '../services/rankable';
 import { songSongId } from '../services/songIds';
@@ -13,13 +13,12 @@ import { CoverArt } from './poster';
 
 export interface RepertoireLibraryProps {
   onPlay: (part: GamePart) => void;
-  onSearch: () => void;
   onExit: () => void;
 }
 
 const SLEEVES = ['sleeve-6', 'sleeve-4', 'sleeve-2', 'sleeve-1', 'sleeve-5', 'sleeve-3'];
 
-export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, onSearch, onExit }) => {
+export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, onExit }) => {
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const request = useRef(0);
@@ -72,7 +71,7 @@ export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, on
               </p>
               {info.parts.map((part, partIndex) => {
                 const songId = songSongId(info.code, part.code);
-                const bests = [1, 0.75, 0.5].flatMap((speed) => {
+                const bests = [...SPEED_OPTIONS].reverse().flatMap((speed) => {
                   const best = getPersonalBest(songId, 0, speed);
                   return best ? [best] : [];
                 });
@@ -91,10 +90,6 @@ export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, on
             </article>
           ))}
         </div>
-        {isAcervoEnabled() && <button type="button" onClick={onSearch} disabled={loadingId !== null}
-          className="btn-line mt-10 justify-start! text-left disabled:opacity-70">
-          <Search size={18} className="shrink-0 text-signal-300" aria-hidden="true" /> Buscar músicas (experimental)
-        </button>}
       </div>
     </main>
   );

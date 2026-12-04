@@ -124,6 +124,13 @@ describe('recordRun stars', () => {
     expect(weeklyProgress(result.progress, at(2026, 11, 16)).daysDone).toBe(1);
   });
 
+  it('gives stars only at 1× song speed', () => {
+    for (const speed of [0.25, 0.9, 1.5]) {
+      expect(play(createProgress(), { speed }).report).toMatchObject({ rated: false, stars: 0 });
+    }
+    expect(play(createProgress(), { speed: 1 }).report.rated).toBe(true);
+  });
+
   it('gives no stars or picks for a speed change, but the time still counts', () => {
     const result = play(createProgress(), { speedChanged: true });
     expect(result.report.stars).toBe(0);

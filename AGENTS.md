@@ -12,7 +12,7 @@
 Um app web (React + TypeScript + Vite) de prática de guitarra gratuito:
 - Captura áudio da guitarra real via interface USB (Web Audio API, 48kHz, sem processamento do OS)
 - Processa o som em tempo real com o motor **PRGB Amp** (amplificador + gabinete + reverb + noise gate)
-- Oferece exercícios, trilha de evolução, repertório próprio e sessões de prática; a busca em um acervo externo de tablaturas é um extra experimental
+- Oferece exercícios, trilha de evolução, repertório próprio e sessões de prática
 - Renderiza um jogo de prática estilo "rails" em Canvas 2D com detecção de pitch e scoring
 
 **Sem servidor próprio.** O jogo roda 100% no navegador, sem conta e até offline. Ranking e salas online (opcionais, 18+, com consentimento) usam **Supabase** gerenciado na região São Paulo (Auth anônimo, RPC security definer, Edge Function, Realtime).
@@ -40,8 +40,8 @@ npm test           # Testes (Vitest) dos services
 ```
 PRGB/
 ├── index.html                       # HTML shell: título, meta/Open Graph, fontes locais (public/fonts)
-├── vite.config.ts                   # Vite config + proxies de tablaturas (dev) + plugin que gera o sw.js
-├── vercel.json                      # Deploy: rewrites de tablaturas (proxy sem backend), SPA, cache
+├── vite.config.ts                   # Vite config + plugin que gera o sw.js
+├── vercel.json                      # Deploy: SPA, cabeçalhos de segurança, cache
 ├── package.json                     # Dependencies & scripts
 ├── tsconfig.app.json                # TypeScript config (strict, ES2023, bundler mode)
 ├── tsconfig.e2e.json                # TypeScript do e2e (e2e/ e playwright.config.ts), só conferência de tipos
@@ -116,7 +116,8 @@ PRGB/
 │   │   ├── SessionStrip.tsx         # Resumo final da sessão (exercícios, tempo, estrelas, precisão média) sobre o resultado do último exercício; os anteriores vão direto para o próximo, com contagem de 3 s
 │   │   ├── TrailScreen.tsx          # Trilha de evolução (lazy): etapas, passos com estrelas, "Continue daqui"; só lê o progresso local
 │   │   ├── ChordTrainer.tsx / ChordDiagram.tsx / chordDiagramModel.ts  # Treino de acordes (lazy, experimental, rodada 28): configuração, contagem, treino sem cronômetro e desafio de 30/60/90 s, resultado; diagrama SVG do acorde e o que ele mostra (cordas mudas e soltas, casa inicial, pestana), sem desenho no model
-│   │   ├── RepertoireLibrary.tsx    # Tela do repertório próprio: porta de entrada das músicas; o acervo externo fica dentro, como extra experimental
+│   │   ├── RepertoireLibrary.tsx    # Tela do repertório próprio: porta de entrada das músicas
+│   │   ├── LocalSongSelect.tsx      # Lista das músicas do PRGB usada pelas duas duplas
 │   │   ├── AppearanceScreen.tsx     # Tela Aparência (lazy): categorias, preview ao vivo, presets; controles em components/appearance/
 │   │   ├── ProgressSummary.tsx      # Estrelas, palhetas, ensaio da semana e nível, no resultado e no repertório
 │   │   ├── GameMoreSheet.tsx        # Folha "Mais" do jogo no celular; em telas largas só repassa os controles
@@ -141,7 +142,6 @@ PRGB/
 │   │   ├── RankingModals.tsx        # Orquestrador dos modais de ranking (entry, account, leaderboard)
 │   │   ├── ResultPanel.tsx          # Painel de resultado após o fim de uma música
 │   │   ├── SiteNav.tsx              # Menu superior, estado do áudio e barra de abas do celular
-│   │   ├── SongSearchModal.tsx      # Modal: busca no acervo + seleção de faixa
 │   │   ├── TrackSelector.tsx / trackLabels.ts # Cartões de faixa (número, instrumento, cordas, afinação, nível, recorde): os mesmos na busca solo, na dupla local e para o convidado da sala online
 │   │   ├── AmpRack.tsx      # Modal: rack completo do amp modeler
 │   │   ├── OnDemand.tsx             # LazyScreen (mensagem de carregamento e "Tentar de novo" numa tela lazy) e OnDemand (monta um modal só depois da primeira abertura)
@@ -174,7 +174,6 @@ PRGB/
 │   │   ├── gameplayPreview.ts       # Imagem estática do jogo para a tela Aparência, desenhada com as mesmas funções do jogo
 │   │   ├── useGameplayLook.ts       # Hook que junta aparência, paleta e estilo de nota para o canvas
 │   │   ├── rankingStyles.ts         # Classes Tailwind compartilhadas dos botões e modais do ranking
-│   │   ├── DevTabInspector.tsx / ../services/devRawTab.ts  # Só em DEV (rodada 21): inspetor da tablatura, aberto com Ctrl+Alt+I ou `?tela=inspetor-tab`; mostra quais chaves do JSON bruto baixado o parser lê e quais ignora (só nomes, contagens e tipos, nunca valores); fora do build de produção
 │   │   ├── devScenes.ts / devRanking.ts  # Só em DEV (`?tela=...`): atalhos para telas difíceis de alcançar e um ranking fictício; fora do build de produção
 │   │   └── testCanvas.ts            # Ajudante de teste: contexto 2D que grava cada chamada, para comparar um desenho instrução por instrução
 │   │
@@ -182,7 +181,7 @@ PRGB/
 │   │   ├── songs.ts / songIds.ts    # Motor do repertório (notação compacta, carga lazy) e ids das peças (a partir de -200000, nunca renumerar)
 │   │   ├── progress.ts              # Progresso local: estrelas, palhetas e ensaio da semana (localStorage, entra na exportação e na exclusão)
 │   │   ├── rankable.ts              # Único ponto que decide o que vale para o ranking (isRankableSongId)
-│   │   ├── acervoFlag.ts            # VITE_ACERVO_ENABLED=false esconde todo caminho para o acervo externo
+│   │   ├── localParts.ts            # As músicas do PRGB achadas por id (demo, repertório, exercícios)
 │   │   ├── audioEngine.ts           # Captura, channel routing, pitch (NSDF), corda/casa estimadas, fila start/stop com fade
 │   │   ├── detection/               # Detecção guiada (rodada 22): confere se a nota que a música pede está soando, em vez de descobrir qual nota é. `fft.ts`, `onsetFlux.ts` (início de nota por fluxo espectral), `expectedPitch.ts` (NSDF só em torno do período esperado, janela por nota, acorde por picos), `guidedDetector.ts` (janela de 4096, nível, ataques; porta de nível 0,0015), `attackAttribution.ts` (o ataque é da nota mais próxima; atraso aprendido), `guidedJudge.ts` (devolve um pitch para o `judgeNote`), `shadow.ts` (contagem das duas leituras); `detection.test.ts`
 │   │   ├── fixedCadence.ts          # Cadência da análise do pitch: ~60 análises por segundo no relógio do áudio (`FixedCadence`, `ANALYSIS_HZ`), seja qual for a taxa de atualização da tela; o laço do `audioEngine` acorda a cada quadro, mas só analisa nesse ritmo
@@ -207,9 +206,8 @@ PRGB/
 │   │   ├── noteTrail.ts             # Histórico das notas tocadas no Play Free (lógica pura)
 │   │   ├── records.ts               # Recordes pessoais locais: armazenamento, consulta e exportação (localStorage)
 │   │   ├── scoring.ts               # Motor de scoring: judgeNote, acumulação de estado, multiplier, accuracy; notas ligadas (hammer-on, pull-off, slide): `classifyAttackRequirement`, `buildJudgeContexts` e `LEGATO_*`
-│   │   ├── tabsApi.ts               # API client + normalizer (cordas 0-indexed no JSON bruto, ties, grace, técnicas, beatGrid)
+│   │   ├── tabsApi.ts               # Formato de tablatura do jogo e invólucro do parser compartilhado (cordas 0-indexed no JSON bruto, ties, grace, técnicas, beatGrid)
 │   │   ├── tabNormalizer.golden.test.ts / golden/ / score.test.ts  # Teste dourado do parser (rodada 21, F0): `golden/tabs.golden.txt` guarda um hash por tab (demo, repertório, 3.339 variantes de exercício, fixtures de `golden/rawCases.ts`, `normalizeSongMeta`); `golden/legacyNormalizer.ts` é a cópia congelada do parser antigo, comparada chamada a chamada com o atual (apagar com a prova quando o snapshot bastar); `score.test.ts` confere `READ_KEYS` com um Proxy e o inspetor
-│   │   ├── vercelRewrites.test.ts   # Confere que os caminhos do acervo casam com os rewrites do vercel.json e os de fora não
 │   │   ├── turnstile.ts             # CAPTCHA da Cloudflare: carrega o script sob demanda e só com consentimento (lógica testável)
 │   │   ├── synthAudio.ts            # SFX + MetronomeScheduler (cliques agendados no relógio do AudioContext)
 │   │   ├── ampEngine.ts           # DSP chain: preamp→waveshaper→EQ→cab→reverb→output
@@ -260,7 +258,7 @@ PRGB/
 ├── CHANGELOG.md                     # Resumo das rodadas
 │
 └── public/
-    ├── .well-known/security.txt     # Contato de segurança (relato privado de vulnerabilidades no GitHub, sem e-mail) (renovar o Expires antes de 2027-11-10)
+    ├── .well-known/security.txt     # Contato de segurança (aponta para a Política, que mostra o e-mail de contato no clique; o repositório é privado) (renovar o Expires antes de 2027-11-10)
     ├── robots.txt, sitemap.xml      # Descoberta
     ├── favicon.svg                  # Logo (palheta laranja com onda de sinal)
     ├── fonts/                       # Fontes locais (Inter, Space Grotesk, JetBrains Mono — woff2)
@@ -294,8 +292,8 @@ PRGB/
 3. Opcional: `VITE_SUPPORT_URL` com o link de apoio (Ko-fi, Pix, GitHub Sponsors...).
    - Opcional: `VITE_TURNSTILE_SITE_KEY`, a chave pública do CAPTCHA da Cloudflare na entrada do ranking. Sem ela, a conta é criada sem verificação. Só ligue o CAPTCHA no Supabase (Authentication › Attack Protection, com a chave secreta) depois que o deploy publicado tiver essa variável; antes disso, toda criação de conta falha.
 4. Na Edge Function `register-part`, configurar `ALLOWED_ORIGINS` para incluir a URL de produção (`https://prgb.vercel.app`) e os ambientes de preview/local.
-5. `/api/tabs/*`, `/cdn/tabs/*` e `/cdn2/tabs/*` são reescritos para o provedor de tablaturas pela própria plataforma Vercel (sem backend nosso). Funciona em produção. O CDN reserva não tem todas as tablaturas e responde 403 para as que faltam; o app só o tenta se o principal falhar.
-6. **Cabeçalhos de segurança e entrega estática (`vercel.json`).** Todas as rotas saem com CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy` (só `microphone=(self)`). A CSP não tem `unsafe-inline` nem `unsafe-eval` em script; `'wasm-unsafe-eval'` é do motor neural e `style-src-attr 'unsafe-inline'` é só para os `style=""` calculados. Terceiros liberados: `https://challenges.cloudflare.com` (Turnstile) e o host exato do Supabase (`https://` e `wss://`). Novo serviço externo, fonte, worker, `blob:` ou script inline exige mudar a CSP **e** provar no navegador (servir o `dist` com esses cabeçalhos; zero violações no console e nos eventos `securitypolicyviolation`: landing, jogo com microfone, painel de áudio, motor neural, entrada do ranking com Turnstile). Os rewrites do acervo casam só com os caminhos que o `tabsApi` monta (`songs`, `meta/<id>`, `<songId>/<revisionId>/<image>/<partId>.json`): mudou o caminho no `tabsApi`? Atualize o `vercel.json` junto. A instalação usa `npm ci` e `engines.node >= 22`. Operação, incidente e backup: `docs/operacao.md`.
+5. Não há proxy para serviços externos: o único rewrite é o da SPA.
+6. **Cabeçalhos de segurança e entrega estática (`vercel.json`).** Todas as rotas saem com CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy` (só `microphone=(self)`). A CSP não tem `unsafe-inline` nem `unsafe-eval` em script; `'wasm-unsafe-eval'` é do motor neural e `style-src-attr 'unsafe-inline'` é só para os `style=""` calculados. Terceiros liberados: `https://challenges.cloudflare.com` (Turnstile) e o host exato do Supabase (`https://` e `wss://`). Novo serviço externo, fonte, worker, `blob:` ou script inline exige mudar a CSP **e** provar no navegador (servir o `dist` com esses cabeçalhos; zero violações no console e nos eventos `securitypolicyviolation`: landing, jogo com microfone, painel de áudio, motor neural, entrada do ranking com Turnstile). A instalação usa `npm ci` e `engines.node >= 22`. Operação, incidente e backup: `docs/operacao.md`.
 7. **Para conferir produção, compare o conteúdo ou o hash do bundle com o log do build.** O último rewrite devolve a página do app com status 200 para quase qualquer caminho, então o status sozinho não prova nada.
 
 ---
@@ -343,12 +341,12 @@ Guitarra → USB Interface → getUserMedia(48kHz, raw, sem noise suppress)
 
 ### Marca
 - Nome: **PRGB**. Não usar nomes de produtos de terceiros em UI, código ou comentários.
-- O conteúdo vem de um provedor externo de tablaturas: o rodapé precisa manter o aviso de não afiliação, e a Política precisa continuar dizendo que ele existe e o que recebe.
+- O conteúdo musical é só do PRGB (domínio público e originais). Não há busca nem proxy de provedor externo; o site separado Riffhero cuida disso e o PRGB não aponta para ele (decisão do dono).
 - Sem nomes de artistas, músicas ou marcas em chamadas, exemplos, presets e textos do site: nomes de terceiros só aparecem nos resultados que o jogador buscar. Exceção, liberada pelo dono: o nome do autor de uma peça de domínio público do repertório (`src/content/songs/`), como crédito de autoria na própria peça.
 - Alegações só com prova: nada de números de acervo, "baixa latência", "válvulas" ou "emulação". O PRGB Amp é um simulador.
 - Licenças de terceiros não são uso de marca: `public/nam/`, `src/vendor/nam-engine/` e `/fonts` mantêm os avisos originais, como a licença exige. O código em `src/vendor/` não se edita.
-- O nome desse provedor só aparece onde é funcional: hosts em `vercel.json`, `vite.config.ts` e `handler.ts`, o código de erro devolvido pela função já publicada e as migrations congeladas.
-- Projeto gratuito; o único "monetizar" é o link "Apoie o projeto" (`VITE_SUPPORT_URL`, com fallback para estrela no GitHub).
+- O nome do antigo provedor só aparece onde é funcional: `handler.ts`, o código de erro da função já publicada e as migrations congeladas.
+- Projeto gratuito; o único "monetizar" é o link "Apoie o projeto" (página `public/apoie/` com Pix; `VITE_SUPPORT_URL` troca o destino).
 
 ### Linting
 - **oxlint** (`.oxlintrc.json`) — NÃO instalar ESLint, prettier, ou similares
@@ -363,7 +361,7 @@ Guitarra → USB Interface → getUserMedia(48kHz, raw, sem noise suppress)
 3. **Não trocar Tailwind CSS** por outra solução de styling.
 4. **Não usar `any`** sem justificativa em comentário adjacente.
 5. **Toda UI em Português Brasileiro.** Variáveis em inglês.
-6. **Não alterar os proxies Vite** (`/api/tabs`, `/cdn/tabs`, `/cdn2/tabs`) sem entender o CORS routing.
+6. **Não recriar a busca em provedor externo** (nem proxies ou rewrites para ele) sem pedido do dono.
 7. **Não usar `setTimeout`/`setInterval`** para timing de áudio — usar `AudioContext.currentTime`.
 8. **Não manipular DOM diretamente** — usar React refs.
 9. **Não usar CSS inline** (`style={{}}`) exceto para valores dinâmicos calculados.
@@ -638,7 +636,7 @@ Formato: `- [ ] **Item** — descrição` + `(@agente, rodada, branch, status)`.
 - [ ] **Resíduos do redesenho** — painel de Áudio e rack do amp seguem densos (só cabeçalho e botões mudaram); Play Free e dupla online quase não mudaram; o cabeçalho de Exercícios, Play Free e jogo mantém "← PRGB"; a barra de abas do celular continua sem Trilha e Modos
 
 ### E-mail de contato escondido de robôs (branch `claude/esconder-email`)
-- [x] **O endereço não aparece em texto puro** — o dono não pode criar outro e-mail e escolheu escondê-lo de coletores. Nenhum arquivo do repositório nem do `dist` o traz (nem invertido): `src/content/contact.ts` guarda códigos de caractere deslocados e `scripts/contact-leak.test.ts` barra a volta. Os textos legais usam a marca `CONTACT_MARK`; a Política, os Termos e o "Reportar problema" mostram "Mostrar e-mail de contato" e o endereço (link `mailto:`, com foco) só depois do clique; o "Contato" do rodapé é um botão que monta o `mailto:` no clique; a mensagem de pontuação recusada manda para a Política; o `security.txt` aponta para o relato privado de vulnerabilidades do GitHub. `LEGAL_VERSION` não mudou (o canal é o mesmo). **Nunca escreva o endereço** em código, texto, teste, doc ou commit. `check:bundle`: a primeira carga contada foi de 138,8 para 151,7 kB (limites 140 → 152, entrada 75 → 86, total 378 → 379) porque o empacotador passou o texto legal, antes num chunk compartilhado que o `index.html` já pré-carregava e a conta ignorava, para a entrada; o download real (entrada + todos os `modulepreload`) foi de 177,0 para 177,7 kB. (@claude; testes, build e e2e no Edge do Windows; **limites**: esconde de robôs que leem arquivos ou o HTML, não de quem executa JavaScript e clica, nem de uma pessoa; o endereço continua no histórico do git e no que já foi copiado ou indexado; **não testado**: abrir o programa de e-mail de verdade, Firefox, Safari, celular, leitor de tela)
+- [x] **O endereço não aparece em texto puro** — o dono não pode criar outro e-mail e escolheu escondê-lo de coletores. Nenhum arquivo do repositório nem do `dist` o traz (nem invertido): `src/content/contact.ts` guarda códigos de caractere deslocados e `scripts/contact-leak.test.ts` barra a volta. Os textos legais usam a marca `CONTACT_MARK`; a Política, os Termos e o "Reportar problema" mostram "Mostrar e-mail de contato" e o endereço (link `mailto:`, com foco) só depois do clique; o "Contato" do rodapé é um botão que monta o `mailto:` no clique; a mensagem de pontuação recusada manda para a Política; o `security.txt` aponta para a Política. `LEGAL_VERSION` não mudou (o canal é o mesmo). **Nunca escreva o endereço** em código, texto, teste, doc ou commit. `check:bundle`: a primeira carga contada foi de 138,8 para 151,7 kB (limites 140 → 152, entrada 75 → 86, total 378 → 379) porque o empacotador passou o texto legal, antes num chunk compartilhado que o `index.html` já pré-carregava e a conta ignorava, para a entrada; o download real (entrada + todos os `modulepreload`) foi de 177,0 para 177,7 kB. (@claude; testes, build e e2e no Edge do Windows; **limites**: esconde de robôs que leem arquivos ou o HTML, não de quem executa JavaScript e clica, nem de uma pessoa; o endereço continua no histórico do git e no que já foi copiado ou indexado; **não testado**: abrir o programa de e-mail de verdade, Firefox, Safari, celular, leitor de tela)
 
 ### Rodada 30 — redesenho "lambe-lambe" e menu em todas as telas (branch `claude/design-prgb`)
 - [ ] **Menu persistente** — arquitetura de `docs/design/inventario-ux.md`: Praticar, Músicas, Dupla, Play Free, Ranking, Progresso, Áudio, Aparência, Conta e "Mais" no topo; no celular abas Praticar, Músicas, Dupla, Ranking (ou Progresso) e Mais. Some só no jogo, no Play Free, na dupla e na rodada de acordes. As telas viraram uma pilha (`pages` no `App.tsx`): o menu substitui a tela; abrir de dentro (sessão a partir da Trilha) empilha; o Voltar fecha uma camada por vez e a partida em andamento continua protegida (@claude; `npm run e2e` e `e2e:caminhos` no Edge; **não testado**: Firefox, Safari, celular real, leitor de tela)
@@ -647,6 +645,9 @@ Formato: `- [ ] **Item** — descrição` + `(@agente, rodada, branch, status)`.
 
 ### Páginas para buscadores (branch `claude/seo`)
 - [ ] **Páginas estáticas e SEO** — `public/{trilha,exercicios,repertorio,afinador}/index.html`, sem script, geradas dos dados do app por `scripts/seo-pages.ts` (mudou a trilha, um exercício ou uma peça? `UPDATE_SEO=1 npx vitest run scripts/seo-pages.test.ts`; sem isso o teste falha); estilo em `public/paginas.css`; links no rodapé, `<noscript>` com texto, sitemap com 5 endereços. O `sw.js` deixa esses caminhos para a rede (`STATIC_PAGES`): página nova precisa entrar lá. Verificação do Google Search Console em `public/google162bd50cf73315b2.html` (não apagar). (@claude; testado no Edge com o build e a CSP; **não testado**: os endereços na Vercel, indexação, Firefox, Safari, celular real, leitor de tela)
+
+### Acervo externo removido (branch `claude/sem-acervo`)
+- [ ] **PRGB só com conteúdo próprio** — pedido do dono: a busca externa agora é do site separado Riffhero. Código, proxies, rewrites, `VITE_ACERVO_ENABLED`, inspetor de tablatura e textos legais (`LEGAL_VERSION` 2026-12-04) removidos/atualizados; as duas duplas ganharam a lista de músicas do PRGB. As entradas antigas deste backlog sobre o acervo são histórico. Supabase (função `register-part`, migrations) não mudou. **Publicar só com o OK do dono, depois de o Riffhero estar confirmado.** (@claude; **não testado**: guitarra real, dupla online na produção, Firefox, Safari, celular; o texto legal precisa da revisão do dono)
 
 ### Pendências conhecidas (sem dono)
 - [ ] **Permissão do provedor de tablaturas** — os termos dele proíbem transmitir, reutilizar e baixar o conteúdo sem autorização escrita. É o maior risco legal do projeto; depende de decisão do humano.
@@ -671,7 +672,7 @@ Formato: `- [ ] **Item** — descrição` + `(@agente, rodada, branch, status)`.
 Landing Page → Clica "Tocar" ou "Buscar" → getUserMedia() → PRGB Amp Ativo
     │                                                            │
     ▼                                                            ▼
-  Busca no acervo → Seleciona Música → Download Tab JSON → Parse para NoteEvent[]
+  Escolhe peça do repertório ou exercício → Parse para NoteEvent[]
                                                                  │
                                                                  ▼
                                                     Canvas Game (PRGB Rails)
@@ -695,7 +696,6 @@ Landing Page → Clica "Tocar" ou "Buscar" → getUserMedia() → PRGB Amp Ativo
 | Cab Sim | Cabinet Simulation — filtros que emulam alto-falantes de guitarra |
 | Tone Stack | EQ de 4 bandas (Bass 110Hz, Mid 750Hz, Treble 2.8kHz, Presence 4.5kHz) |
 | WaveShaper | Web Audio node para distorção não-linear (simulação de clipping não linear) |
-| Acervo | Provedor externo de tablaturas (API não oficial) |
 | Rails | Linhas horizontais coloridas onde notas scrollam (cada corda = 1 cor) |
 | Hit Window | Janela de tolerância para acertar nota: Good de 150 ms antes a 260 ms depois da linha, Perfect de 70 ms antes a 110 ms depois |
 | NoteEvent | Estrutura normalizada de uma nota: `{timeMs, string, fret, midiNote, freqHz, ...}` |

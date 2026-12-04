@@ -1,18 +1,18 @@
-import { isAcervoEnabled } from '../services/acervoFlag';
 import { PickBadge } from './poster';
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Cable, Check, Music, Play, Users, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Cable, Check, Play, Users, X } from 'lucide-react';
 import { ModalFrame } from './ModalFrame';
 import { ErrorNotice } from './ErrorNotice';
+import { LocalSongSelect } from './LocalSongSelect';
+import { demoPart } from '../services/localParts';
 import type { PlayerSlot } from '../services/audioEngine';
 import { NICKNAME_ERROR_MESSAGES, validateNickname } from '../services/nickname';
 import { useAudioSession, useLatestPitch } from '../context/AudioSessionContext';
-import { DEFAULT_PLAYER_NAMES } from '../context/gameSession';
+import { DEFAULT_PLAYER_NAMES, type GamePart } from '../context/gameSession';
 
 export interface DuoSetupModalProps {
   onCancel: () => void;
-  onPlayDemo: (names: [string, string]) => void;
-  onSearchSong: (names: [string, string]) => void;
+  onPlay: (part: GamePart, names: [string, string]) => void;
 }
 
 const TITLE_ID = 'duo-setup-title';
@@ -201,29 +201,22 @@ const NamesStep: React.FC<{ names: [string, string]; onChange: (names: [string, 
   );
 };
 
-const SongStep: React.FC<{ onBack: () => void; onSearch: () => void; onDemo: () => void }> = ({ onBack, onSearch, onDemo }) => (
+const SongStep: React.FC<{ onBack: () => void; onPlay: (part: GamePart) => void }> = ({ onBack, onPlay }) => (
   <>
     <StepHeading step={3} label="MÚSICA" title="Escolham a música" />
-    <p className="mt-3 text-sm leading-6 text-ink-300">
-      {isAcervoEnabled() ? 'Na busca, escolham a parte de cada um: a mesma parte, para competir, ou partes diferentes, como base e solo. Faixas de baixo também funcionam.' : 'Os dois tocam o exercício do PRGB, cada um com sua guitarra.'}
-    </p>
-    <div className="mt-5 grid gap-3 sm:grid-cols-2">
-      {isAcervoEnabled() && <button type="button" onClick={onSearch} className="flex min-h-24 cursor-pointer items-center gap-3 rounded-xl border border-amp-500/40 bg-amp-500/10 p-4 text-left transition hover:bg-amp-500/15">
-        <Music size={22} className="shrink-0 text-amp-300" aria-hidden="true" />
-        <span><span className="block font-bold text-ink-100">Buscar música</span><span className="mt-1 block text-xs text-ink-300">Acervo de músicas, uma parte para cada jogador</span></span>
-      </button>}
-      <button type="button" onClick={onDemo} className="flex min-h-24 cursor-pointer items-center gap-3 rounded-xl border border-signal-500/30 bg-signal-500/5 p-4 text-left transition hover:bg-signal-500/10">
-        <Play size={22} className="shrink-0 text-signal-300" aria-hidden="true" />
-        <span><span className="block font-bold text-ink-100">Pentatônica em Lá menor</span><span className="mt-1 block text-xs text-ink-300">Os dois tocam a pentatônica, sem internet</span></span>
-      </button>
-    </div>
+    <p className="mt-3 text-sm leading-6 text-ink-300">Os dois tocam a mesma música, cada um com sua guitarra.</p>
+    <button type="button" onClick={() => onPlay(demoPart())} className="mt-5 flex min-h-24 w-full cursor-pointer items-center gap-3 rounded-xl border border-signal-500/30 bg-signal-500/5 p-4 text-left transition hover:bg-signal-500/10">
+      <Play size={22} className="shrink-0 text-signal-300" aria-hidden="true" />
+      <span><span className="block font-bold text-ink-100">Pentatônica em Lá menor</span><span className="mt-1 block text-xs text-ink-300">Para começar: curta e sem internet</span></span>
+    </button>
+    <div className="mt-4"><LocalSongSelect onSelect={onPlay} /></div>
     <div className="mt-6">
       <button type="button" onClick={onBack} className={secondaryButton}><ArrowLeft size={16} aria-hidden="true" /> Voltar</button>
     </div>
   </>
 );
 
-export const DuoSetupModal: React.FC<DuoSetupModalProps> = ({ onCancel, onPlayDemo, onSearchSong }) => {
+export const DuoSetupModal: React.FC<DuoSetupModalProps> = ({ onCancel, onPlay }) => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [names, setNames] = useState<[string, string]>(['', '']);
   const resolvedNames = (): [string, string] => {
@@ -245,7 +238,7 @@ export const DuoSetupModal: React.FC<DuoSetupModalProps> = ({ onCancel, onPlayDe
       </PickBadge>
       {step === 1 && <ConnectStep onCancel={onCancel} onNext={() => setStep(2)} />}
       {step === 2 && <NamesStep names={names} onChange={setNames} onBack={() => setStep(1)} onNext={() => setStep(3)} />}
-      {step === 3 && <SongStep onBack={() => setStep(2)} onSearch={() => onSearchSong(resolvedNames())} onDemo={() => onPlayDemo(resolvedNames())} />}
+      {step === 3 && <SongStep onBack={() => setStep(2)} onPlay={(part) => onPlay(part, resolvedNames())} />}
     </ModalFrame>
   );
 };

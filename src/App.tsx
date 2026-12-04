@@ -1,4 +1,3 @@
-import { isAcervoEnabled } from './services/acervoFlag';
 import {
   advance, FIRST_LEAD_IN_MS, isLastItem, itemPart, NEXT_LEAD_IN_MS, startQueue, withResult,
   type PracticeQueue, type SessionItem, type SessionResult
@@ -10,7 +9,8 @@ import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExt
 import { Check, Volume2, X } from 'lucide-react';
 import { getDemoSong, DEMO_SONG_ID } from './services/demoSong';
 import { isRepertoireSongId } from './services/songIds';
-import { findSongInfo, findSongPart } from './services/songs';
+import { demoPart, loadLocalPart } from './services/localParts';
+import { findSongInfo } from './services/songs';
 import { ErrorNotice } from './components/ErrorNotice';
 import { ChallengeCard } from './components/ChallengeCard';
 import { Landing } from './components/Landing';
@@ -23,7 +23,6 @@ import { rankingDevSetup } from './components/devRanking';
 import { CHALLENGE_PARAM, readChallengeFromSearch, type Challenge } from './services/challenge';
 import { backGuardBlocks } from './context/backGuard';
 import { openModalLayer, openScreenLayer } from './context/historyLayers';
-import { getSongMetadata, loadSongTrack } from './context/uiErrors';
 import { AudioSessionProvider, useAudioSession, useLatestPitch } from './context/AudioSessionContext';
 import { ModalsProvider, useModals } from './context/ModalsContext';
 import { LazyScreen, OnDemand } from './components/OnDemand';
@@ -40,7 +39,7 @@ import { ExerciseLibrary, type LibraryView } from './components/ExerciseLibrary'
 import { EXERCISE_CATEGORIES, exercisePart, findExercisePart, type Exercise, type ExerciseCategoryId, type ExercisePattern } from './services/exercises';
 import { isExerciseSongId } from './services/exerciseIds';
 import { readPreferences, savePreferences, type SavedSong } from './context/preferences';
-import { DEFAULT_PLAYER_NAMES, nextSessionKey, type GamePart, type GameSession, type RankedStart, type SoloSession } from './context/gameSession';
+import { nextSessionKey, type GamePart, type GameSession, type RankedStart } from './context/gameSession';
 import { RankingProvider } from './context/RankingProvider';
 import { RoomProvider } from './context/RoomProvider';
 import { useRanking } from './context/ranking';
@@ -50,7 +49,6 @@ const PracticeGame = lazyWithRetry(() => import('./components/PracticeGame'), (m
 const FreePlay = lazyWithRetry(() => import('./components/FreePlay'), (module) => module.FreePlay);
 const OnlinePracticeGame = lazyWithRetry(() => import('./components/OnlinePracticeGame'), (module) => module.OnlinePracticeGame);
 const RoomModal = lazyWithRetry(() => import('./components/RoomModal'), (module) => module.RoomModal);
-const SongSearchModal = lazyWithRetry(() => import('./components/SongSearchModal'), (module) => module.SongSearchModal);
 const AudioSettingsModal = lazyWithRetry(() => import('./components/AudioSettingsModal'), (module) => module.AudioSettingsModal);
 const AmpRack = lazyWithRetry(() => import('./components/AmpRack'), (module) => module.AmpRack);
 const LatencyTest = lazyWithRetry(() => import('./components/LatencyTest'), (module) => module.LatencyTest);
@@ -67,13 +65,12 @@ const ChordTrainer = lazyWithRetry(() => import('./components/ChordTrainer'), (m
 const RepertoireLibrary = lazyWithRetry(() => import('./components/RepertoireLibrary'), (module) => module.RepertoireLibrary);
 
 const supportUrl = import.meta.env.VITE_SUPPORT_URL?.trim();
-const supportHref = supportUrl || 'https://github.com/LeonCS5/PRGB';
-const supportLabel = supportUrl ? 'Apoie o projeto' : 'Apoie com uma estrela no GitHub';
+const supportHref = supportUrl || '/apoie/';
+const supportLabel = 'Apoie o projeto';
 const SITE_TITLE = 'PRGB · Toque guitarra de verdade no navegador'; // same as index.html
 // Read once per page load (erasing local data reloads the page to confirm it here)
 const localDataWasCleared = consumeLocalDataCleared();
 
-const demoPart = (): GamePart => ({ tab: getDemoSong(), partId: 0, revisionId: null });
 
 // The demo has a single part (0): a demo challenge for any other part can't be played, so it's
 // ignored like any other invalid link
@@ -161,14 +158,12 @@ const AppContent: React.FC = () => {
     changeChannelMode: handleChannelModeChange
   } = useAudioSession();
   const {
-    isSearchOpen,
     isSettingsOpen,
     isAmpRackOpen,
     isFeedbackOpen,
     isLatencyTestOpen,
     isTestRecorderOpen,
     setTestRecorderOpen,
-    setSearchOpen: setIsSearchOpen,
     setSettingsOpen: setIsSettingsOpen,
     setAmpRackOpen: setIsAmpRackOpen,
     setFeedbackOpen: setIsFeedbackOpen,
@@ -192,8 +187,6 @@ const AppContent: React.FC = () => {
   const [session, setSession] = useState<GameSession | null>(() => initialSession(devScene));
   const [devSessionKey] = useState(() => session?.key ?? null);
   const [isDuoSetupOpen, setIsDuoSetupOpen] = useState(() => import.meta.env.DEV && devScene === 'dupla-assistente');
-  // Player names while the duo picks a song in the search modal (it's in duo mode while set)
-  const [duoSearchNames, setDuoSearchNames] = useState<[string, string] | null>(null);
   const [savedSong, setSavedSong] = useState(() => readPreferences().lastSong);
   const [isRestoring, setIsRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
@@ -219,7 +212,7 @@ const AppContent: React.FC = () => {
   const screen = onlineSession ? 'sala' : isFreePlayOpen ? 'play_free' : session ? 'jogo' : 'inicio';
   const isPlayScreen = screen !== 'inicio';
   const isOnScreen = isPlayScreen || page !== null;
-  const hasOtherModal = isSettingsOpen || isAmpRackOpen || isFeedbackOpen || isLatencyTestOpen || isTestRecorderOpen || isSearchOpen || isRoomModalOpen || isDuoSetupOpen
+  const hasOtherModal = isSettingsOpen || isAmpRackOpen || isFeedbackOpen || isLatencyTestOpen || isTestRecorderOpen || isRoomModalOpen || isDuoSetupOpen
     || entryMode !== null || isAccountOpen || leaderboardTarget !== null;
   // Only the first render counts: the guide is for someone who just arrived, not for whoever leaves a game later
   const tryOpenFirstVisitTour = useEffectEvent(() => {
@@ -245,7 +238,6 @@ const AppContent: React.FC = () => {
   const startDuo = (parts: [GamePart, GamePart], names: [string, string]) => {
     songSelectionVersion.current += 1;
     setRestoreError(null);
-    setDuoSearchNames(null);
     setSession(duoSession(parts, names));
   };
 
@@ -338,12 +330,6 @@ const AppContent: React.FC = () => {
     setRestoreError(null);
     ensureSoloAudio();
     setIsFreePlayOpen(true);
-  };
-
-  const handleOpenSearch = () => {
-    if (!isAcervoEnabled()) return;
-    ensureSoloAudio();
-    setIsSearchOpen(true);
   };
 
   const handleOpenLibrary = (categoryId?: ExerciseCategoryId) => {
@@ -439,29 +425,16 @@ const AppContent: React.FC = () => {
   };
 
   const handleContinue = async () => {
-    if (!savedSong || (!isAcervoEnabled() && savedSong.songId > 0)) return;
+    if (!savedSong) return;
     songSelectionVersion.current += 1;
     const version = songSelectionVersion.current;
     setRestoreError(null);
     setIsRestoring(true);
     ensureSoloAudio();
     try {
-      const local = savedSong.songId === DEMO_SONG_ID ? demoPart() : findExercisePart(savedSong.songId, savedSong.partId);
-      if (local) {
-        if (version === songSelectionVersion.current) setSession(soloSession(local));
-        return;
-      }
-      if (isRepertoireSongId(savedSong.songId)) {
-        const part = await findSongPart(savedSong.songId, savedSong.partId);
-        if (!part) throw new Error('A peça não está disponível. Tente novamente pelo repertório.');
-        if (version === songSelectionVersion.current) setSession(soloSession(part));
-        return;
-      }
-      const meta = await getSongMetadata(savedSong.songId);
-      const trackIndex = meta.tracks.findIndex((track) => track.partId === savedSong.partId);
-      if (trackIndex < 0) throw new Error('A faixa salva não está mais disponível.');
-      const normalized = await loadSongTrack(meta, trackIndex);
-      if (version === songSelectionVersion.current) setSession(soloSession({ tab: normalized, partId: savedSong.partId, revisionId: meta.revisionId }));
+      const part = await loadLocalPart(savedSong.songId, savedSong.partId);
+      if (!part) throw new Error('Esta música não faz parte do PRGB.');
+      if (version === songSelectionVersion.current) setSession(soloSession(part));
     } catch (err) {
       if (version === songSelectionVersion.current) {
         setRestoreError(`Não foi possível abrir a última música. ${err instanceof Error ? err.message : 'Escolha um exercício para continuar.'}`);
@@ -489,7 +462,6 @@ const AppContent: React.FC = () => {
       case 'chords': openPage('chords'); break;
       case 'freeplay': handleOpenFreePlay(); break;
       case 'repertoire': openPage('repertoire'); break;
-      case 'search': handleOpenSearch(); break;
       case 'duo': setIsDuoSetupOpen(true); break;
       case 'online': setIsRoomModalOpen(true); break;
       case 'ranking': handleOpenRanking(); break;
@@ -513,7 +485,7 @@ const AppContent: React.FC = () => {
     setTour(null);
     switch (id) {
       case 'audio': void handleStartAudio(); break;
-      case 'trail': case 'exercises': case 'session': case 'chords': case 'endless': case 'repertoire': case 'search':
+      case 'trail': case 'exercises': case 'session': case 'chords': case 'endless': case 'repertoire':
       case 'duo': case 'online': case 'amp': case 'latency': case 'appearance': case 'progress': case 'ranking': case 'demo':
         handleNavigate(id); break;
       case 'freePlay': handleNavigate('freeplay'); break;
@@ -528,7 +500,6 @@ const AppContent: React.FC = () => {
   };
 
   const handleAcceptChallenge = async (challenge: Challenge) => {
-    if (!isAcervoEnabled() && challenge.songId > 0) return;
     clearChallengeParam();
     songSelectionVersion.current += 1;
     const version = songSelectionVersion.current;
@@ -537,26 +508,11 @@ const AppContent: React.FC = () => {
     setIsLoadingChallenge(true);
     ensureSoloAudio();
     try {
-      let part: GamePart;
-      const exercise = findExercisePart(challenge.songId, challenge.partId);
-      if (challenge.songId === DEMO_SONG_ID) {
-        part = demoPart();
-      } else if (exercise) {
-        part = exercise;
-      } else if (isRepertoireSongId(challenge.songId)) {
-        const song = await findSongPart(challenge.songId, challenge.partId);
-        if (!song) throw new Error('Esta peça não está mais disponível. Escolha outra.');
-        part = song;
-      } else {
-        const meta = await getSongMetadata(challenge.songId);
-        const trackIndex = meta.tracks.findIndex((track) => track.partId === challenge.partId);
-        if (trackIndex < 0) throw new Error('A faixa deste desafio não está mais disponível. Escolha outra música.');
-        part = { tab: await loadSongTrack(meta, trackIndex), partId: challenge.partId, revisionId: meta.revisionId };
-      }
+      const part = await loadLocalPart(challenge.songId, challenge.partId);
+      if (!part) throw new Error('A música deste desafio não está disponível. Escolha outra.');
       if (version !== songSelectionVersion.current) return;
       setPendingChallenge(null);
       setSession(soloSession(part, challenge));
-      if (part.tab.songId > 0) rememberSong({ songId: part.tab.songId, partId: part.partId, title: part.tab.title });
     } catch (err) {
       if (version === songSelectionVersion.current) {
         setChallengeError(err instanceof Error ? err.message : 'Não foi possível carregar a música do desafio.');
@@ -572,30 +528,13 @@ const AppContent: React.FC = () => {
     setChallengeError(null);
   };
 
-  // The server counted a newer revision of this tab: a ranked run needs that one, so the game remounts with it
-  const reloadOutdatedPart = async ({ part, challenge }: SoloSession): Promise<string | null> => {
-    songSelectionVersion.current += 1;
-    const version = songSelectionVersion.current;
-    const { tab, partId } = part;
-    try {
-      const meta = await getSongMetadata(tab.songId);
-      const trackIndex = meta.tracks.findIndex((track) => track.partId === partId);
-      if (trackIndex < 0) return 'Esta faixa não está mais disponível. Escolha outra música.';
-      const reloaded = await loadSongTrack(meta, trackIndex);
-      if (version === songSelectionVersion.current) {
-        setSession(soloSession({ tab: reloaded, partId, revisionId: meta.revisionId }, challenge, 'reloaded'));
-      }
-      return null;
-    } catch (err) {
-      return err instanceof Error ? err.message : 'Não foi possível recarregar a tablatura. Tente novamente.';
-    }
-  };
 
-  const continueTitle = savedSong && (isAcervoEnabled() || savedSong.songId <= 0) ? savedSong.title ?? 'Sua última música' : null;
+
+  // A song saved from the old external catalog (positive id) is gone: nothing to continue
+  const continueTitle = savedSong && savedSong.songId <= 0 ? savedSong.title ?? 'Sua última música' : null;
   const navProps: SiteNavProps = {
     isAudioRunning,
     rankingOn: isRankingOn,
-    acervoOn: isAcervoEnabled(),
     hasAccount,
     continueTitle,
     supportHref,
@@ -620,7 +559,6 @@ const AppContent: React.FC = () => {
         {audioError && (
           <ErrorNotice message={audioError} onDismiss={dismissAudioError}
             actionLabel="Abrir configurações de áudio" onAction={() => {
-              setIsSearchOpen(false);
               setIsAmpRackOpen(false);
               setIsSettingsOpen(true);
               dismissAudioError();
@@ -678,25 +616,14 @@ const AppContent: React.FC = () => {
             challenge={session.mode === 'solo' ? session.challenge : null}
             devPreset={import.meta.env.DEV && devScene && session.key === devSessionKey ? gameDevPreset(devScene, Math.max(...sessionParts.map((part) => part.tab.totalDurationMs))) : null}
             onExit={leaveGame}
-            onOpenSearch={() => {
-              if (isRepertoireSongId(sessionParts[0].tab.songId)) {
-                openPage('repertoire');
-                leaveGame();
-                return;
-              }
-              if (!isAcervoEnabled() || isExerciseSongId(sessionParts[0].tab.songId)) {
-                openPage('library');
-                leaveGame();
-                return;
-              }
-              setDuoSearchNames(session.mode === 'duo' ? session.names : null);
-              setIsSearchOpen(true);
+            onChangeSong={() => {
+              openPage(isRepertoireSongId(sessionParts[0].tab.songId) ? 'repertoire' : 'library');
+              leaveGame();
             }}
             onOpenAudioSettings={() => setIsSettingsOpen(true)}
             ampEngine={ampEngine}
             onOpenAmpRack={() => setIsAmpRackOpen(true)}
             rankedStart={session.mode === 'solo' ? session.rankedStart : null}
-            onRankedTabOutdated={session.mode === 'solo' ? () => reloadOutdatedPart(session) : undefined}
             session={session.mode === 'solo' && queue ? {
               queue,
               autoStart: queue.index > 0,
@@ -730,7 +657,7 @@ const AppContent: React.FC = () => {
         </LazyScreen>
       ) : page === 'repertoire' ? (
         <LazyScreen label="repertório" onClose={popPage}>
-          <RepertoireLibrary onPlay={handlePlayRepertoire} onSearch={handleOpenSearch} onExit={popPage} />
+          <RepertoireLibrary onPlay={handlePlayRepertoire} onExit={popPage} />
         </LazyScreen>
       ) : page === 'library' ? (
         <ExerciseLibrary view={libraryView} onViewChange={setLibraryView} onPlay={handlePlayExercise} onPlayAll={handleStartSession} onPlayEndless={handleStartEndless} onExit={popPage} onSession={() => handleOpenSession({ mode: 'minha' }, true)} />
@@ -740,7 +667,7 @@ const AppContent: React.FC = () => {
         <div className="h-full overflow-y-auto overflow-x-hidden scroll-smooth motion-reduce:scroll-auto">
           <StorageNotice />
           <Landing {...navProps}
-            challenge={pendingChallenge && (isAcervoEnabled() || pendingChallenge.songId <= 0) && (
+            challenge={pendingChallenge && (
               <ChallengeCard challenge={pendingChallenge} isLoading={isLoadingChallenge}
                 onAccept={() => void handleAcceptChallenge(pendingChallenge)} onDismiss={handleDismissChallenge} />
             )}
@@ -752,45 +679,11 @@ const AppContent: React.FC = () => {
       {showShell && <TabBar {...navProps} />}
 
       <OnDemand open={tour !== null} label="o guia" onClose={() => setTour(null)}>
-        <WelcomeTour isOpen={tour !== null} selfOpened={tour?.selfOpened ?? false} rankingOn={isRankingOn} acervoOn={isAcervoEnabled()}
+        <WelcomeTour isOpen={tour !== null} selfOpened={tour?.selfOpened ?? false} rankingOn={isRankingOn}
           onClose={() => setTour(null)} onAction={handleTourAction} />
       </OnDemand>
 
       <OnDemand open={isFeedbackOpen} label="o formulário" onClose={() => setIsFeedbackOpen(false)}><FeedbackModal isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} screen={screen} /></OnDemand>
-
-      {/* Song Search Modal */}
-      <OnDemand open={isAcervoEnabled() && isSearchOpen} label="a busca" onClose={() => setIsSearchOpen(false)}>
-      <SongSearchModal
-        isOpen={isAcervoEnabled() && isSearchOpen}
-        onClose={() => {
-          setIsSearchOpen(false);
-          // Left the search without a duo playing (gave up, or switched to Solo): back to the solo input
-          if (channelMode === 'duo' && session?.mode !== 'duo') exitDuoAudio();
-          setDuoSearchNames(null);
-        }}
-        duoNames={duoSearchNames}
-        onChooseMode={(mode) => {
-          if (mode === 'solo') {
-            setDuoSearchNames(null);
-          } else if (!duoSearchNames) {
-            // The duo needs its connection check and names first
-            setIsSearchOpen(false);
-            setIsDuoSetupOpen(true);
-          }
-        }}
-        onSelectDuo={(parts) => {
-          setIsSearchOpen(false);
-          startDuo(parts, duoSearchNames ?? DEFAULT_PLAYER_NAMES);
-        }}
-        onSelectSong={(tab, song, revisionId) => {
-          songSelectionVersion.current += 1;
-          setRestoreError(null);
-          ensureSoloAudio();
-          setSession(soloSession({ tab, partId: song.partId, revisionId }));
-          if (song.songId !== DEMO_SONG_ID) rememberSong({ ...song, title: tab.title });
-        }}
-      />
-      </OnDemand>
 
       {isDuoSetupOpen && (
         <LazyScreen overlay label="a dupla" onClose={() => setIsDuoSetupOpen(false)}>
@@ -799,15 +692,9 @@ const AppContent: React.FC = () => {
             setIsDuoSetupOpen(false);
             if (session?.mode !== 'duo') exitDuoAudio();
           }}
-          onPlayDemo={(names) => {
+          onPlay={(part, names) => {
             setIsDuoSetupOpen(false);
-            const demo = demoPart();
-            startDuo([demo, demo], names);
-          }}
-          onSearchSong={(names) => {
-            setIsDuoSetupOpen(false);
-            setDuoSearchNames(names);
-            setIsSearchOpen(true);
+            startDuo([part, part], names);
           }}
         />
         </LazyScreen>

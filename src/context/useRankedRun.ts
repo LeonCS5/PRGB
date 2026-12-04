@@ -6,7 +6,6 @@ import type { GamePart, RankedStart } from './gameSession';
 export interface RankedRunOptions {
   part: GamePart | null; // null: duo, never ranked
   start: RankedStart | null;
-  reloadTab?: () => Promise<string | null>;
   devSessionId?: string | null;
 }
 
@@ -18,10 +17,10 @@ export interface RankedRun extends RankedRunState {
 }
 
 // The parts and the callbacks are fixed for a game's lifetime (it remounts for each session)
-export const useRankedRun = ({ part, start, reloadTab, devSessionId = null }: RankedRunOptions): RankedRun => {
+export const useRankedRun = ({ part, start, devSessionId = null }: RankedRunOptions): RankedRun => {
   const { api, isConfigured, hasAccount, requestAccount, loadProfile, forgetAccount, accountLossCount } = useRanking();
   const [controller] = useState(() => new RankedRunController({
-    api, part, requestAccount, loadProfile, forgetAccount, reloadTab, sessionId: devSessionId, isReload: start === 'reloaded'
+    api, part, requestAccount, loadProfile, forgetAccount, sessionId: devSessionId
   }));
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
   // With an account the run is ranked from the start; without one, nothing is asked until the player enters

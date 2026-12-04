@@ -38,11 +38,10 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
 
   # End-to-end in a real browser (Playwright, fake microphone, production build). Kept apart from `check` so it
-  # never slows it down, and non-blocking until a few runs on GitHub show it is stable there.
+  # never slows it down.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
@@ -64,12 +63,10 @@ jobs:
           retention-days: 7
 
   # End-to-end of the ranking, the account and the online pair against a LOCAL Supabase (Docker of the runner). It
-  # only touches the stack it starts itself, never the hosted project; no secret is used. Apart from `check` and `e2e`,
-  # and non-blocking until it has run on GitHub a few times (it has never run there yet).
+  # only touches the stack it starts itself, never the hosted project; no secret is used. Apart from `check` and `e2e`.
   e2e-supabase:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v7

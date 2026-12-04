@@ -75,7 +75,7 @@ export const SiteHeader: React.FC<SiteNavProps> = (props) => {
         </button>
         <nav aria-label="Principal" className="hidden items-center lg:flex">
           <MenuButton label="Praticar" menuLabel="Praticar" current={current === 'praticar'}>{(close) => <PracticeMenu props={props} close={close} />}</MenuButton>
-          <MenuButton label="Músicas" menuLabel="Músicas" current={current === 'musicas'}>{(close) => <MenuList props={props} close={close} entries={musicEntries(props)} />}</MenuButton>
+          <MenuButton label="Músicas" menuLabel="Músicas" current={current === 'musicas'}>{(close) => <MenuList props={props} close={close} entries={musicEntries()} />}</MenuButton>
           <MenuButton menuLabel="Dupla" label={<>Dupla{rankingOn && <span aria-hidden="true" className="rounded-sm bg-signal-400 px-1 font-mono text-[0.5625rem] leading-4 font-bold tracking-wider text-ink-950 uppercase">online</span>}</>}
             ariaLabel="Dupla">{(close) => <MenuList props={props} close={close} entries={duoEntries(props)} />}</MenuButton>
           <Direct label="Play Free" icon={Guitar} onClick={() => onNavigate('freeplay')} className="max-xl:hidden" />
@@ -127,7 +127,7 @@ export const SheetContent: React.FC<{ sheet: SheetId; props: SiteNavProps; close
   );
   const groupTitle = (text: string) => <h3 className="eyebrow mt-4 mb-1 border-t border-ink-700 pt-3 text-ink-300">{text}</h3>;
   if (sheet === 'praticar') return list(practiceEntries(props));
-  if (sheet === 'musicas') return list(musicEntries(props));
+  if (sheet === 'musicas') return list(musicEntries());
   if (sheet === 'dupla') return list(duoEntries(props));
   const compact = (entries: NavEntry[]) => entries.map(({ hint: _hint, ...entry }) => entry);
   return (

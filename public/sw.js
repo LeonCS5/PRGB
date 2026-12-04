@@ -5,7 +5,7 @@ const shellUrls = new Set(SHELL_FILES.map((file) => new URL(file, self.registrat
 const NAVIGATION_TIMEOUT_MS = 3500
 const indexUrl =new URL('index.html', self.registration.scope).href
 // Pages with their own HTML (public/<name>/index.html): the app shell must never answer for them
-const STATIC_PAGES = /^\/(trilha|exercicios|repertorio|afinador)(\/|$)/
+const STATIC_PAGES = /^\/(trilha|exercicios|repertorio|afinador|apoie)(\/|$)/
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([...shellUrls])))
@@ -24,8 +24,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
-  if (request.method !== 'GET' || url.origin !== self.location.origin
-    || /^\/(api|cdn2?)\/tabs\//.test(url.pathname)) {
+  if (request.method !== 'GET' || url.origin !== self.location.origin) {
     return
   }
 

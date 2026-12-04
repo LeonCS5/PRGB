@@ -5,22 +5,6 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/api/tabs/songs",
-      "destination": "https://www.songsterr.com/api/songs"
-    },
-    {
-      "source": "/api/tabs/meta/:songId(\\d+)",
-      "destination": "https://www.songsterr.com/api/meta/:songId"
-    },
-    {
-      "source": "/cdn/tabs/:songId(\\d+)/:revisionId(\\d+)/:image([^/]+)/:partId(\\d+).json",
-      "destination": "https://dqsljvtekg760.cloudfront.net/:songId/:revisionId/:image/:partId.json"
-    },
-    {
-      "source": "/cdn2/tabs/:songId(\\d+)/:revisionId(\\d+)/:image([^/]+)/:partId(\\d+).json",
-      "destination": "https://d3d3l6a6rcgkaf.cloudfront.net/:songId/:revisionId/:image/:partId.json"
-    },
-    {
       "source": "/((?!api/|cdn/|cdn2/|assets/|icons/|fonts/|\\.well-known/).*)",
       "destination": "/index.html"
     }

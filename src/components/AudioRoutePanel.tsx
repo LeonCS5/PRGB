@@ -135,7 +135,7 @@ const SliderRow: React.FC<SliderRowProps> = ({ label, value, min, max, step, rea
     </span>
     <input type="range" min={min} max={max} step={step} value={value} aria-valuetext={readout}
       onChange={(event) => onChange(Number(event.target.value))}
-      className="mt-1 h-1.5 w-full cursor-pointer rounded-lg bg-ink-800 accent-amp-400" />
+      className="mt-1 block h-11 w-full cursor-pointer accent-amp-400" />
   </label>
 );
 

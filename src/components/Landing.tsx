@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   ArrowRight, Check, Grid3x3, Guitar, Heart, History, Infinity as InfinityIcon, ListChecks, ListMusic,
-  Loader2, Play, Route, Search, Trophy, Users, Wifi, type LucideIcon
+  Loader2, Play, Route, Trophy, Users, Wifi, type LucideIcon
 } from 'lucide-react';
 import { SONG_CATALOG } from '../content/songs';
 import type { GamePart } from '../context/gameSession';
@@ -49,7 +49,7 @@ const TicketContent: React.FC<{ icon: LucideIcon; title: string; detail: string;
 );
 
 const Hero: React.FC<LandingProps> = (props) => {
-  const { continueTitle, acervoOn, rankingOn, onNavigate } = props;
+  const { continueTitle, rankingOn, onNavigate } = props;
   const hasContinue = continueTitle !== null;
   const half = hasContinue ? '' : 'col-span-2 phone-land:col-span-1';
   const stub = (hasContinue ? 'max-sm:hidden ' : '') + 'phone-land:hidden';
@@ -63,7 +63,7 @@ const Hero: React.FC<LandingProps> = (props) => {
             <h1 id="hero-title" className="hero-title title-poster mt-4 text-[2.7rem] min-[26rem]:text-[3rem] sm:text-[4.25rem] lg:text-[3.2rem] xl:text-[3.9rem] short:lg:text-[2.7rem] phone-land:mt-0 phone-land:text-[1.75rem]!">
               Guitarra de verdade. <span className="misprint block text-amp-400 phone-land:inline">Direto no navegador.</span>
             </h1>
-            <p className="mt-3 max-w-lg text-base leading-7 text-ink-200 max-sm:order-last max-sm:mt-6 phone-land:order-last short:lg:order-last short:lg:mt-4">Conecte sua guitarra, encontre seu timbre e toque suas músicas favoritas. Cada nota é um passo no seu próximo riff.</p>
+            <p className="mt-3 max-w-lg text-base leading-7 text-ink-200 max-sm:order-last max-sm:mt-6 phone-land:order-last short:lg:order-last short:lg:mt-4">Conecte sua guitarra, encontre seu timbre e toque músicas e exercícios. Cada nota é um passo no seu próximo riff.</p>
             <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3.5 phone-land:mt-2 phone-land:grid-cols-3">
               {hasContinue && (
                 <button type="button" onClick={() => onNavigate('continue')} disabled={props.isRestoring} className="ticket ticket-primary col-span-2 phone-land:col-span-1">
@@ -73,10 +73,8 @@ const Hero: React.FC<LandingProps> = (props) => {
               <button type="button" onClick={() => onNavigate('demo')} className={'ticket ' + (hasContinue ? 'ticket-ghost' : 'ticket-primary col-span-2')}>
                 <TicketContent icon={Play} title="Tocar agora" detail={'Pentatônica em Lá menor · ~20\u00a0s'} stubClass={stub} />
               </button>
-              <button type="button" onClick={() => onNavigate(acervoOn ? 'search' : 'repertoire')} className={'ticket ticket-signal ' + half}>
-                {acervoOn
-                  ? <TicketContent icon={Search} title="Buscar músicas" detail="Pelo nome ou pelo artista" stubClass={stub} />
-                  : <TicketContent icon={ListMusic} title="Repertório" detail="Peças prontas para tocar" stubClass={stub} />}
+              <button type="button" onClick={() => onNavigate('repertoire')} className={'ticket ticket-signal ' + half}>
+                <TicketContent icon={ListMusic} title="Repertório" detail="Peças prontas para tocar" stubClass={stub} />
               </button>
             </div>
 
@@ -207,7 +205,7 @@ const Disc: React.FC = () => (
   </svg>
 );
 
-const Setlist: React.FC<Pick<LandingProps, 'onNavigate' | 'onPlaySong' | 'acervoOn'>> = ({ onNavigate, onPlaySong, acervoOn }) => {
+const Setlist: React.FC<Pick<LandingProps, 'onNavigate' | 'onPlaySong'>> = ({ onNavigate, onPlaySong }) => {
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const request = useRef(0);
@@ -269,15 +267,6 @@ const Setlist: React.FC<Pick<LandingProps, 'onNavigate' | 'onPlaySong' | 'acervo
           <p className="title-poster relative mt-2 max-w-56 text-4xl text-ink-100">O resto do repertório</p>
           <p className="relative mt-3 max-w-xs text-sm leading-6 text-ink-300">As {SONG_CATALOG.length} peças, com autor, nível, se valem para o ranking e o seu recorde em cada uma.</p>
           <button type="button" onClick={() => onNavigate('repertoire')} className="btn-ink relative mt-5 w-full"><ListMusic size={18} aria-hidden="true" /> Repertório completo</button>
-          {acervoOn && (
-            <div className="relative mt-6 border-t border-dashed border-ink-600 pt-5">
-              <button type="button" onClick={() => onNavigate('search')}
-                className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-full border-2 border-signal-600 bg-ink-950 px-4 text-left text-sm text-ink-300 transition hover:border-signal-400">
-                <Search size={18} aria-hidden="true" className="shrink-0 text-signal-300" /> Buscar uma música…
-              </button>
-              <p className="mt-2 text-xs leading-5 text-ink-300">A busca (experimental) traz tablaturas de outros artistas, de um banco externo. Sem ranking.</p>
-            </div>
-          )}
         </div>
       </div>
     </section>
@@ -348,7 +337,7 @@ const Setup: React.FC<LandingProps> = ({ isAudioRunning, latencyAdjustMs, heard,
   </section>
 );
 
-const HowItWorks: React.FC<Pick<LandingProps, 'acervoOn' | 'supportHref' | 'supportLabel'>> = ({ acervoOn, supportHref, supportLabel }) => (
+const HowItWorks: React.FC<Pick<LandingProps, 'supportHref' | 'supportLabel'>> = ({ supportHref, supportLabel }) => (
   <section aria-labelledby="steps-title" className="paper relative border-y-2 border-ink-700 bg-ink-900/60">
     <div className={WRAP + ' py-12'}>
       <SectionTitle id="steps-title" track="Como funciona" title="Do cabo ao primeiro riff." />
@@ -356,7 +345,7 @@ const HowItWorks: React.FC<Pick<LandingProps, 'acervoOn' | 'supportHref' | 'supp
         {[
           { title: 'Plugue a interface', description: 'Conecte a guitarra à sua interface USB e permita o acesso ao áudio no navegador. Escolha a entrada, monte a rota e use o afinador integrado. A latência depende do seu navegador e do seu equipamento.' },
           { title: 'Ache o seu timbre', description: 'O PRGB Amp é um simulador de amplificador em tempo real: ajuste o ganho, o gabinete e o reverb. Use fones.' },
-          { title: 'Escolha a música', description: `Escolha uma peça do repertório do PRGB ou um exercício para praticar. ${acervoOn ? 'Exercícios próprios e busca em banco de tablaturas externo.' : 'Exercícios próprios do PRGB.'}` },
+          { title: 'Escolha a música', description: 'Escolha uma peça do repertório do PRGB ou um exercício para praticar.' },
           { title: 'Dê o play. Toque.', description: 'Coloque os fones, ajuste seu timbre e siga as notas. Repita aquele trecho até sair. Acompanhe as tablaturas, acerte as notas e construa seu combo: Perfeito, Bom ou Errou, você vê seu progresso enquanto toca.' }
         ].map(({ title, description }, index) => (
           <li key={title} className="relative border-t-4 border-ink-600 pt-4">
@@ -373,6 +362,11 @@ const HowItWorks: React.FC<Pick<LandingProps, 'acervoOn' | 'supportHref' | 'supp
         </div>
         <a href={supportHref} target="_blank" rel="noopener noreferrer" className="btn-line max-w-full"><Heart size={17} className="shrink-0 text-amp-300" aria-hidden="true" /><span>{supportLabel}</span></a>
       </div>
+      <div className="mt-6">
+        <p className="title-poster text-2xl text-ink-100">Conheça mais projetos</p>
+        <p className="mt-1 text-sm text-ink-300">Riffhero é um site separado, com a própria Privacidade e os próprios Termos: busque tablaturas e toque com a sua guitarra.</p>
+        <a href="https://riffhero.vercel.app/" target="_blank" rel="noopener noreferrer" className="btn-line mt-3 max-w-full"><span>Conhecer o Riffhero</span><ArrowRight size={16} className="shrink-0" aria-hidden="true" /></a>
+      </div>
     </div>
   </section>
 );
@@ -383,11 +377,11 @@ export const Landing: React.FC<LandingProps> = (props) => (
       <Hero {...props} />
       <Records onNavigate={props.onNavigate} />
       <TrailBlock onNavigate={props.onNavigate} onPlayExercise={props.onPlayExercise} />
-      <Setlist onNavigate={props.onNavigate} onPlaySong={props.onPlaySong} acervoOn={props.acervoOn} />
+      <Setlist onNavigate={props.onNavigate} onPlaySong={props.onPlaySong} />
       <Practice onNavigate={props.onNavigate} />
       <Setup {...props} />
       <div aria-hidden="true" className="mt-10 h-20 overflow-hidden opacity-70"><StringWaves className="h-full w-full" /></div>
-      <HowItWorks acervoOn={props.acervoOn} supportHref={props.supportHref} supportLabel={props.supportLabel} />
+      <HowItWorks supportHref={props.supportHref} supportLabel={props.supportLabel} />
     </main>
     <SiteFooter onNavigate={props.onNavigate} supportHref={props.supportHref} supportLabel={props.supportLabel} />
   </>
