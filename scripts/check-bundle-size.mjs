@@ -15,7 +15,8 @@ const BUDGETS = [
   // 30 -> 31 kB: the notice that asks to turn a phone and the one line bars of a phone on its side (30.9 kB)
   // 31 -> 31.8 kB: redesign of the HUD and of the result panel it carries (stars, accuracy ring, next step)
   // 31 -> 31.8 kB: redesign of the HUD and of the result panel it carries (stars, accuracy ring, next step; 31.7 kB)
-  { name: 'game screen (PracticeGame-*)', test: (file) => file.startsWith('PracticeGame-'), max: 31.8 * KB }
+  // 31.8 -> 33 kB: the rhythm ruler and the subdivisions of the beat drawn on the track (rhythmGrid.ts; 32.6 kB)
+  { name: 'game screen (PracticeGame-*)', test: (file) => file.startsWith('PracticeGame-'), max: 33 * KB }
 ];
 const OTHER_CHUNK_MAX = 30 * KB; // every other lazy chunk (screens, pieces, engines)
 // Every chunk together: only matters for the offline precache, not for the first visit.
