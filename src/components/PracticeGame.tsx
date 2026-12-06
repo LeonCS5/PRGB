@@ -62,6 +62,7 @@ import {
   stringY,
   depthAlphaAt,
   beatLineColor,
+  subdivisionLineColor,
   hitLineX,
   PIXELS_PER_MS,
   type HitEffects,
@@ -72,7 +73,8 @@ import { computeGuide, createGuideFrame, drawGuide, type GuideDrawExtras, type G
 import { GameEffects, type EffectArea } from './gameEffects';
 import { createBlockDraw, drawAloneSlide, drawPalmMuteBracket, trailFor, type BlockDraw, type NoteState } from './noteStyles';
 import { clearPlayed, createSynthLane, dueNotes, unmarkAfter, unmarkPlayed } from './synthSchedule';
-import { beginLane, beginLaneFrame, createLaneDrawEnv, drawBlockInLane, drawNoteInLane, drawNumberInLane, type LaneTechniques } from './laneDraw';
+import { beginLane, beginLaneFrame, createLaneDrawEnv, drawBlockInLane, drawNoteInLane, drawRhythmSegment, drawNumberInLane, type LaneTechniques } from './laneDraw';
+import { beatNumbers, MIN_SUBDIVISION_PX, rhythmSegments, rulerPlace, subdivisionTicks } from './rhythmGrid';
 import { useModals } from '../context/ModalsContext';
 import type { NoteEvent } from '../services/tabsApi';
 import type { DetectedPitch, PlayerSlot } from '../services/audioEngine';
@@ -250,6 +252,15 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   // Parts of one song share the beat grid; the longest one covers the whole song
   const clockTab = useMemo(() => lanes.reduce((longest, lane) =>
     lane.part.tab.totalDurationMs > longest.part.tab.totalDurationMs ? lane : longest).part.tab, [lanes]);
+  // The subdivisions of the beat the notes use, bar by bar (rhythmGrid.ts): drawn between the beat lines
+  const subdivisions = useMemo(() => subdivisionTicks(
+    clockTab.beatGrid,
+    lanes.flatMap((lane) => lane.part.tab.notes.filter((note) => !note.grace && !note.chordMember).map((note) => note.timeMs)),
+    durationMs
+  ), [clockTab, lanes, durationMs]);
+  // The rhythm ruler of each lane (one segment per attack) and the number of each beat in its bar
+  const laneRhythms = useMemo(() => lanes.map((lane) => rhythmSegments(lane.part.tab.notes)), [lanes]);
+  const beatLabels = useMemo(() => beatNumbers(clockTab.beatGrid), [clockTab]);
   const mainTab = lanes[0].part.tab;
   const isExercise = isExerciseSongId(mainTab.songId);
   const changeLabel = isExercise ? 'Mudar exercício' : 'Mudar música';
@@ -933,6 +944,18 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         ctx.lineTo(beatX, boardBottom);
         ctx.stroke();
       }
+      // The subdivisions of the beat (the "e", the sixteenths, the triplets), only where they stay apart on screen
+      ctx.lineWidth = 1;
+      for (const tick of subdivisions) {
+        const tickX = lineX + scaleMap.xOf(tick.timeMs) - trackBase;
+        if (tickX < lineX - 60 * u || tickX > width + 60 * u) continue;
+        if (scaleMap.xOf(tick.timeMs) - scaleMap.xOf(tick.timeMs - tick.stepMs) < MIN_SUBDIVISION_PX * u) continue;
+        ctx.beginPath();
+        ctx.strokeStyle = subdivisionLineColor(tick.half, depthAlphaAt(tickX, lineX, depthRange));
+        ctx.moveTo(tickX, boardTop);
+        ctx.lineTo(tickX, boardBottom);
+        ctx.stroke();
+      }
     }
 
     // 3. Draw the notes, lane by lane (judgeNotes has already decided their state this frame)
@@ -963,6 +986,36 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
       const previousStates = previousLapStatesRef.current?.[laneIndex];
 
       beginLane(laneEnv, noteHeight, chordFont, chordY, labelPx);
+
+      // The rhythm ruler, in the free band under the lowest string where no note head reaches (rhythmGrid.ts): one
+      // segment per attack, as long as its written value, and the beat numbers under it
+      if (noteHeight) {
+        const ruler = rulerPlace(stringY(layout, layout.stringCount), noteHeight, layout.top + layout.height, u);
+        for (const segment of laneRhythms[laneIndex]) {
+          if (loopRange && !inRange(loopRange, segment.startMs)) continue;
+          const startX = lineX + scaleMap.xOf(segment.startMs) - trackBase;
+          if (startX > width + 100 * u) break;
+          const endX = lineX + scaleMap.xOf(segment.endMs) - trackBase;
+          drawRhythmSegment(laneEnv, startX, endX, ruler);
+          if (isTraining) drawRhythmSegment(laneEnv, startX + lapShift, endX + lapShift, ruler);
+        }
+        if (ruler.labelY !== null) {
+          ctx.font = `600 ${ruler.labelPx}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          for (let beatIndex = 0; beatIndex < clockTab.beatGrid.length; beatIndex++) {
+            const beat = clockTab.beatGrid[beatIndex];
+            const beatX = lineX + scaleMap.xOf(beat.timeMs) - trackBase;
+            if (beatX < lineX - 60 * u) continue;
+            if (beatX > width + 60 * u) break;
+            // The first beat of the bar in the ink colour, the others muted, fading with the depth like the lines
+            ctx.fillStyle = beat.accent ? palette.ink : palette.muted;
+            ctx.globalAlpha = depthAlphaAt(beatX, lineX, depthRange) * (beat.accent ? 0.9 : 0.7);
+            ctx.fillText(beatLabels[beatIndex], beatX, ruler.labelY);
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
 
       // Slides that only enter or leave a note: a short wedge beside it
       if (tech && noteHeight) {

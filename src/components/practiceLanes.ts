@@ -74,11 +74,20 @@ const beatLineColors = (base: number): string[] =>
 const ACCENT_BEAT_COLORS = beatLineColors(0.14);
 const PLAIN_BEAT_COLORS = beatLineColors(0.05);
 
+// The subdivisions of the beat (rhythmGrid.ts): fainter than a beat, the middle of the beat a little stronger
+const HALF_SUBDIVISION_COLORS = beatLineColors(0.035);
+const SUBDIVISION_COLORS = beatLineColors(0.022);
+
+const depthStep = (alpha: number): number =>
+  Math.min(BEAT_LINE_STEPS, Math.max(0, Math.round(((alpha - DEPTH_MIN_ALPHA) / (1 - DEPTH_MIN_ALPHA)) * BEAT_LINE_STEPS)));
+
 // `alpha` is the fade of depthAlphaAt (DEPTH_MIN_ALPHA to 1)
-export const beatLineColor = (accent: boolean, alpha: number): string => {
-  const step = Math.round(((alpha - DEPTH_MIN_ALPHA) / (1 - DEPTH_MIN_ALPHA)) * BEAT_LINE_STEPS);
-  return (accent ? ACCENT_BEAT_COLORS : PLAIN_BEAT_COLORS)[Math.min(BEAT_LINE_STEPS, Math.max(0, step))];
-};
+export const beatLineColor = (accent: boolean, alpha: number): string =>
+  (accent ? ACCENT_BEAT_COLORS : PLAIN_BEAT_COLORS)[depthStep(alpha)];
+
+/** The colour of a subdivision line of the beat; `half` is the middle of the beat (the "e"). */
+export const subdivisionLineColor = (half: boolean, alpha: number): string =>
+  (half ? HALF_SUBDIVISION_COLORS : SUBDIVISION_COLORS)[depthStep(alpha)];
 
 export interface GamePalette {
   background: string;
