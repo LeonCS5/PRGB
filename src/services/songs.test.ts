@@ -263,6 +263,12 @@ describe('records and challenges keep the repertoire ids', () => {
     expect(recordRun(run({ songId: -300000 }), storage).isPersonalBest).toBe(false);
   });
 
+  it('keeps a study, but not a code of the studies range that no study uses', () => {
+    const storage = memoryStorage();
+    expect(recordRun(run({ songId: -110000 }), storage).isPersonalBest).toBe(true); // study 0
+    expect(recordRun(run({ songId: -150000 }), storage).isPersonalBest).toBe(false);
+  });
+
   it('carries a piece through a link', () => {
     const sent = { v: 1 as const, songId: -200010, partId: 0, title: 'Ode à Alegria', artist: 'Beethoven', trackName: 'Melodia', score: 800, accuracy: 88, nickname: null };
     expect(decodeChallenge(encodeChallenge(sent))).toEqual(sent);

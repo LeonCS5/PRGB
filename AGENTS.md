@@ -181,7 +181,8 @@ PRGB/
 │   │   ├── songs.ts / songIds.ts    # Motor do repertório (notação compacta, carga lazy) e ids das peças (a partir de -200000, nunca renumerar)
 │   │   ├── progress.ts              # Progresso local: estrelas, palhetas e ensaio da semana (localStorage, entra na exportação e na exclusão)
 │   │   ├── rankable.ts              # Único ponto que decide o que vale para o ranking (isRankableSongId)
-│   │   ├── localParts.ts            # As músicas do PRGB achadas por id (demo, repertório, exercícios)
+│   │   ├── localParts.ts            # As músicas do PRGB achadas por id (demo, repertório, exercícios, estudos)
+│   │   ├── studies.ts / studyIds.ts # Estudos: exercícios emendados numa faixa fixa (catálogo em content/studies/, ids de -110000 a -199999, nunca renumerar); docs/estudos.md
 │   │   ├── audioEngine.ts           # Captura, channel routing, pitch (NSDF), corda/casa estimadas, fila start/stop com fade
 │   │   ├── detection/               # Detecção guiada (rodada 22): confere se a nota que a música pede está soando, em vez de descobrir qual nota é. `fft.ts`, `onsetFlux.ts` (início de nota por fluxo espectral), `expectedPitch.ts` (NSDF só em torno do período esperado, janela por nota, acorde por picos), `guidedDetector.ts` (janela de 4096, nível, ataques; porta de nível 0,0015), `attackAttribution.ts` (o ataque é da nota mais próxima; atraso aprendido), `guidedJudge.ts` (devolve um pitch para o `judgeNote`), `shadow.ts` (contagem das duas leituras); `detection.test.ts`
 │   │   ├── fixedCadence.ts          # Cadência da análise do pitch: ~60 análises por segundo no relógio do áudio (`FixedCadence`, `ANALYSIS_HZ`), seja qual for a taxa de atualização da tela; o laço do `audioEngine` acorda a cada quadro, mas só analisa nesse ritmo
@@ -648,6 +649,9 @@ Formato: `- [ ] **Item** — descrição` + `(@agente, rodada, branch, status)`.
 
 ### Acervo externo removido (branch `claude/sem-acervo`)
 - [ ] **PRGB só com conteúdo próprio** — pedido do dono: a busca externa agora é do site separado Riffhero. Código, proxies, rewrites, `VITE_ACERVO_ENABLED`, inspetor de tablatura e textos legais (`LEGAL_VERSION` 2026-12-04) removidos/atualizados; as duas duplas ganharam a lista de músicas do PRGB. As entradas antigas deste backlog sobre o acervo são histórico. Supabase (função `register-part`, migrations) não mudou. **Publicar só com o OK do dono, depois de o Riffhero estar confirmado.** (@claude; **não testado**: guitarra real, dupla online na produção, Firefox, Safari, celular; o texto legal precisa da revisão do dono)
+
+### Rodada 33 — estudos (branch `claude/estudos`, pre-release beta)
+- [ ] **Estudos** — pedido do dono: exercícios curtos cansam e as sessões são obrigatórias de montar; quer faixas prontas "como uma música própria", na vitrine e num lote grande. 163 estudos de 50 s a 5,5 min em cinco tipos (rotinas, caminhos, completos, volta pelo braço, suítes), em `src/content/studies/catalog.ts` (gerado uma vez e congelado: o código entra no id, `studyIds.ts`, -110000 a -199999). `services/studies.ts` emenda os compassos dos exercícios (`exerciseBlock`) numa tablatura, cada bloco no seu andamento, pelo mesmo parser; `tab.sections` marca os blocos. Pista com a parte atual e a próxima (`components/studySections.ts`), resultado parte por parte, recorde e estrelas; ids aceitos em recordes, progresso, desafio e última música. Vitrine: seção na página inicial (`content/studies/showcase.ts`, sem carregar o catálogo), "Estudos" em Praticar e Músicas, faixa no repertório, link nos exercícios, tela `StudyLibrary` (lazy, no precache). Não vale para o ranking. Detalhes em `docs/estudos.md` (@claude; **não testado**: guitarra real, celular físico, leitor de tela)
 
 ### Pendências conhecidas (sem dono)
 - [ ] **Permissão do provedor de tablaturas** — os termos dele proíbem transmitir, reutilizar e baixar o conteúdo sem autorização escrita. É o maior risco legal do projeto; depende de decisão do humano.

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
-  ArrowRight, Check, Grid3x3, Guitar, Heart, History, Infinity as InfinityIcon, ListChecks, ListMusic,
+  ArrowRight, Check, Grid3x3, Guitar, Heart, History, Infinity as InfinityIcon, Library, ListChecks, ListMusic,
   Loader2, Play, Route, Trophy, Users, Wifi, type LucideIcon
 } from 'lucide-react';
 import { SONG_CATALOG } from '../content/songs';
@@ -10,6 +10,9 @@ import { getHistory, getPersonalBest, type RunResult } from '../services/records
 import { loadProgress } from '../services/progress';
 import { findSongPart } from '../services/songs';
 import { songSongId } from '../services/songIds';
+import { loadLocalPart } from '../services/localParts';
+import { studySongId } from '../services/studyIds';
+import { formatStudyLength, STUDY_SHOWCASE } from '../content/studies/showcase';
 import { summarizeTrail, TRAIL, TRAIL_STEP_COUNT } from '../services/trail';
 import { CategoryIcon } from './ExerciseLibrary';
 import { categoryInk } from './categoryInk';
@@ -109,6 +112,60 @@ const Hero: React.FC<LandingProps> = (props) => {
             </aside>
           </div>
         </div>
+      </div>
+    </section>
+  );
+};
+
+// The studies are the shop window: exercises turned into tracks of a few minutes, ready to pick and play
+const Studies: React.FC<Pick<LandingProps, 'onNavigate' | 'onPlaySong'>> = ({ onNavigate, onPlaySong }) => {
+  const [loadingCode, setLoadingCode] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  const request = useRef(0);
+  const play = async (code: number) => {
+    const token = ++request.current;
+    setLoadingCode(code);
+    setError('');
+    try {
+      const part = await loadLocalPart(studySongId(code), 0);
+      if (token !== request.current) return;
+      if (!part) throw new Error('unavailable');
+      onPlaySong(part);
+    } catch {
+      if (token === request.current) setError('Não foi possível carregar o estudo. Tente tocar novamente.');
+    } finally {
+      if (token === request.current) setLoadingCode(null);
+    }
+  };
+  return (
+    <section aria-labelledby="studies-title" className={WRAP + ' pt-14'}>
+      <SectionTitle id="studies-title" track="Novo" title="Estudos: exercícios que viram música">
+        {STUDY_SHOWCASE.count} faixas prontas, de 1 a 5 minutos, que emendam escalas, técnicas, acordes e frases sem parar. Escolha uma e toque.
+      </SectionTitle>
+      <div className="poster poster-signal mt-6 p-5 sm:p-7">
+        <span aria-hidden="true" className="tape tape-top" />
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {STUDY_SHOWCASE.featured.map((study) => (
+            <li key={study.code}>
+              <button type="button" onClick={() => void play(study.code)} disabled={loadingCode !== null} aria-label={`Tocar o estudo ${study.title}`}
+                className="group flex min-h-20 w-full cursor-pointer items-center gap-4 rounded-xl border-2 border-ink-700 bg-ink-900 px-4 py-3 text-left transition hover:border-signal-400 disabled:cursor-wait">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-lg font-bold leading-snug text-ink-100">{study.title}</span>
+                  <span className="mt-0.5 line-clamp-2 block text-xs leading-4 text-ink-300">{study.description}</span>
+                  <span className="mt-1 block font-mono text-xs text-signal-300">{formatStudyLength(study.seconds)} · {LEVEL_NAMES[study.level]}</span>
+                </span>
+                <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink-600 text-signal-300 group-hover:border-signal-400 group-hover:bg-signal-400 group-hover:text-ink-950">
+                  {loadingCode === study.code ? <Loader2 size={17} className="animate-spin" /> : <Play size={17} className="ml-0.5 fill-current" />}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {error && <p role="alert" className="mt-3 text-sm text-miss">{error}</p>}
+        <p role="status" className="sr-only">{loadingCode !== null ? 'Carregando estudo…' : ''}</p>
+        <button type="button" onClick={() => onNavigate('studies')} className="btn-ink mt-5 w-full sm:w-auto">
+          <Library size={18} aria-hidden="true" /> Ver os {STUDY_SHOWCASE.count} estudos <ArrowRight size={16} aria-hidden="true" />
+        </button>
       </div>
     </section>
   );
@@ -375,6 +432,7 @@ export const Landing: React.FC<LandingProps> = (props) => (
   <>
     <main id="main-content" className="scroll-mt-4">
       <Hero {...props} />
+      <Studies onNavigate={props.onNavigate} onPlaySong={props.onPlaySong} />
       <Records onNavigate={props.onNavigate} />
       <TrailBlock onNavigate={props.onNavigate} onPlayExercise={props.onPlayExercise} />
       <Setlist onNavigate={props.onNavigate} onPlaySong={props.onPlaySong} />
