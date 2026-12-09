@@ -3,6 +3,8 @@ import { DEMO_SONG_ID } from '../../services/demoSong';
 import { isExerciseSongId } from '../../services/exerciseIds';
 import { findExercisePart } from '../../services/exercises';
 import { isRepertoireSongId } from '../../services/songIds';
+import { studyBySongId } from '../../services/studies';
+import { isStudySongId } from '../../services/studyIds';
 import { findSongInfo } from '../../services/songs';
 import { MAX_STARS, MIN_DAY_MS, weekStartOf, type ContentProgress, type Progress } from '../../services/progress';
 
@@ -56,6 +58,7 @@ export function contentTitle(songId: number, partId: number): string {
   if (songId === DEMO_SONG_ID) return 'Pentatônica em Lá menor';
   if (isExerciseSongId(songId)) return findExercisePart(songId, partId)?.tab.title ?? 'Exercício';
   if (isRepertoireSongId(songId)) return findSongInfo(songId)?.info.title ?? 'Peça do repertório';
+  if (isStudySongId(songId)) return studyBySongId(songId)?.title ?? 'Estudo';
   return 'Conteúdo do PRGB';
 }
 

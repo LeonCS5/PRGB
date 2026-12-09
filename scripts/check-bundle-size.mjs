@@ -16,7 +16,9 @@ const BUDGETS = [
   // 31 -> 31.8 kB: redesign of the HUD and of the result panel it carries (stars, accuracy ring, next step)
   // 31 -> 31.8 kB: redesign of the HUD and of the result panel it carries (stars, accuracy ring, next step; 31.7 kB)
   // 31.8 -> 33 kB: the rhythm ruler and the subdivisions of the beat drawn on the track (rhythmGrid.ts; 32.6 kB)
-  { name: 'game screen (PracticeGame-*)', test: (file) => file.startsWith('PracticeGame-'), max: 33 * KB }
+  // 31.8 -> 33 kB for the studies: the plaque of the block on the lane and the result part by part (32.5 kB)
+  // 33 -> 34 kB when both came together in v2.1.0-beta: the rhythm ruler plus the study plaque and parts
+  { name: 'game screen (PracticeGame-*)', test: (file) => file.startsWith('PracticeGame-'), max: 34 * KB }
 ];
 const OTHER_CHUNK_MAX = 30 * KB; // every other lazy chunk (screens, pieces, engines)
 // Every chunk together: only matters for the offline precache, not for the first visit.
@@ -32,7 +34,9 @@ const OTHER_CHUNK_MAX = 30 * KB; // every other lazy chunk (screens, pieces, eng
 // 382 -> 390 kB for the "lambe-lambe" redesign (docs/design/direcao-de-arte.md): the menu on every screen with its sheets,
 // the poster pieces and inline art, the landing sections and the records and data tabs of the progress screen (387.3 kB).
 // The first load did not grow: entry + react went from 151.7 kB on main to 147.8 kB.
-const TOTAL_MAX = 390 * KB;
+// 390 -> 400 kB for the studies: their catalog of 163 tracks (a lazy chunk of ~8.8 kB, precached for offline), the
+// list screen and the plaque on the lane (393.7 kB). The first load stayed at 147.2 kB.
+const TOTAL_MAX = 400 * KB;
 // 140 -> 152 kB when the contact address was hidden: the bundler moved the legal text (~12 kB) from a shared chunk,
 // which index.html already preloaded and this sum never counted, into the entry (151.7 kB). What a first visitor
 // really downloads (entry plus every modulepreload) went only from 177.0 to 177.7 kB.

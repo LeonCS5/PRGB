@@ -109,6 +109,8 @@ import { countInEntryOffsetPx, countInOpacity, countInRemainingMs, countInShare,
 import { clockViewOf, formatClock, positionValueText, sameClockView, type ClockView } from './clockView';
 import { buildCountIn, MetronomeScheduler, SoundFX } from '../services/synthAudio';
 import { isExerciseSongId } from '../services/exerciseIds';
+import { isStudySongId } from '../services/studyIds';
+import { drawSectionPlaques, sectionResults } from './studySections';
 import { describeEndlessRun } from '../services/endlessPhrases';
 import { endlessTotals } from '../services/practiceSession';
 import { isRankableSongId } from '../services/rankable';
@@ -263,7 +265,8 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
   const beatLabels = useMemo(() => beatNumbers(clockTab.beatGrid), [clockTab]);
   const mainTab = lanes[0].part.tab;
   const isExercise = isExerciseSongId(mainTab.songId);
-  const changeLabel = isExercise ? 'Mudar exercício' : 'Mudar música';
+  const studySections = !isDuo && mainTab.sections && mainTab.sections.length > 1 ? mainTab.sections : null;
+  const changeLabel = isExercise ? 'Mudar exercício' : isStudySongId(mainTab.songId) ? 'Mudar estudo' : 'Mudar música';
   const ranked = useRankedRun({
     // The server only ranks content seeded in the database
     part: isDuo || !isRankableSongId(mainTab.songId) ? null : lanes[0].part,
@@ -724,6 +727,7 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
     const { speedChanged, countsForRecord } = rules;
     const finalScores = playersRef.current.slice(0, lanes.length).map((run) => run.score);
     const summary: RunSummary = { scores: finalScores, speed, jumped: rules.jumped, section, speedChanged, laps, personalBest: null };
+    if (studySections) summary.sections = sectionResults(studySections, mainTab.notes, noteStatesRef.current[0]);
     // The test recorder ("Gravar teste"), when armed, takes what was played and judged; otherwise this does nothing
     if (runTapActive() && !devPreset) {
       emitRunFinish(collectRunTap({ tabs: lanes.map((lane) => lane.part.tab), states: noteStatesRef.current, speed, laps, jumped: rules.ranked.jumped, speedChanged, latencyCompensationMs: audioEngine.getLatencyCompensationMs() }));
@@ -956,6 +960,12 @@ export const PracticeGame: React.FC<PracticeGameProps> = ({
         ctx.lineTo(tickX, boardBottom);
         ctx.stroke();
       }
+    }
+
+    // 2.6 A study names its blocks: the one under way and the next one coming (solo only: a duo plays two songs)
+    if (studySections && layouts.length > 0) {
+      drawSectionPlaques(ctx, studySections, (timeMs) => lineX + scaleMap.xOf(timeMs) - trackBase, lineX, width, layouts[0].top,
+        { fontPx: Math.max(0.75 * rootPx, 12), unit: u, background: palette.background, ink: palette.signal }, shownPosition);
     }
 
     // 3. Draw the notes, lane by lane (judgeNotes has already decided their state this frame)

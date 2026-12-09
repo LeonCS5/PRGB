@@ -8,6 +8,8 @@ import { useAudioSession } from '../context/AudioSessionContext';
 import { useModals } from '../context/ModalsContext';
 import { useRanking } from '../context/ranking';
 import { isExerciseSongId } from '../services/exerciseIds';
+import { isStudySongId } from '../services/studyIds';
+import { sectionPercent, weakestSection, type SectionResult } from './studySections';
 import { isRankableSongId } from '../services/rankable';
 import { ChallengeSharePanel } from './ChallengeSharePanel';
 import { ProgressSummary } from './ProgressSummary';
@@ -151,6 +153,27 @@ export interface ResultPanelProps {
   onChooseSong: () => void;
 }
 
+// How each block of a study went, with the weakest one first in line: that is the stretch to loop next time
+const StudyParts: React.FC<{ results: readonly SectionResult[] }> = ({ results }) => {
+  const played = results.filter((result) => result.total > 0);
+  if (played.length < 2) return null;
+  const weakest = weakestSection(played);
+  return (
+    <section aria-labelledby="study-parts-title" className="mt-3 rounded-2xl border border-ink-700 bg-ink-850 p-3 text-left">
+      <h3 id="study-parts-title" className="text-xs font-semibold uppercase tracking-wider text-ink-300">Parte por parte</h3>
+      {weakest && <p className="mt-1 text-sm text-ink-100">Para treinar: <strong className="text-near">{weakest.label}</strong> ({sectionPercent(weakest)}% de acertos). Use "Só o trecho" para repetir essa parte.</p>}
+      <ol className="mt-2 grid gap-1">
+        {played.map((result, index) => (
+          <li key={index} className="flex items-center gap-3 text-sm">
+            <span className="min-w-0 flex-1 truncate text-ink-200">{result.label}</span>
+            <span className={'font-mono font-semibold ' + (result === weakest ? 'text-near' : result.hit === result.total ? 'text-hit' : 'text-ink-100')}>{sectionPercent(result)}%</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+};
+
 export const ResultPanel: React.FC<ResultPanelProps> = (props) =>
   props.names && props.parts.length > 1
     ? <DuoResult {...props} names={props.names} />
@@ -207,6 +230,7 @@ const SoloResult: React.FC<ResultPanelProps> = ({ titleId, summary, parts, chall
         <div className="pt-3"><JudgementCounts score={score} /></div>
       </div>
       {!suggestsLatencyTest && <p className="rounded-xl border-l-4 border-signal-400 bg-signal-500/10 px-4 py-2 text-left text-sm leading-6 text-ink-100"><strong className="block text-xs uppercase tracking-wider text-signal-300">Para a próxima</strong>{nextStep(score)}</p>}
+      {summary.sections && <StudyParts results={summary.sections} />}
       {summary.progress && <ProgressSummary progress={summary.progress} />}
       {challenge && <ChallengeVerdict challenge={challenge} score={score.score} counts={canChallenge} />}
       {suggestsLatencyTest && (
@@ -223,7 +247,7 @@ const SoloResult: React.FC<ResultPanelProps> = ({ titleId, summary, parts, chall
         <button type="button" onClick={onPlayAgain} className={primaryButton}>Tocar de novo</button>
       </div>
       <div>
-        <button type="button" onClick={onChooseSong} className={secondaryButton + ' mb-3'}>{isExercise ? 'Escolher outro exercício' : 'Escolher outra música'}</button>
+        <button type="button" onClick={onChooseSong} className={secondaryButton + ' mb-3'}>{isExercise ? 'Escolher outro exercício' : isStudySongId(tab.songId) ? 'Escolher outro estudo' : 'Escolher outra música'}</button>
         <div className="mb-3 flex flex-wrap gap-3">
         {isConfigured && isRankableSongId(tab.songId) && (
           <button type="button" onClick={() => openLeaderboard({ songId: tab.songId, partId, title: tab.title, trackName: tab.trackName })}
@@ -255,7 +279,7 @@ const DuoResult: React.FC<ResultPanelProps & { names: [string, string] }> = ({ t
   return (
     <>
       <p className="font-mono text-xs tracking-widest text-amp-300">DUPLA NO MESMO COMPUTADOR</p>
-      <h2 id={titleId} className="mt-3 font-display text-3xl font-bold">{isExerciseSongId(parts[0].tab.songId) ? 'Fim do exercício' : 'Fim da música'}</h2>
+      <h2 id={titleId} className="mt-3 font-display text-3xl font-bold">{isExerciseSongId(parts[0].tab.songId) ? 'Fim do exercício' : isStudySongId(parts[0].tab.songId) ? 'Fim do estudo' : 'Fim da música'}</h2>
       <p className="mt-2 text-sm text-ink-300">{parts[0].tab.title}</p>
       <p className="mt-6 font-mono text-5xl font-bold text-amp-300">{formatPoints(team)}</p><p className="mt-2 text-xs text-ink-300">PLACAR DA EQUIPE</p>
       <p className="mt-4 flex items-center justify-center gap-2 font-display text-lg font-bold text-ink-100">

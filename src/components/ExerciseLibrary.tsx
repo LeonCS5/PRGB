@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AudioWaveform, Compass, Dumbbell, Infinity as InfinityIcon, ListChecks, Drum, Flame, Grid3x3, Hand, Info, Pentagon, Play, Repeat, TrendingUp, type LucideIcon } from 'lucide-react';
 import { ScreenHeader } from './ScreenHeader';
+import { STUDY_SHOWCASE } from '../content/studies/showcase';
 import { categoryInk } from './categoryInk';
 import { PickBadge } from './poster';
 import {
@@ -36,6 +37,7 @@ export interface ExerciseLibraryProps {
   initialPlayAll?: boolean; // starts with the library set to play all the variations (tests)
   // Frases infinitas: a phrase loops until the player leaves, and may change key or phrase every few laps
   onPlayEndless?: (start: SessionItem, options: EndlessOptions) => void;
+  onOpenStudies?: () => void; // the studies: these exercises played as tracks of a few minutes
 }
 
 const CATEGORY_ICONS: Record<ExerciseCategoryId, LucideIcon> = {
@@ -210,7 +212,7 @@ const EndlessControls: React.FC<{ options: EndlessOptions; onChange: (options: E
   </div>
 );
 
-export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewChange, onPlay, onExit, onSession, onPlayAll, onPlayEndless, initialPlayAll = false }) => {
+export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewChange, onPlay, onExit, onSession, onPlayAll, onPlayEndless, onOpenStudies, initialPlayAll = false }) => {
   const category = EXERCISE_CATEGORIES.find((item) => item.id === view.categoryId) ?? EXERCISE_CATEGORIES[0];
   const ink = categoryInk(EXERCISE_CATEGORIES.indexOf(category));
   const pattern = view.patterns[category.id] ?? category.patterns[0];
@@ -232,6 +234,12 @@ export const ExerciseLibrary: React.FC<ExerciseLibraryProps> = ({ view, onViewCh
           </button>
         )}>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-300">Escalas, acordes, técnicas e frases em qualquer tom. Tudo funciona sem internet.</p>
+        {onOpenStudies && (
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-200">
+            Quer tocar mais que alguns segundos?{' '}
+            <button type="button" onClick={onOpenStudies} className="min-h-11 cursor-pointer font-semibold text-signal-300 underline underline-offset-2 hover:text-signal-200">Veja os {STUDY_SHOWCASE.count} estudos</button>: os exercícios emendados em faixas de 1 a 5 minutos.
+          </p>
+        )}
       </ScreenHeader>
 
       <div className="mx-auto grid max-w-7xl gap-6 px-5 pb-10 sm:px-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10 lg:px-12">

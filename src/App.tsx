@@ -9,6 +9,7 @@ import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExt
 import { Check, Volume2, X } from 'lucide-react';
 import { getDemoSong, DEMO_SONG_ID } from './services/demoSong';
 import { isRepertoireSongId } from './services/songIds';
+import { isKnownStudySongId, isStudySongId } from './services/studyIds';
 import { demoPart, loadLocalPart } from './services/localParts';
 import { findSongInfo } from './services/songs';
 import { ErrorNotice } from './components/ErrorNotice';
@@ -63,6 +64,7 @@ const SessionScreen = lazyWithRetry(() => import('./components/SessionScreen'), 
 const TrailScreen = lazyWithRetry(() => import('./components/TrailScreen'), (module) => module.TrailScreen);
 const ChordTrainer = lazyWithRetry(() => import('./components/ChordTrainer'), (module) => module.ChordTrainer);
 const RepertoireLibrary = lazyWithRetry(() => import('./components/RepertoireLibrary'), (module) => module.RepertoireLibrary);
+const StudyLibrary = lazyWithRetry(() => import('./components/StudyLibrary'), (module) => module.StudyLibrary);
 
 const supportUrl = import.meta.env.VITE_SUPPORT_URL?.trim();
 const supportHref = supportUrl || '/apoie/';
@@ -78,6 +80,7 @@ const readValidChallenge = (): Challenge | null => {
   const challenge = readChallengeFromSearch(window.location.search);
   if (challenge && isExerciseSongId(challenge.songId)) return findExercisePart(challenge.songId, challenge.partId) ? challenge : null;
   if (challenge && isRepertoireSongId(challenge.songId)) return challenge.partId === 0 && findSongInfo(challenge.songId) ? challenge : null;
+  if (challenge && isStudySongId(challenge.songId)) return challenge.partId === 0 && isKnownStudySongId(challenge.songId) ? challenge : null;
   return challenge && challenge.songId === DEMO_SONG_ID && challenge.partId !== 0 ? null : challenge;
 };
 
@@ -113,16 +116,16 @@ const clearChallengeParam = () => {
 
 // The screens outside a game. The menu swaps them; a screen opened from inside another (the session built from the
 // trail) is stacked over it, so going back returns there.
-type Page = 'trail' | 'library' | 'repertoire' | 'progress' | 'session' | 'appearance' | 'chords';
+type Page = 'trail' | 'library' | 'repertoire' | 'studies' | 'progress' | 'session' | 'appearance' | 'chords';
 
 const PAGE_TITLES: Record<Page, string> = {
-  trail: 'Trilha', library: 'Exercícios', repertoire: 'Repertório', progress: 'Meu progresso',
+  trail: 'Trilha', library: 'Exercícios', repertoire: 'Repertório', studies: 'Estudos', progress: 'Meu progresso',
   session: 'Sessão de prática', appearance: 'Aparência', chords: 'Treino de acordes'
 };
 
 const PAGE_SECTIONS: Record<Page, NavSection> = {
   trail: 'praticar', library: 'praticar', session: 'praticar', chords: 'praticar',
-  repertoire: 'musicas', progress: 'progresso', appearance: 'aparencia'
+  repertoire: 'musicas', studies: 'musicas', progress: 'progresso', appearance: 'aparencia'
 };
 
 // Takes the legal page off the address, so what the menu opens is not behind it
@@ -462,6 +465,7 @@ const AppContent: React.FC = () => {
       case 'chords': openPage('chords'); break;
       case 'freeplay': handleOpenFreePlay(); break;
       case 'repertoire': openPage('repertoire'); break;
+      case 'studies': openPage('studies'); break;
       case 'duo': setIsDuoSetupOpen(true); break;
       case 'online': setIsRoomModalOpen(true); break;
       case 'ranking': handleOpenRanking(); break;
@@ -617,7 +621,8 @@ const AppContent: React.FC = () => {
             devPreset={import.meta.env.DEV && devScene && session.key === devSessionKey ? gameDevPreset(devScene, Math.max(...sessionParts.map((part) => part.tab.totalDurationMs))) : null}
             onExit={leaveGame}
             onChangeSong={() => {
-              openPage(isRepertoireSongId(sessionParts[0].tab.songId) ? 'repertoire' : 'library');
+              const songId = sessionParts[0].tab.songId;
+              openPage(isRepertoireSongId(songId) ? 'repertoire' : isStudySongId(songId) ? 'studies' : 'library');
               leaveGame();
             }}
             onOpenAudioSettings={() => setIsSettingsOpen(true)}
@@ -657,10 +662,14 @@ const AppContent: React.FC = () => {
         </LazyScreen>
       ) : page === 'repertoire' ? (
         <LazyScreen label="repertório" onClose={popPage}>
-          <RepertoireLibrary onPlay={handlePlayRepertoire} onExit={popPage} />
+          <RepertoireLibrary onPlay={handlePlayRepertoire} onExit={popPage} onOpenStudies={() => openPage('studies', true)} />
+        </LazyScreen>
+      ) : page === 'studies' ? (
+        <LazyScreen label="os estudos" onClose={popPage}>
+          <StudyLibrary onPlay={handlePlayRepertoire} onExit={popPage} />
         </LazyScreen>
       ) : page === 'library' ? (
-        <ExerciseLibrary view={libraryView} onViewChange={setLibraryView} onPlay={handlePlayExercise} onPlayAll={handleStartSession} onPlayEndless={handleStartEndless} onExit={popPage} onSession={() => handleOpenSession({ mode: 'minha' }, true)} />
+        <ExerciseLibrary view={libraryView} onViewChange={setLibraryView} onPlay={handlePlayExercise} onPlayAll={handleStartSession} onPlayEndless={handleStartEndless} onExit={popPage} onSession={() => handleOpenSession({ mode: 'minha' }, true)} onOpenStudies={() => openPage('studies', true)} />
       ) : legalRoute ? (
         <LegalPage document={legalRoute.document} sectionId={legalRoute.sectionId} />
       ) : (

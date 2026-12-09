@@ -17,7 +17,8 @@ export {
   type ChordTarget,
   type NormalizedSongTab,
   type NoteEvent,
-  type SongMeta
+  type SongMeta,
+  type TabSection
 } from '../../supabase/functions/_shared/tabNormalizer.ts';
 
 export class TabsApi {
