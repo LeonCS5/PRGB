@@ -19,6 +19,10 @@ song 1/0 id=-200010 notes=62 dur=53333 grid=64 hash=0b85237179d65b scorable=62
 song 2/0 id=-200020 notes=37 dur=32857 grid=46 hash=072e185e6dc7e9 scorable=37
 song 6/0 id=-200060 notes=64 dur=32727 grid=48 hash=11c69e99c05bd4 scorable=64
 song 7/0 id=-200070 notes=42 dur=34286 grid=48 hash=0087f1b759d553 scorable=42
+song 16/0 id=-200160 notes=64 dur=38400 grid=64 hash=19c9cd6dd16136 scorable=64
+song 17/0 id=-200170 notes=26 dur=19200 grid=32 hash=1aef381dcde6dd scorable=26
+song 18/0 id=-200180 notes=32 dur=64000 grid=64 hash=15793114deb0d9 scorable=32
+song 19/0 id=-200190 notes=128 dur=34286 grid=32 hash=08e7fa12f330af scorable=128
 song 10/0 id=-200100 notes=88 dur=38400 grid=64 hash=148ac8bf94ba18 scorable=88
 song 11/0 id=-200110 notes=79 dur=40000 grid=56 hash=1e70ed568a72c3 scorable=79
 song 12/0 id=-200120 notes=151 dur=41739 grid=64 hash=034389f83ea223 scorable=151
