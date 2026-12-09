@@ -9,8 +9,7 @@ import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExt
 import { Check, Volume2, X } from 'lucide-react';
 import { getDemoSong, DEMO_SONG_ID } from './services/demoSong';
 import { isRepertoireSongId } from './services/songIds';
-import { isStudySongId, parseStudySongId } from './services/studyIds';
-import { STUDY_SHOWCASE } from './content/studies/showcase';
+import { isKnownStudySongId, isStudySongId } from './services/studyIds';
 import { demoPart, loadLocalPart } from './services/localParts';
 import { findSongInfo } from './services/songs';
 import { ErrorNotice } from './components/ErrorNotice';
@@ -81,7 +80,7 @@ const readValidChallenge = (): Challenge | null => {
   const challenge = readChallengeFromSearch(window.location.search);
   if (challenge && isExerciseSongId(challenge.songId)) return findExercisePart(challenge.songId, challenge.partId) ? challenge : null;
   if (challenge && isRepertoireSongId(challenge.songId)) return challenge.partId === 0 && findSongInfo(challenge.songId) ? challenge : null;
-  if (challenge && isStudySongId(challenge.songId)) return challenge.partId === 0 && parseStudySongId(challenge.songId) < STUDY_SHOWCASE.count ? challenge : null;
+  if (challenge && isStudySongId(challenge.songId)) return challenge.partId === 0 && isKnownStudySongId(challenge.songId) ? challenge : null;
   return challenge && challenge.songId === DEMO_SONG_ID && challenge.partId !== 0 ? null : challenge;
 };
 
