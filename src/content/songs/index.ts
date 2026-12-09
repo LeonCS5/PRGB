@@ -4,6 +4,8 @@
 import type { SongEntry } from '../../services/songs';
 import { CLASSIC_CATALOG } from './catalog-classic';
 import { FOLK_CATALOG } from './catalog-folk';
+import { LOTE_1_CATALOG } from './catalog-lote-1';
+import { LOTE_2_CATALOG } from './catalog-lote-2';
 import { ORIGINALS_CATALOG } from './catalog-originals';
 
 export const SONG_CATALOG: readonly SongEntry[] = [
@@ -25,5 +27,7 @@ export const SONG_CATALOG: readonly SongEntry[] = [
   },
   ...FOLK_CATALOG,
   ...CLASSIC_CATALOG,
+  ...LOTE_1_CATALOG,
+  ...LOTE_2_CATALOG,
   ...ORIGINALS_CATALOG
 ];

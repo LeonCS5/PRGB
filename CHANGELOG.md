@@ -4,6 +4,12 @@ O histórico detalhado, com dono e status de cada item, fica em [AGENTS.md](AGEN
 
 As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/). A **1.0.0** é a primeira versão numerada e corresponde à rodada 20 (as rodadas 1 a 19, abaixo, não têm número nem tag). Daqui para frente, MINOR (1.1.0…) traz recursos novos, PATCH (1.0.1…) traz correções e MAJOR (2.0.0) marca uma mudança que quebra dados salvos ou o uso do jogo.
 
+## [Não lançado]
+
+### Adicionado
+- Repertório: Frère Jacques, Mary Had a Little Lamb, Baixo do Cânone em Ré (Pachelbel) e o início do Prelúdio em Dó (Bach), todas "Em revisão" até alguém tocar e aprovar. Escritas de memória e sem fonte conferida (ver `docs/repertorio.md`); a revisão de quem toca é o que as libera.
+- Repertório, lote 2: Jingle Bells (refrão), We Wish You a Merry Christmas, Hot Cross Buns, London Bridge, Row Row Row Your Boat, Old MacDonald, Noite Feliz (início), Für Elise (tema), Au clair de la lune e Alle meine Entchen, também de memória e em revisão.
+
 ## [2.0.0] — 2026-12-04
 
 O PRGB fica só com a escola (a busca em provedor externo saiu), ganha o redesenho e a página de doação.
