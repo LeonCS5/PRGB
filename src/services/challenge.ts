@@ -4,6 +4,7 @@
 
 import { isExerciseSongId } from './exerciseIds';
 import { isRepertoireSongId } from './songIds';
+import { isStudySongId } from './studyIds';
 import { containsBlockedTerm, validateNickname } from './nickname';
 
 export interface Challenge {
@@ -39,7 +40,7 @@ const LINK = /https?:|www\.|@|\b[a-z0-9-]+\.(?:com|net|org|br|io|app|xyz|me|link
 const isInteger = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 
-const isSongId = (value: unknown): value is number => value === -1 || isExerciseSongId(value) || isRepertoireSongId(value);
+const isSongId = (value: unknown): value is number => value === -1 || isExerciseSongId(value) || isRepertoireSongId(value) || isStudySongId(value);
 
 const isPartId = (value: unknown): value is number => isInteger(value, 0, Number.MAX_SAFE_INTEGER);
 

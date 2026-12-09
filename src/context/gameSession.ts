@@ -5,6 +5,7 @@ import type { ScoreState } from '../services/scoring';
 import type { NormalizedSongTab } from '../services/tabsApi';
 import type { PracticeQueue, SessionResult } from '../services/practiceSession';
 import type { RunProgress } from './progressStore';
+import type { SectionResult } from '../components/studySections';
 
 // A loaded part of a song. The tab doesn't carry its source partId, which records and challenges need,
 // nor the revision the ranking checks it against (null: the offline demo, which has none).
@@ -61,6 +62,7 @@ export interface RunSummary {
   section?: boolean;
   personalBest: PersonalBestOutcome | null; // solo only
   progress?: RunProgress; // solo only: stars, picks, level and the week, kept in this browser
+  sections?: SectionResult[]; // a study only: how each of its blocks went
 }
 
 // What happened to a ranked run at the end of the song. 'skipped': it was not sent, see the reason.

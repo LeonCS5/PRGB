@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Music, Play } from 'lucide-react';
+import { ArrowRight, Library, Music, Play } from 'lucide-react';
+import { STUDY_SHOWCASE } from '../content/studies/showcase';
 import { SONG_CATALOG } from '../content/songs';
 import type { GamePart } from '../context/gameSession';
 import { getPersonalBest } from '../services/records';
@@ -14,11 +15,12 @@ import { CoverArt } from './poster';
 export interface RepertoireLibraryProps {
   onPlay: (part: GamePart) => void;
   onExit: () => void;
+  onOpenStudies?: () => void;
 }
 
 const SLEEVES = ['sleeve-6', 'sleeve-4', 'sleeve-2', 'sleeve-1', 'sleeve-5', 'sleeve-3'];
 
-export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, onExit }) => {
+export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, onExit, onOpenStudies }) => {
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const request = useRef(0);
@@ -53,6 +55,16 @@ export const RepertoireLibrary: React.FC<RepertoireLibraryProps> = ({ onPlay, on
         )}
       </ScreenHeader>
       <div className="mx-auto max-w-7xl px-5 pb-10 sm:px-8">
+        {onOpenStudies && (
+          <button type="button" onClick={onOpenStudies} className="poster poster-signal mt-2 flex w-full cursor-pointer items-center gap-4 p-4 text-left">
+            <Library size={28} aria-hidden="true" className="shrink-0 text-signal-300" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-xl font-bold text-ink-100">Estudos: {STUDY_SHOWCASE.count} faixas feitas de exercícios</span>
+              <span className="block text-sm leading-5 text-ink-300">Escalas, técnicas, acordes e frases emendados em faixas de 1 a 5 minutos, com recorde e estrelas.</span>
+            </span>
+            <ArrowRight size={20} aria-hidden="true" className="shrink-0 text-signal-300" />
+          </button>
+        )}
         {error && <p role="alert" className="mt-4 rounded-xl border border-miss/40 bg-miss/10 px-4 py-3 text-sm text-ink-100">{error}</p>}
         <p role="status" className="mt-3 min-h-5 text-sm text-ink-300">{loadingId !== null ? 'Carregando peça…' : ''}</p>
         <div className="mt-2 grid gap-7 sm:grid-cols-2 xl:grid-cols-3">

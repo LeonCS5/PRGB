@@ -1,6 +1,6 @@
 import {
   AudioLines, Award, Bug, CircleHelp, CircleUserRound, Contact, Dumbbell, FileText, Gauge, Guitar, Heart,
-  History, Infinity as InfinityIcon, ListChecks, ListMusic, Palette, PlugZap, Route, Scale, ShieldCheck,
+  History, Infinity as InfinityIcon, Library, ListChecks, ListMusic, Palette, PlugZap, Route, Scale, ShieldCheck,
   SlidersHorizontal, Trophy, Grid3x3, Mic, Users, Wifi, type LucideIcon
 } from 'lucide-react';
 
@@ -9,7 +9,7 @@ import {
 
 export type NavActionId =
   | 'home' | 'continue' | 'trail' | 'exercises' | 'endless' | 'session' | 'chords' | 'freeplay'
-  | 'repertoire' | 'duo' | 'online' | 'ranking' | 'progress' | 'records' | 'appearance' | 'account'
+  | 'repertoire' | 'studies' | 'duo' | 'online' | 'ranking' | 'progress' | 'records' | 'appearance' | 'account'
   | 'demo' | 'connect' | 'audio' | 'amp' | 'latency' | 'recorder'
   | 'guide' | 'feedback' | 'support' | 'privacy' | 'terms' | 'licenses' | 'contact';
 
@@ -38,6 +38,7 @@ export const practiceEntries = ({ continueTitle }: NavState, withFreePlay = true
   ...(continueTitle !== null ? [{ id: 'continue' as const, label: 'Continuar', hint: continueTitle, icon: History }] : []),
   { id: 'trail', label: 'Trilha', hint: 'Exercícios em ordem, com estrelas.', icon: Route },
   { id: 'exercises', label: 'Exercícios', hint: 'Escalas, acordes e técnicas em qualquer tom.', icon: Dumbbell },
+  { id: 'studies', label: 'Estudos', hint: 'Exercícios que viram música: escolha e toque de 1 a 5 minutos.', icon: Library },
   { id: 'endless', label: 'Frases infinitas', hint: 'Blues e rock repetindo sem parar.', icon: InfinityIcon },
   { id: 'session', label: 'Sessão de prática', hint: 'Vários exercícios em sequência.', icon: ListChecks },
   { id: 'chords', label: 'Treino de acordes', hint: 'Troque de acorde, com ou sem relógio.', icon: Grid3x3 },
@@ -45,6 +46,7 @@ export const practiceEntries = ({ continueTitle }: NavState, withFreePlay = true
 ];
 
 export const musicEntries = (): NavEntry[] => [
+  { id: 'studies', label: 'Estudos', hint: 'Exercícios que viram música: escolha e toque de 1 a 5 minutos.', icon: Library },
   { id: 'repertoire', label: 'Repertório', hint: 'A setlist da casa: peças prontas para tocar.', icon: ListMusic }
 ];
 

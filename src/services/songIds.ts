@@ -5,6 +5,7 @@
 //   positive          downloaded songs
 //   -1                the ranked offline demo
 //   -1000 .. -100000  exercises (exerciseIds.ts)
+//   -110000 .. -199999 studies (studyIds.ts)
 //   -200000 .. -299999 this repertoire: -200000 - code * 10 - partCode, code 0..9999, partCode 0..9
 
 const FIRST_ID = -200000;

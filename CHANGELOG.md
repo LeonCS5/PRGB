@@ -4,6 +4,11 @@ O histórico detalhado, com dono e status de cada item, fica em [AGENTS.md](AGEN
 
 As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/). A **1.0.0** é a primeira versão numerada e corresponde à rodada 20 (as rodadas 1 a 19, abaixo, não têm número nem tag). Daqui para frente, MINOR (1.1.0…) traz recursos novos, PATCH (1.0.1…) traz correções e MAJOR (2.0.0) marca uma mudança que quebra dados salvos ou o uso do jogo.
 
+## [Não lançado]
+
+### Adicionado
+- **Estudos**: 163 faixas de 1 a 5 minutos feitas com os exercícios (rotinas, caminhos, completos, volta pelo braço e suítes), na página inicial, no menu, no repertório e nos exercícios. Plaquinha na pista com a parte atual e a próxima, resultado parte por parte, recorde e estrelas. Não valem para o ranking.
+
 ## [2.0.0] — 2026-12-04
 
 O PRGB fica só com a escola (a busca em provedor externo saiu), ganha o redesenho e a página de doação.

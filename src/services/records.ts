@@ -4,6 +4,7 @@
 import { SPEED_OPTIONS } from '../context/sessionSettings';
 import { isExerciseSongId } from './exerciseIds';
 import { isRepertoireSongId } from './songIds';
+import { isStudySongId } from './studyIds';
 
 export type RunMode = 'solo' | 'duo-local' | 'duo-online';
 
@@ -56,7 +57,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 
-const isSongId = (value: unknown): value is number => isCount(value) ? value >= 1 : value === -1 || isExerciseSongId(value) || isRepertoireSongId(value);
+const isSongId = (value: unknown): value is number => isCount(value) ? value >= 1 : value === -1 || isExerciseSongId(value) || isRepertoireSongId(value) || isStudySongId(value);
 
 const isAccuracy = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
