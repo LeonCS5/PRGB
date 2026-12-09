@@ -9,6 +9,8 @@ As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/).
 ### Adicionado
 - **Régua de ritmo na pista:** uma faixa sob a corda mais grave mostra cada ataque com o comprimento da sua figura (uma batida é um ataque), as pausas como espaço vazio e o número de cada tempo do compasso. As cabeças das notas encolhem quando a corda aperta; a régua não, então o shuffle aparece como longa e curta e o galope como longa, curta e curta.
 - **Subdivisões do tempo na pista:** linhas mais fracas entre as linhas de tempo, na subdivisão que as notas de cada compasso usam (metades para o "e", quartos para semicolcheias, terços para tercinas e shuffle). Compasso sem notas fora do tempo, ou com ritmo que não cabe numa grade simples, não ganha linhas.
+- Repertório: Frère Jacques, Mary Had a Little Lamb, Baixo do Cânone em Ré (Pachelbel) e o início do Prelúdio em Dó (Bach), todas "Em revisão" até alguém tocar e aprovar. Escritas de memória e sem fonte conferida (ver `docs/repertorio.md`); a revisão de quem toca é o que as libera.
+- Repertório, lote 2: Jingle Bells (refrão), We Wish You a Merry Christmas, Hot Cross Buns, London Bridge, Row Row Row Your Boat, Old MacDonald, Noite Feliz (início), Für Elise (tema), Au clair de la lune e Alle meine Entchen, também de memória e em revisão.
 
 ### Alterado
 - **Espaçamento Auto fixo por música:** em vez de mudar ao longo da música, o Auto usa desde a primeira nota o menor valor que a música pede (o do trecho mais movimentado). Um tempo tem a mesma largura do começo ao fim e a pista nunca fica mais rápida do que antes; só pode ficar igual ou mais lenta. Nas peças atuais, 174 de 181 seguem em ×0,5 como antes.
