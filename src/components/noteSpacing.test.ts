@@ -9,6 +9,7 @@ import {
   AUTO_MIN_ZOOM,
   AUTO_ZOOM,
   HOLD_MS,
+  autoScaleOf,
   SPEED_UP_MS,
   numberItems,
   scaleCurve,
@@ -168,6 +169,20 @@ describe('the Auto scale along a song', () => {
     const lowest = Math.min(...during);
     expect(Math.max(...during) - lowest).toBeLessThan(0.02);
     expect(lowest).toBeLessThan(0.4);
+  });
+
+  it('is one scale for the whole song in the game: the lowest point of the curve, from the first note', () => {
+    const map = buildScaleMap([fastThenSlow()], ZOOM_AUTO, { ...screenMetrics(1366, 430), stringSpacingPx: undefined });
+    const lowest = Math.min(...curve.factors);
+    expect(lowest).toBeLessThan(AUTO_ZOOM);
+    expect(autoScaleOf([fastThenSlow()])).toBeCloseTo(lowest, 9);
+    for (const time of [0, 3000, 9000, 14_000, 30_000, 60_000]) expect(map.factorAt(time)).toBeCloseTo(lowest, 9);
+    // So a beat is as wide at the start as after the fast part
+    expect(map.xOf(1000) - map.xOf(0)).toBeCloseTo(map.xOf(41_000) - map.xOf(40_000), 6);
+  });
+
+  it('stays at 0,5x for a song with no busy stretch', () => {
+    expect(autoScaleOf([run(500, 40)])).toBe(AUTO_ZOOM);
   });
 
   it('is the manual zoom, exactly, when the player chooses one', () => {

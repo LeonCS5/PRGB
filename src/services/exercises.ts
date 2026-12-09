@@ -89,7 +89,7 @@ export const patternName = (category: ExerciseCategory, pattern: ExercisePattern
 
 type Duration = readonly [number, number];
 
-interface RawNote {
+export interface RawNote {
   string: number;
   fret: number;
   hp?: boolean;
@@ -104,7 +104,7 @@ interface RawNote {
   acceptClasses?: number[];
 }
 
-interface RawBeat {
+export interface RawBeat {
   duration: Duration;
   notes?: RawNote[];
   rest?: boolean;
@@ -717,6 +717,44 @@ const toMeasures = (beats: RawBeat[]): { voices: { beats: RawBeat[] }[]; signatu
   if (bars[bars.length - 1].length === 0) bars.pop();
   return bars.map((barBeats, index) => ({ ...(index === 0 ? { signature: [4, 4] as [number, number] } : {}), voices: [{ beats: barBeats }] }));
 };
+
+/** One exercise written out as bars of the raw tab (4/4), for a study that plays several of them in a row. */
+export interface ExerciseBlock {
+  measures: { voices: { beats: RawBeat[] }[] }[];
+  // The written notes in order, with what only the bundled content carries (chord, chordMember, acceptClasses)
+  written: RawNote[];
+  pattern: ExercisePattern;
+  place: number; // the key the exercise was built in (0 for one with a fixed place on the neck)
+}
+
+export function exerciseBlock(item: Exercise, key: number, requested?: ExercisePattern): ExerciseBlock {
+  const category = categoryOf(item);
+  const pattern = patternFor(category, requested);
+  const place = item.keyed ? key : 0;
+  const beats = item.build(place, pattern, { spelling: spellingOf(place, item.minorKey), lastFret: lastFretFor(item.level) });
+  const measures = toMeasures(beats).map(({ voices }) => ({ voices }));
+  return { measures, written: beats.flatMap((beat) => beat.notes ?? []), pattern, place };
+}
+
+/** A whole bar of silence in 4/4, the breath between two blocks of a study. */
+export const restMeasure = (): { voices: { beats: RawBeat[] }[] } => ({ voices: [{ beats: [rest([1, 1])] }] });
+
+/** How a block is told apart from the others: its key and its way of playing ('' when the exercise has none). */
+export function exerciseBlockLabel(item: Exercise, key: number, requested?: ExercisePattern): [key: string, pattern: string] {
+  const category = categoryOf(item);
+  const pattern = patternFor(category, requested);
+  return [item.keyed ? keyName(key, item.minorKey) : '', category.patterns.length > 1 ? patternName(category, pattern).toLowerCase() : ''];
+}
+
+/** Copies to the parsed notes what the parser drops: exercises have no grace notes or ties, so the order is kept. */
+export function applyWritten(notes: NoteEvent[], written: readonly RawNote[]): void {
+  notes.forEach((note, index) => {
+    const { chord, chordMember, acceptClasses } = written[index];
+    if (chord) note.chord = chord;
+    if (chordMember) note.chordMember = true;
+    if (acceptClasses) note.acceptClasses = acceptClasses;
+  });
+}
 
 export function buildExerciseTab(item: Exercise, key: number, requested?: ExercisePattern): NormalizedSongTab {
   const category = categoryOf(item);

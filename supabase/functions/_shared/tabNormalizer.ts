@@ -87,6 +87,14 @@ export interface NormalizedSongTab {
   notes: NoteEvent[];
   beatGrid: BeatMark[]; // metronome beats, following time signature and tempo changes
   initialBpm: number;
+  // Only on a study (src/services/studies.ts): where each of its blocks starts, shown on the lane and in the result.
+  // The parser never writes it.
+  sections?: TabSection[];
+}
+
+export interface TabSection {
+  timeMs: number;
+  label: string;
 }
 
 // Pitch helpers moved to score/pitch.ts (the score module uses them); the old import path keeps working

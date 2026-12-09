@@ -9,6 +9,7 @@
 import { ACHIEVEMENTS, evaluateAchievements, type AchievementEvent, type AchievementRun } from './achievements';
 import { parseExerciseSongId, isExerciseSongId } from './exerciseIds';
 import { isRepertoireSongId } from './songIds';
+import { isKnownStudySongId } from './studyIds';
 import { DEMO_SONG_ID } from './demoSong';
 import { accuracyPercent, type ScoreState } from './scoring';
 
@@ -125,7 +126,7 @@ const isIntIn = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max;
 
 const isOwnSongId = (value: unknown): value is number =>
-  typeof value === 'number' && (value === DEMO_SONG_ID || isExerciseSongId(value) || isRepertoireSongId(value));
+  typeof value === 'number' && (value === DEMO_SONG_ID || isExerciseSongId(value) || isRepertoireSongId(value) || isKnownStudySongId(value));
 
 const clampNumber = (value: number, min: number, max: number): number =>
   Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;

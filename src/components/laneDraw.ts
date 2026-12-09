@@ -4,7 +4,8 @@
 
 import type { ScaleMap } from './noteSpacing';
 import { levelStepOf, numberBoxHeight, numberBoxWidth, type NumberPlace, type NumberStyle } from './numberLayout';
-import { depthScaleAt, stringY, type LaneLayout, type NoteGraphic } from './practiceLanes';
+import { depthAlphaAt, depthScaleAt, stringY, type LaneLayout, type NoteGraphic } from './practiceLanes';
+import { segmentEnd, type RulerPlace } from './rhythmGrid';
 import { drawNoteGraphic, drawTechniqueBlock, noteColors, type BlockDraw, type NoteKit, type NoteState, type TrailSpec } from './noteStyles';
 import type { PalmMuteRun, TechniqueLink } from './techniques';
 
@@ -106,6 +107,32 @@ export const drawNoteInLane = (env: LaneDrawEnv, graphic: NoteGraphic, noteX: nu
     ctx.arc(noteX, noteY, Math.max(2, noteHeight * 0.09), 0, Math.PI * 2);
     ctx.fill();
   } else drawNoteGraphic(ctx, graphic, kit, noteX, noteY, state, noteHeight, env.trail, !!place);
+  ctx.restore();
+};
+
+/**
+ * One segment of the rhythm ruler (rhythmGrid.ts): from the attack `startX` to the end of its written value `endX`,
+ * with a mark at the attack so even the shortest note shows where it starts. The segment under the hit line is
+ * bright, the ones already played fade, and the ones to come fade with the depth like the beat lines. The length is
+ * never changed by the depth: on the ruler it is always the length in the music.
+ */
+export const drawRhythmSegment = (env: LaneDrawEnv, startX: number, endX: number, place: RulerPlace): void => {
+  const { ctx, noteHeight, lineX } = env;
+  if (!ctx || !noteHeight) return;
+  const toX = segmentEnd(startX, endX, noteHeight);
+  if (toX < -100 * env.u || startX > env.width + 100 * env.u) return;
+  const now = startX <= lineX && lineX <= endX;
+  ctx.save();
+  ctx.globalAlpha = now ? 1 : endX < lineX ? 0.25 : 0.7 * depthAlphaAt(startX, lineX, env.depthRange);
+  ctx.fillStyle = env.signal;
+  const half = place.thickness / 2;
+  if (toX - startX >= 1) {
+    ctx.beginPath();
+    ctx.roundRect(startX, place.y - half, toX - startX, place.thickness, half);
+    ctx.fill();
+  }
+  const markWidth = Math.max(1.5 * env.u, half);
+  ctx.fillRect(startX - markWidth / 2, place.y - place.thickness * 1.2, markWidth, place.thickness * 2.4);
   ctx.restore();
 };
 

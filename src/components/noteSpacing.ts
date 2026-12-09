@@ -5,9 +5,11 @@
 // FASTER in px/s; a smaller one packs them, shows more music at once and scrolls slower.
 //
 //  - A manual zoom (0,1x to 1x) is one number all through, exactly the player's choice.
-//  - Auto is never above AUTO_ZOOM (0,5x), the fastest the eye follows. In busy stretches it eases down to
-//    AUTO_MIN_ZOOM; the way back up is very slow (SPEED_UP_MS for the whole range), and busy stretches less than
-//    HOLD_MS apart stay slow in between, so the rhythm of a fast part is not lost. It depends on the song alone.
+//  - Auto is never above AUTO_ZOOM (0,5x), the fastest the eye follows, and it is ONE scale for the whole song: the
+//    lowest point of the curve of scaleCurve, held from the first note. The curve eases down to AUTO_MIN_ZOOM in busy
+//    stretches (and comes back up slowly, SPEED_UP_MS for the whole range, with busy stretches less than HOLD_MS
+//    apart held slow); its lowest point is what the busiest stretch asks for. A beat is then the same width from the
+//    start to the end and the track never changes speed in the middle of a song. It depends on the song alone.
 //  - A phone on its side is the exception to the ceiling: its short window of music packs 0,5x so tight that busy
 //    stretches turn into narrow glyphs, so Auto counts from a wider base there (PHONE_LAND_MIN_PIXELS_PER_MS).
 //  - The other concession: where the fret numbers could not be kept apart even staggered (numberLayout.ts), which is a
@@ -324,6 +326,13 @@ export const scaleCurve = (lanes: readonly (readonly NoteEvent[])[]): Curve => {
   return { times: Float64Array.from({ length: count }, (_, index) => index * GRID_MS), factors: raw };
 };
 
+/** The Auto scale of a song: the lowest point of its curve, held from the first note to the last. */
+export const autoScaleOf = (lanes: readonly (readonly NoteEvent[])[]): number => {
+  let lowest = AUTO_ZOOM;
+  for (const factor of scaleCurve(lanes).factors) lowest = Math.min(lowest, factor);
+  return lowest;
+};
+
 /** The scale as a polyline through knots: the track position is its integral (exact, the scale being linear between knots). */
 const trackOf = ({ times, factors }: Curve, pixelsPerMs: number) => {
   const count = times.length;
@@ -410,7 +419,9 @@ export const buildScaleMap = (lanes: readonly (readonly NoteEvent[])[], zoom: nu
     ? { fullFont: metrics.noteWidthPx / 2, stringSpacing: metrics.stringSpacingPx }
     : null;
   const numberLanes = numberStyle ? lanes.map(numberItems) : [];
-  let knots: Curve = auto ? scaleCurve(lanes) : { times: new Float64Array([0]), factors: new Float64Array([zoom]) };
+  // Auto is one scale for the whole song: the lowest the curve reaches, from the first note. A beat is then the same
+  // width from start to end, so the eye learns it, and the track never changes speed in the middle of a song
+  let knots: Curve = { times: new Float64Array([0]), factors: new Float64Array([auto ? autoScaleOf(lanes) : zoom]) };
   // The whole Auto curve is raised alike, so it slows down in the same places; factorAt says the real factor
   const raise = auto && metrics.autoMinPixelsPerMs && pixelsPerMs > 0 ? Math.max(1, metrics.autoMinPixelsPerMs / pixelsPerMs) : 1;
   if (raise > 1) knots = { times: knots.times, factors: knots.factors.map((factor) => factor * raise) };
