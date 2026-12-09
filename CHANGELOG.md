@@ -4,6 +4,15 @@ O histórico detalhado, com dono e status de cada item, fica em [AGENTS.md](AGEN
 
 As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/). A **1.0.0** é a primeira versão numerada e corresponde à rodada 20 (as rodadas 1 a 19, abaixo, não têm número nem tag). Daqui para frente, MINOR (1.1.0…) traz recursos novos, PATCH (1.0.1…) traz correções e MAJOR (2.0.0) marca uma mudança que quebra dados salvos ou o uso do jogo.
 
+## [Não lançado]
+
+### Adicionado
+- **Régua de ritmo na pista:** uma faixa sob a corda mais grave mostra cada ataque com o comprimento da sua figura (uma batida é um ataque), as pausas como espaço vazio e o número de cada tempo do compasso. As cabeças das notas encolhem quando a corda aperta; a régua não, então o shuffle aparece como longa e curta e o galope como longa, curta e curta.
+- **Subdivisões do tempo na pista:** linhas mais fracas entre as linhas de tempo, na subdivisão que as notas de cada compasso usam (metades para o "e", quartos para semicolcheias, terços para tercinas e shuffle). Compasso sem notas fora do tempo, ou com ritmo que não cabe numa grade simples, não ganha linhas.
+
+### Alterado
+- **Espaçamento Auto fixo por música:** em vez de mudar ao longo da música, o Auto usa desde a primeira nota o menor valor que a música pede (o do trecho mais movimentado). Um tempo tem a mesma largura do começo ao fim e a pista nunca fica mais rápida do que antes; só pode ficar igual ou mais lenta. Nas peças atuais, 174 de 181 seguem em ×0,5 como antes.
+
 ## [2.0.0] — 2026-12-04
 
 O PRGB fica só com a escola (a busca em provedor externo saiu), ganha o redesenho e a página de doação.
