@@ -8,6 +8,7 @@ As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 - Repertório: Frère Jacques, Mary Had a Little Lamb, Baixo do Cânone em Ré (Pachelbel) e o início do Prelúdio em Dó (Bach), todas "Em revisão" até alguém tocar e aprovar. Escritas de memória e sem fonte conferida (ver `docs/repertorio.md`); a revisão de quem toca é o que as libera.
+- Repertório, lote 2: Jingle Bells (refrão), We Wish You a Merry Christmas, Hot Cross Buns, London Bridge, Row Row Row Your Boat, Old MacDonald, Noite Feliz (início), Für Elise (tema), Au clair de la lune e Alle meine Entchen, também de memória e em revisão.
 
 ## [2.0.0] — 2026-12-04
 
